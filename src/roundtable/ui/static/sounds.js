@@ -5,6 +5,8 @@
 //                       VoiceStudio says whether it answers, and "on your PC only" on the phone or in the cloud.
 //   soundsCard(path)    a project's sounds: one line ("$0.42 of $2 used"), each sound with Play, who made it and
 //                       what it cost behind More, Make it again (priced first, inside the cap).
+//   soundsToolCard()    the Tools page's "Sounds and voices" (1.6.1): is VoiceStudio running on this PC (and how to
+//                       start it), ElevenLabs as the backup, and Try a sound (free with VoiceStudio, priced first otherwise).
 // Short first, details behind More. Nothing shows on an older PC that hasn't the routes.
 import { h, fill, get, post, has, act, dialog, q } from "./core.js";
 import { t } from "./words.js";
@@ -106,6 +108,47 @@ async function tryIt(c, btn) {
     const text = Number(r.usd) ? t("{name} made a test sound for {usd}.", { name: c.name, usd: dollars(r.usd) }) : t("{name} made a test sound, free.", { name: c.name });
     await dialog({ title: t("It works"), text: r.why ? `${text} ${r.why}` : text, body: player, yes: t("Done"), no: null });
   });
+}
+
+// -- the Tools page: Sounds and voices (1.6.1) -------------------------------------------------------------------
+export function soundsToolCard() {
+  style();
+  const box = h("section", { class: "card", id: "tools-sounds" },
+    h("div", { class: "card-head" }, h("h2", { title: t("Sound effects, music and spoken lines for your games and apps") }, t("Sounds and voices"))));
+  const body = h("div", {}, h("p", { class: "muted small" }, t("Looking…")));
+  box.append(body);
+  const load = async () => {
+    if (!(await has("/api/sounds/service"))) { box.remove(); return; }
+    try { fill(body, ...toolParts(await get("/api/sounds/service"), load)); }
+    catch (e) { fill(body, h("p", { class: "muted" }, t("Couldn't read the sound settings. Open this page again to retry."))); }
+  };
+  load();
+  return box;
+}
+
+function toolParts(v, reload) {
+  const cards = v.cards || [], chosen = v.services || [];
+  const vs = cards.find((c) => c.id === "voicestudio") || {}, el = cards.find((c) => c.id === "elevenlabs") || {};
+  const st = vs.state || {};
+  const away = v.here === "phone" || v.here === "cloud";
+  const vsLine = away ? t("VoiceStudio runs on your PC only, so it isn't used here.")
+    : st.ok ? t("VoiceStudio is running on this PC: sounds and voices are free.")
+    : t("VoiceStudio isn't running on this PC.");
+  const how = !away && !st.ok ? h("p", { class: "small" }, t("Start VoiceStudio (your own free app) on this PC and it is found by itself. Darkness Harness uses it over the local address http://127.0.0.1:3900/elevenlabs."),
+    " ", h("a", { href: "https://github.com/MEZTKING/VoiceStudio", target: "_blank", rel: "noopener noreferrer", title: t("VoiceStudio's own page, to download or update it") }, t("Get VoiceStudio"))) : null;
+  const elLine = el.has_key ? t("ElevenLabs is the backup: its key is saved, and each sound is priced before it's made.")
+    : t("ElevenLabs can be the backup, paid per sound: add its key under Keys.");
+  const ready = (c) => chosen.includes(c.id) && (c.needs_key ? c.has_key : !!(c.state && c.state.ok));
+  const first = cards.find((c) => ready(c));
+  const tryBtn = first ? h("button", { class: "btn primary small", title: first.free ? t("Makes one short sound. Free.") : t("Makes one short sound. Its price is shown first.") }, t("Try a sound")) : null;
+  if (tryBtn) tryBtn.addEventListener("click", () => tryIt(first, tryBtn));
+  const useVs = !away && st.ok && !chosen.includes("voicestudio") ? h("button", { class: "btn small", title: t("Use VoiceStudio first for game sounds") }, t("Use VoiceStudio")) : null;
+  if (useVs) useVs.addEventListener("click", () => choose(["voicestudio", ...chosen.filter((x) => x !== "voicestudio")], useVs, reload));
+  return [h("p", {}, h("span", { class: "pill " + (st.ok && !away ? "good" : "warn") }, st.ok && !away ? t("running") : t("not running")), " ", vsLine), how,
+    h("p", { class: "small muted" }, elLine),
+    h("div", { class: "snd-acts" }, tryBtn, useVs, el.has_key ? null : h("a", { class: "btn small", href: "#/settings/keys", title: t("Add the ElevenLabs key") }, t("Add a key")),
+      h("a", { class: "btn small", href: "#/settings/services", title: t("Which services make sounds, in which order") }, t("Sound settings"))),
+    first ? null : h("p", { class: "small muted" }, t("Pick a sound service in Sound settings to try one."))];
 }
 
 // -- a project's sounds ------------------------------------------------------------------------------------------

@@ -129,7 +129,8 @@ async function overview(seat, now) {
     fill(brief, briefCard(seat));
     fill(chat, chatOf());
     const heard = listeningLine(seat);  // whether the computer that builds it is listening (hubseat.js)
-    fill(money_, seat.spent_usd || seat.detail || heard ? card("Where it stands", seat.detail ? h("p", {}, seat.detail) : null, heard, seat.spent_usd ? h("p", {}, wt("{v1} spent so far", { v1: money(seat.spent_usd) })) : null) : null);
+    const away = seat.away ? h("p", { class: "plan-away", title: "Your answers wait in the hub until that computer is on" }, seat.away) : null;  // 1.6.1
+    fill(money_, seat.spent_usd || seat.detail || heard || away ? card("Where it stands", away, seat.detail ? h("p", {}, seat.detail) : null, heard, seat.spent_usd ? h("p", {}, wt("{v1} spent so far", { v1: money(seat.spent_usd) })) : null) : null);
     return grid;
   }
   const path = seat.path, qp = q({ path });

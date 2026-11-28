@@ -820,6 +820,10 @@ class UIApp:
                 meta = orch.project.meta()
                 meta.update(look_step=w["look"], look_brief=w["look_note"])
                 orch.project.save_meta(meta)
+            if w.get("assets") is not None:  # "Look for ready-made assets?" (1.6.1): this project's own answer
+                meta = orch.project.meta()
+                meta.update(assets_look=w["assets"], assets_words=w.get("assets_note") or "")
+                orch.project.save_meta(meta)
             return {"status": orch.run(), "path": str(path)}
 
         job = self.jobs.start("run", f"new project {path.name}", run, target=str(path)).view()
@@ -1231,8 +1235,22 @@ class UIApp:
         root = hall.hub_root(hub)
         md = (root / "plans" / f"{name}.md").read_text(encoding="utf-8")
         spec = hub.config.agents.get(p["folder"])
-        return {**p, "title": hall.friendly(p["folder"], spec), "markdown": md,
-                "here": p["folder"] in {x.name for x in self._lab_projects()}}
+        from .. import sync
+
+        try:  # whether its computer is on, and which of the owner's answers still wait for it (1.6.1)
+            with self.hub_lock:
+                builder = sync.builder_state(hub, name)
+                pending = sync.waiting_commands(hub, p["agent"] or p["folder"], self.agent or "",
+                                                p["folder"] if p["agent"] and p["agent"] != p["folder"] else "")
+        except Exception:  # noqa: BLE001
+            builder, pending = None, {}
+        who = (builder or {}).get("machine_name") or "that computer"
+        asks = [{**a, "waiting": f"Waiting for {who}" + (f" since {sync.when_words(pending['answer:' + a['id']]['at'])}"
+                                                         if pending["answer:" + a["id"]]["at"] else "")}
+                if f"answer:{a.get('id')}" in pending else a for a in p.get("asks") or []]
+        return {**p, "asks": asks, "title": hall.friendly(p["folder"], spec), "markdown": md,
+                "here": p["folder"] in {x.name for x in self._lab_projects()}, "builder": builder,
+                "away": (builder or {}).get("words", "")}
 
     def hub_live(self, q):
         """The newest pictures and steps a project on another computer published to the hub."""
@@ -1283,13 +1301,34 @@ class UIApp:
             cmd[FOLDER] = str(body["folder"])
         if body.get("machine"):  # only that machine does it (sync.py)
             cmd["machine"] = str(body["machine"])
+        from .. import sync
+
+        folder = str(body.get("folder") or "") if body.get("folder") and body["folder"] != agent else ""
+        key = f"{action}:{cmd['id']}" if cmd.get("id") else action
+        try:  # who builds it, and whether this very answer already waits for it (1.6.1)
+            with self.hub_lock:
+                builder = sync.builder_state(hub, folder or agent)
+                if builder is None and folder:
+                    builder = sync.builder_state(hub, agent)
+                waiting = sync.waiting_commands(hub, agent, self.agent, folder)
+        except Exception:  # noqa: BLE001 - the words are a help; sending still works
+            builder, waiting = None, {}
+        who = (builder or {}).get("machine_name") or "that computer"
+        if key in waiting:  # never the same answer twice while one waits
+            since = sync.when_words(waiting[key]["at"])
+            words = f"Waiting for {who}: your answer{' from ' + since if since else ''} is still there."
+            if builder and builder["away"]:
+                words += " " + builder["words"]
+            return {"reply": words, "waiting": True, "away": bool(builder and builder["away"]), "builder": builder}
         try:
             with self.hub_lock:
                 hub.send(self.agent, [agent], f"{PREFIX} {action}", json.dumps(cmd), kind="request")
         except (PermissionError, ValueError) as e:
             raise ApiError(f"The hub didn't take it: {e}. Check the hub's rules let you message this project.") from None
+        if builder and builder["away"]:
+            return {"reply": f"Sent. {builder['words']}", "waiting": True, "away": True, "builder": builder}
         return {"reply": "Sent: it starts when that computer next checks the hub. Its answer comes back in "
-                         "its chat."}
+                         "its chat.", "waiting": True, "away": False, "builder": builder}
 
     def activity(self, q):
         from .roundtable import activity

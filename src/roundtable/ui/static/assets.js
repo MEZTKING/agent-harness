@@ -4,6 +4,8 @@
 //   assetSettingsCard()  Settings → Services → "Ready-made assets": which sources are on, the size, "Add free CC0
 //                        assets without asking" (off), Git LFS, and the Sketchfab and Freesound key forms.
 //   assetFace(card)      the picture, price, licence and saving of an asset card in the chat (chatcard.js).
+//   findAssetsCard()     the Tools page's "Ready-made assets" (1.6.1): search Fab, Sketchfab, Freesound, OpenGameArt,
+//                        Kenney, Poly Haven and the rest at once; thumbnail cards; a store's page only opens for you.
 // Short first, details behind More. Nothing shows on an older PC that hasn't the routes. Theme tokens only.
 import { h, fill, get, post, has, act, dialog, q } from "./core.js";
 import { t, keep } from "./words.js";
@@ -106,12 +108,26 @@ export function assetsCard(path) {
     if (!(await has("/api/assets"))) { box.remove(); return; }
     try {
       const v = await get(`/api/assets?${q({ path })}`);
-      if (!v.assets.length && !v.offers.length && !v.check) { box.remove(); return; }
-      fill(body, ...parts(path, v, load));
+      fill(body, ...parts(path, v, load), lookRow(path, v, body, load));  // 1.6.1: always here, with Look for some
     } catch (e) { fill(body, h("p", { class: "muted" }, t("Couldn't read this project's ready-made assets. Open it again to retry."))); }
   };
   load();
   return box;
+}
+
+// "Look for ready-made assets" for this project now (POST /api/assets/look), with optional words.
+function lookRow(path, v, body, reload) {
+  const words = h("input", { type: "search", class: "grow", "aria-label": t("What to look for"), placeholder: t("What to look for (optional)") });
+  const go = h("button", { class: "btn small" + (v.assets.length || v.offers.length ? "" : " primary"), type: "submit",
+    title: t("Looks in Fab, Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more. Free: no AI is used. Nothing is added until you tap.") },
+  t("Look for ready-made assets"));
+  const form = h("form", { class: "as-acts" }, words, go);
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    act(go, async () => { const r = await post("/api/assets/look", { path, words: words.value }); fill(body, ...parts(path, r, reload), lookRow(path, r, body, reload)); },
+      () => t("Looked."));
+  });
+  return form;
 }
 
 function parts(path, v, reload) {
@@ -266,4 +282,52 @@ function settingsParts(v, reload) {
     toggle("suggest", t("Look for ready-made assets before each plan"), t("A quick search, no AI cost: the planner sees what could save work")),
     toggle("add_cc0_without_asking", t("Add free CC0 assets without asking"), t("Only free ones anyone may use for anything; you see them in the list afterwards"))),
   more];
+}
+
+// -- the Tools page: search everywhere (1.6.1) ----------------------------------------------------------------------------
+const FIND_WHAT = [["other", "Anything"], ["model", "3D models"], ["texture", "Textures"], ["sprite", "2D art"], ["sound", "Sounds"],
+  ["music", "Music"], ["font", "Fonts"], ["add-on", "Add-ons"]];
+export function findAssetsCard() {
+  style();
+  const words = h("input", { type: "search", class: "grow", "aria-label": t("What you're looking for"), placeholder: t("Like “low-poly trees” or “door creak”") });
+  const what = h("select", { "aria-label": t("What kind"), title: t("What kind of thing to look for") }, FIND_WHAT.map(([id, w]) => h("option", { value: id }, t(w))));
+  const out = h("div", { class: "as-list", "aria-live": "polite" });
+  const go = h("button", { class: "primary small", type: "submit", title: t("Looks in every place at once. Free: no AI is used.") }, t("Search"));
+  const form = h("form", { class: "as-acts" }, words, what, go);
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!words.value.trim()) { words.focus(); return; }
+    act(go, async () => {
+      fill(out, h("p", { class: "muted small" }, t("Looking…")));
+      const r = await post("/api/assets/search", { words: words.value, what: what.value });
+      fill(out, ...findResults(r));
+    });
+  });
+  const box = h("section", { class: "card", id: "tools-assets" },
+    h("div", { class: "card-head" }, h("h2", { title: t("Art, models, sounds and fonts others made, free or paid") }, t("Ready-made assets"))),
+    h("p", {}, t("Look in Fab, Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more at once.")),
+    form, out,
+    h("details", { class: "as-more" }, h("summary", { title: t("Where it looks and what it may do") }, t("More")),
+      h("p", { class: "small" }, t("A paid one is bought by you on its own site, never in the app. For Fab, its page opens and you press Add to Project there.")),
+      h("p", { class: "small" }, t("New projects look for these by themselves when you say yes in the wizard; the project's page lists what it found.")),
+      h("p", { class: "small" }, h("a", { href: "#/settings/services", title: t("Which places are searched, and the keys some need") }, t("Choose the places to look in")))));
+  has("/api/assets/search").then((ok) => { if (!ok) box.remove(); }).catch(() => {});
+  return box;
+}
+
+function findResults(r) {
+  const rows = (r.results || []).map((x) => {
+    const link = safeLink(x.link);
+    return h("div", { class: "as-row" },
+      thumbOf({ thumb: x.thumb, initials: x.initials, details: [{ label: "Licence", text: x.licence }, { label: "From", text: x.site }] }, x.title, "", "small"),
+      h("div", { class: "grow" }, h("div", {}, keep(x.title)),
+        h("span", { class: "muted small" }, keep([x.site, x.price].filter(Boolean).join(" · "))),
+        x.why ? h("p", { class: "as-why" }, keep(x.why)) : null),
+      link ? h("a", { class: "btn small", href: link, target: "_blank", rel: "noopener noreferrer", title: t(x.open_tip || "") }, keep(t(x.open_words || "Open"))) : null);
+  });
+  const head = rows.length ? h("p", { class: "small muted" }, t("{n} found in {where}.", { n: rows.length, where: keep((r.searched || []).join(", ")) }))
+    : h("p", {}, t("Nothing found. Try other words."));
+  const notes = (r.notes || []).length ? h("details", { class: "as-more" }, h("summary", {}, t("Some places didn't answer")),
+    ...(r.notes || []).map((n) => h("p", { class: "small muted" }, keep(n)))) : null;
+  return [head, ...rows, notes];
 }

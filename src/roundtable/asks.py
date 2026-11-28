@@ -736,6 +736,14 @@ def wizard_asks(cfg) -> list[dict[str, Any]]:
         {"id": "yes", "label": "Yes, show me three looks", "description": "A designer draws three; you pick one."},
         {"id": "no", "label": "No", "description": "The builders choose a plain look."}], recommended="yes",
         other_hint="What should it look like?"))
+    asks.append(_ask("assets", "wizard", "Assets", "Look for ready-made assets (Fab and others)?", [
+        {"id": "yes", "label": "Yes, look for them",
+         "description": "Before the plan, free and paid art, models and sounds that fit are found. Nothing is "
+                        "added or bought until you tap."},
+        {"id": "no", "label": "No", "description": "Everything is made for this project."}], recommended="yes",
+        other_hint="What to look for, like “low-poly trees”",
+        detail="It looks in Fab, Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more. For Fab, its page "
+               "opens and you press Add to Project there."))
     return asks
 
 
@@ -826,13 +834,15 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
     prof, prof_note = one("profile")
     look, look_note = one("look")
     models, models_note = one("models")
+    assets, assets_note = one("assets")
     only = [m for m in models if m != "any"] or ([models_note] if "/" in models_note else [])
     taken = {p.name for p in projects_dir.iterdir()} if projects_dir.is_dir() else set()
     return {"dir": projects_dir / slug(idea, taken), "goal": goal + (f"\nSetting note: {prof_note}" if prof_note else ""),
             "references": refs, "profile": prof[0] if prof else None,
             "look": (look != ["no"]) if (look or look_note) else None,
             "look_note": look_note, "kind": picked["kind"], "extras": picked["extras"], "kind_by": picked["by"],
-            "models": only[:1]}
+            "models": only[:1],
+            "assets": (assets != ["no"]) if (assets or assets_note) else None, "assets_note": assets_note}
 
 
 def apply_wizard_kind(orch, w: dict[str, Any]) -> None:

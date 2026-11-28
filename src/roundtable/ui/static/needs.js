@@ -72,8 +72,10 @@ export function needCard(it, done, opts = {}) {
   }
   if (it.kind === "hub-ask") {
     return askCard(it.ask, async (ans) => { await answerHub(it.need, it.ask, ans); await after(done); },
-      { compact: opts.compact, project: proj, extra: [more, h("a", { class: "btn small", href: projectHref(it.project, "plan") }, "Read the plan"),
-        h("span", { class: "muted small", title: "Your answer goes to the computer that builds it, through the hub" }, "Runs on another computer")] });
+      { compact: opts.compact, project: proj, disabled: !!it.ask.waiting, extra: [more, h("a", { class: "btn small", href: projectHref(it.project, "plan") }, "Read the plan"),
+        it.ask.waiting ? h("span", { class: "pill wait", title: "Your answer is in the hub. That computer does it when it next checks; it isn't sent twice." }, it.ask.waiting) : null,
+        it.need.away ? h("span", { class: "muted small hub-away" }, it.need.away)
+          : h("span", { class: "muted small", title: "Your answer goes to the computer that builds it, through the hub" }, "Runs on another computer")] });
   }
   const n = it.need;
   const box = (chip, text, ...acts) => h("article", { class: "need-card" + (opts.compact ? " compact" : "") },

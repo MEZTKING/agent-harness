@@ -6,6 +6,8 @@ import { webSearchCard } from "./websearch.js";
 import { marketPage } from "./market.js";
 import { integrationsCard, mcpCatalogue } from "./integrations.js";
 import { t as wt } from "./words.js";
+import { findAssetsCard } from "./assets.js";
+import { soundsToolCard } from "./sounds.js";
 
 const ROW = "padding: 10px 0; border-top: 1px solid var(--color-line)";  // no stylesheet change: style.css isn't this page's
 const STATE = { found: ["Found", "good"], old: ["Too old", "warn"], broken: ["Didn't start", "bad"], missing: ["Not found", ""] };
@@ -22,7 +24,9 @@ export async function viewTools() {
     const market = await has("/api/market") ? card("Plug-ins and skills", await marketPage().catch((e) => h("p", { class: "muted" }, e.message))) : null;
     // one list of every service it can reach, and the pinned tool servers to add with a tick (ui/reachapi.py)
     const [svc, cat] = await Promise.all([has("/api/integrations"), has("/api/mcp/catalogue")]);
-    fill(body, summary(t, draw), groups(t, draw), svc ? integrationsCard() : null, web, market, servers(t, draw),
+    // ready-made assets and sounds first: easy to find (1.6.1, the owner: "not option to check out fab or voicemod")
+    fill(body, summary(t, draw), h("div", { class: "grid2" }, findAssetsCard(), soundsToolCard()), groups(t, draw),
+      svc ? integrationsCard() : null, web, market, servers(t, draw),
       cat ? mcpCatalogue(() => draw()) : null);
   };
   await draw();
