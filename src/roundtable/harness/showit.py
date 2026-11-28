@@ -506,7 +506,7 @@ def _next_seq(project_root: Path) -> int:
 # -- the hub ----------------------------------------------------------------------------------
 def hub_picture(out_dir: Path, kind: str) -> tuple[str, bytes] | None:
     """The small version of a picture for the hub (jpg; the png only when it is small enough)."""
-    for ext in (".jpg", ".png"):
+    for ext in (".webp", ".jpg", ".png"):  # .webp: the live view's small picture (liveshot.py)
         p = out_dir / f"{kind}{ext}"
         if p.is_file() and p.stat().st_size <= HUB_MAX_BYTES:
             return ext, p.read_bytes()
@@ -528,7 +528,7 @@ def hub_files(project_root: Path, record: dict[str, Any], previous: dict[str, An
             name = f"latest-{kind}{got[0]}"
             files[f"{base}/{name}"] = BinaryFile(got[1])
             pictures[kind] = name
-    for ext in (".jpg", ".png"):  # a kind (or a format) the latest set no longer has
+    for ext in (".webp", ".jpg", ".png"):  # a kind (or a format) the latest set no longer has
         for kind in dict.fromkeys([*KINDS, *GAME_KINDS]):
             name = f"latest-{kind}{ext}"
             if pictures.get(kind) != name and name in ((previous or {}).get("pictures") or {}).values():

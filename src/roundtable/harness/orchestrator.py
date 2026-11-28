@@ -33,6 +33,7 @@ from .dial import DialStage
 from .panel import PanelStage
 from .rivals import RivalsStage
 from .router import RouterStage
+from .liveshot import LiveShotStage
 from .usage import UsageStage
 from . import dial
 from . import makers
@@ -331,7 +332,7 @@ def publish_idle(timeout: float = 10.0) -> bool:
     return False
 
 
-class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
+class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
                    MoneyStage, KindStage, ParallelStage, RepoStage, LookStage, ReferenceStage, ShowStage,
                    DoneStage, StagesStage, UnstickStage, FinishStage, PlayStage, ShipStage,
                    WatchStage, CharterStage, SkillStage, RecallStage, BoardStage, FollowStage, SoundStage, AssetStage):
@@ -548,6 +549,8 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             plugins_notify(self.cfg, kind, data, self.project.root, self.emit)
             if self._listener:
                 self._listener(kind, data)
+        if kind == "tool_call":  # a picture for the other machine's live view, now and then (liveshot.py)
+            self._live_shot_after(data)
 
     def _save_spend(self) -> None:
         with self._lock:

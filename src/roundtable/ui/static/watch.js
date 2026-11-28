@@ -32,10 +32,13 @@ export async function watchTab(seat, now) {
   term.addEventListener("scroll", () => { stick = term.scrollHeight - term.scrollTop - term.clientHeight < 40; });
   term.addEventListener("load", () => { if (stick) term.scrollTop = term.scrollHeight; }, true);
   const status = h("span", { class: "muted small" });
-  const box = h("div", { class: "watch" }, nowBox,
-    h("section", { class: "card term-card" }, h("div", { class: "card-head" }, h("h2", {}, "The work, step by step"), status), term),
-    outs, details);
   const path = seat.path;
+  const lv = liveView(seat);  // the app itself as it is built (1.6.1), beside the steps on a wide screen
+  const box = h("div", { class: "watch" }, nowBox,
+    h("div", { class: "watch-split" },
+      h("section", { class: "card term-card" }, h("div", { class: "card-head" }, h("h2", {}, "The work, step by step"), status), term),
+      lv.el),
+    outs, details);
   if (path) pathLinker(seat).then((f) => { LINK = f; }).catch(() => {});
   // kept per task, so each redraw moves the same node: a command's output keeps flowing, the proof isn't fetched again
   const liveNodes = new Map(), proofNodes = new Map(), wordNodes = new Map(), followNodes = new Map();
@@ -62,6 +65,7 @@ export async function watchTab(seat, now) {
       if (!d) { fill(term, h("p", { class: "t-meta" }, "Another computer builds this project. Its steps show here when that computer shares them through the hub.")); return false; }
       if (d.run && d.run.run_id !== runId) { runId = d.run.run_id; held = []; if (d.run.since) d = await hubSession(s, runId, 0) || d; }
       held = held.concat(d.events || []);
+      lv.remote(s);
       status.textContent = d.live ? `Following it live${d.claim && d.claim.machine_name ? ` on ${d.claim.machine_name}` : ""}` : d.run ? `The newest build, ${ago(d.run.ended || d.run.started)}` : "";
       fill(term, held.length ? remoteSteps(held) : h("p", { class: "t-meta" }, s.status === "done" ? "This project was built before the harness kept a step list."
         : d.message || "No build of this project has been watched yet: it shows here once one starts."));
@@ -70,6 +74,7 @@ export async function watchTab(seat, now) {
     }
     if (d.changed === false) return;
     cursor = d.cursor || 0;
+    lv.steps(d.tasks || [], s);
     fill(nowBox, s.status === "running" ? workingNow(d.tasks || [], d.running || []) : null);
     fill(outs, (d.outputs || []).length ? card("What it made", h("p", { class: "muted small" }, "Pictures and files the project made, newest first."), outputList(path, d.outputs)) : null);
     fill(term, (d.tasks || []).length ? d.tasks.map((t, i) => h("div", { class: "t-task" },
@@ -244,6 +249,78 @@ async function moreDetails(path) {
     h("h3", {}, "The full log"), h("pre", { class: "log" }, d.events.map((e) => `${(e.at || "").slice(11, 16)}  ${e.text}`).join("\n") || "Empty"),
     h("h3", {}, wt("Its files ({length})", { length: d.files.length })), h("pre", { class: "log short" }, d.files.join("\n") || "None yet"),
     tracesFold(path));
+}
+
+// ---------- the live view on Watch (1.6.1) ----------
+// A web-style project: its page from the preview server (another origin), reloaded 1.5 s after the last step that
+// wrote or edited a file it shows. Otherwise the newest picture the builders took, with "Take a new picture". A
+// project built on another computer: the picture it published to the hub ("Live view from …"), a data: picture only.
+const SHOWN = /\.(html?|css|m?js|jsx|tsx?|vue|svelte|svg|png|jpe?g|webp|gd|tscn|tres|kt|xml|dart|json)$/i;
+function liveView(seat) {
+  const path = seat.path;
+  const pic = h("div", { class: "lv-pic" });
+  const line = h("p", { class: "muted small lv-line" }, "Loading the live view…");
+  const more = h("details", { class: "lv-more" }, h("summary", { title: "Where the live view comes from" }, "More"), h("p", { class: "small" }));
+  let paused = false, lastSeen = "", timer = null, frame = null, url = "", started = false;
+  const pause = h("button", { class: "btn small", type: "button", title: "Stop the live view reloading while you look" }, "Pause");
+  pause.addEventListener("click", () => { paused = !paused; pause.textContent = paused ? "Carry on" : "Pause"; });
+  const take = h("button", { class: "btn small", type: "button", title: "Opens the app as it is now and takes its picture (no AI, no cost)", hidden: true }, "Take a new picture");
+  take.addEventListener("click", () => act(take, () => post("/api/project", { path, action: "show_it" }), "Taking a picture: it shows here in a minute"));
+  const el = h("section", { class: "card lv-card" }, h("div", { class: "card-head" }, h("h2", { title: "The app itself, as it is being built" }, "Live view"),
+    h("div", { class: "row" }, path ? pause : null, path ? take : null)), pic, line, more);
+  const stamp = (at) => { const d = at ? new Date(at) : new Date(); return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+  async function start() {
+    if (started || !path) return;
+    started = true;
+    let L;
+    try { L = await get(`/api/project/live?${q({ path })}`); } catch { fill(line, "The live view isn't available for this project."); return; }
+    if (L.preview) {
+      url = L.preview;
+      frame = h("iframe", { class: "lv-frame", src: url, title: "The app as it is being built", sandbox: "allow-scripts allow-forms allow-same-origin", loading: "lazy" });
+      fill(pic, frame);
+      fill(line, "The app's page, as it is now.");
+      fill(more.querySelector("p"), wt("Served from {url} (its own address, so it can't reach the harness). It reloads by itself shortly after a step changes a file it uses.", { url }));
+    } else {
+      take.hidden = false;
+      const rec = L.latest;
+      const kind = rec && rec.pictures ? (rec.pictures.desktop ? "desktop" : Object.keys(rec.pictures)[0]) : "";
+      fill(pic, kind ? h("img", { src: shotUrl(path, rec, kind), alt: "The newest picture of the app" }) : h("p", { class: "muted small" }, "No picture yet: the builders take one after each finished task."));
+      fill(line, kind ? wt("The newest picture, {at}.", { at: stamp(rec.at) }) : "");
+      fill(more.querySelector("p"), "This project has no page to show as it is built, so the newest picture the builders took shows here.");
+    }
+  }
+  function steps(tasks) {
+    start();
+    if (!frame) return;
+    let newest = null;
+    for (const t of tasks) for (const st of t.steps || []) if ((st.tool === "write_file" || st.tool === "edit_file") && SHOWN.test(st.path || "") && (!newest || (st.at || "") > (newest.at || ""))) newest = st;
+    if (!newest || (newest.at || "") <= lastSeen) return;
+    const first = !lastSeen;
+    lastSeen = newest.at || "";
+    if (first) return;  // what was there when the tab opened is already showing
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (paused || !frame) return;
+      frame.src = url + (url.includes("?") ? "&" : "?") + "_=" + Date.now();
+      fill(line, wt("Updated {at} after {step}", { at: stamp(), step: newest.label || "a change" }));
+    }, 1500);
+  }
+  async function remote(s) {
+    if (!s.hub_name) { fill(line, ""); el.hidden = true; return; }
+    let r;
+    try { r = await get(`/api/hub/live?${q({ name: s.hub_name })}`); } catch { return; }
+    const lv = r.live;
+    if (lv && String(lv.picture || "").startsWith("data:image/")) {
+      fill(pic, h("img", { src: lv.picture, alt: "The app on the other computer", title: "Tap to see it bigger", onclick: () => window.open(lv.picture, "_blank", "noopener") }));
+      fill(line, wt("Live view from {who}, {at}", { who: lv.machine_name || "the other computer", at: stamp(lv.at) }) + (lv.step ? ` · ${lv.step}` : ""));
+      fill(more.querySelector("p"), "A picture the other computer took after a step changed what the app shows. Only the picture comes here: nothing from that computer runs on this one.");
+    } else {
+      fill(pic, h("p", { class: "muted small" }, "No live picture yet. The computer that builds it sends one after a step changes what the app shows."));
+      fill(line, "");
+    }
+  }
+  if (path) start();
+  return { el, steps, remote };
 }
 
 // ---------- App: the real app running, and its pictures ----------
