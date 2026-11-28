@@ -6,6 +6,14 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – The 1.6 sentences translated (the owner's yes, about 5 cents)
+
+- Asked: top up the eleven language tables for the new 1.6 sentences.
+- Done: `python -m roundtable.translate` with all eleven languages, `--max-usd 0.07`. Only the missing
+  sentences were sent (115–199 a language, Turkish's 77 old English ones too); nothing is left English.
+  The harness counted $0.059; the real DeepSeek balance went from $12.66 to $12.63 (3 cents: the cache
+  discount the count leaves out, already in plans/gaps.md).
+
 ## 2026-11-28 – 1.6.0 put together: the asset finder, VoiceStudio, only some models, eleven languages, thumbnails
 
 Asked (coordinator, for the owner): merge vs-sound, only-models, af-stores (with af-core) and af-screens into
