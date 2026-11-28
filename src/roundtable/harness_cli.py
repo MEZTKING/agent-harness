@@ -85,6 +85,8 @@ def _printer(verbose: bool):
                 print(f"  {t}", flush=True)
         elif kind == "planning":
             print(f"Planning with {d['model']}...", flush=True)
+        elif kind in ("key_refused", "plan_failed"):
+            print(f"  {d['line']}", flush=True)
         elif kind == "provider_error":
             print(f"  provider error ({d['model']}): {d['error'][:300]}", flush=True)
         elif kind == "status":

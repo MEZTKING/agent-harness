@@ -37,7 +37,7 @@ function holdWhileTyping(ask) {
 }
 
 const KIND_WORDS = { decision: "Choice", question: "Question", look: "Look", profile: "Models", idea: "Idea", approve: "Plan",
-  failed: "Stopped", money: "Money", command: "Command", wizard: "", kind: "Kind" };
+  failed: "Stopped", key: "Key", money: "Money", command: "Command", wizard: "", kind: "Kind" };
 const HINTS = { decision: "Tap the choice you want.", question: "Tap an answer, or Other… to type your own.", idea: "Add it to the plan, or leave it out.",
   look: "Tap the look you like.", approve: "Nothing is built until you say so.", failed: "Try it again, or carry on without it.",
   money: "Nothing more is spent until you say so.", profile: "Which set of models does the work.",
@@ -131,6 +131,7 @@ export function askCard(ask, onAnswer, opts = {}) {
       ask.detail ? readIn(h("div", {}, h("p", { class: "ask-detail" }, ask.detail)), ask.detail, "a question's reasons", ask.path) : null,
       ask.kind === "command" ? commandBlock(ask) : null,
       ask.engine && ask.path ? engineOffer(ask) : null,
+      ask.settings === "keys" ? h("div", { class: "row" }, h("a", { class: "btn small", href: "#/settings/keys", title: "Change or add the key, then come back and tap Try again" }, "Open Settings → Keys")) : null,
       ask.more ? h("details", { class: "ask-more" }, h("summary", { title: "The exact steps it would run" }, "More"), h("pre", { class: "small" }, ask.more)) : null,
       timerLine(ask),
       opts.hint !== false && HINTS[ask.kind] ? h("p", { class: "ask-hint" }, HINTS[ask.kind]) : null,

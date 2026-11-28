@@ -182,6 +182,10 @@ def harness_event_line(kind: str, d: dict[str, Any]) -> str | None:
         return f"Set-up command {'worked' if d['passed'] else 'FAILED'}: {d['command']}"
     if kind == "settings_warning":
         return f"   settings: {d['warning']}"
+    if kind == "key_refused":
+        return f"   {d['line']}"
+    if kind == "plan_failed":
+        return f"   {d['line']}"
     if kind == "provider_error":
         return f"   provider error ({d['model']}): {d['error'][:240]}"
     if kind == "status":

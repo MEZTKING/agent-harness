@@ -359,6 +359,8 @@ def _approve_ask(doc: dict[str, Any], cheap_at: str | None = None, checking: str
 def _failed_asks(orch, meta: dict[str, Any], tasks) -> list[dict[str, Any]]:
     if meta.get("status") != "blocked":
         return []
+    if meta.get("pause") in ("key", "plan_failed") and meta.get("replan"):
+        return [_key_ask(meta)]
     from .harness import unstick
 
     card = unstick.stuck_ask(orch, tasks)  # worked out and parked: one card for them all
@@ -385,6 +387,31 @@ def _failed_asks(orch, meta: dict[str, Any], tasks) -> list[dict[str, Any]]:
                         source={"task": t.id, "attempts": len(t.attempts)},
                         **({"engine": eng} if (eng := _missing_engine(last)) else {})))
     return out
+
+
+def _key_ask(meta: dict[str, Any]) -> dict[str, Any]:
+    """The plan couldn't be made (a refused key, or no planner model answered): fix it, then Try again."""
+    from . import keyhealth
+
+    refused = list(meta.get("key_refused") or [])
+    question = (keyhealth.card_words(refused[0]) + "." if refused else
+                "The plan couldn't be made: none of the planner's models answered. Check Settings → Keys, then tap "
+                "Try again.")
+    a = _ask("plan_failed", "key", "Key", question, [
+        {"id": "retry", "label": "Try again", "description": "Makes the plan again with the keys you have now."},
+        {"id": "later", "label": "Leave it for now", "description": "Nothing is spent until you tap Try again."}],
+        recommended="retry", detail=str(meta.get("reason") or "")[:300], source={"key": refused})
+    a["allow_other"] = False
+    a["settings"] = "keys"  # the app shows "Open Settings → Keys" beside it
+    return a
+
+
+def _apply_key(orch, ask, picked, other):
+    if (picked or ["retry"])[0] == "later":
+        _dismiss(orch, ask)
+        return {"reply": "Left for now. Tap Try again once the key is fixed.", "then": None}
+    orch.try_plan_again()
+    return {"reply": "Trying again: the planner is drawing up the plan.", "then": "run"}
 
 
 def _missing_engine(attempt: dict[str, Any]) -> str:
@@ -639,6 +666,7 @@ def _apply_kind(orch, ask, picked, other):
 
 APPLY = {"kind": _apply_kind, "command": _apply_command, "decision": _apply_decision, "question": _apply_question, "idea": _apply_idea, "look": _apply_look,
          "profile": _apply_profile, "approve": _apply_approve, "failed": _apply_failed, "money": _apply_money,
+         "key": _apply_key,
          "not_finished": lambda *a: _lazy("donestage", "apply_not_finished")(*a),
          "stuck": lambda *a: _lazy("unstick", "apply_stuck")(*a),
          "quiet": lambda *a: _lazy("quiet", "apply_quiet")(*a), "ship_offer": _apply_ship_offer,
