@@ -67,6 +67,13 @@ data class AssetFace(
     val saving: String = "",
     val free: Boolean = true,
     val access: String = "fetch",
+    /** The PC's kept thumbnail, a data: address (never a remote picture); blank: the placeholder's [initials]. */
+    val thumb: String = "",
+    val initials: String = "",
+    /** The bigger view's facts: size, formats, polygons, licence, price, rating, why it fits. */
+    val details: List<AssetDetail> = emptyList(),
+    /** "See pictures on Fab" for a store whose pictures the PC doesn't fetch. */
+    @SerialName("see_on") val seeOn: String = "",
 ) {
     companion object {
         /** The address when the phone may open it: https on one of the sources' own sites, else null. */
@@ -80,7 +87,8 @@ data class AssetFace(
         /** The same list as the PC's assetstage.HOSTS. */
         val HOSTS = listOf("fab.com", "kenney.nl", "polyhaven.com", "ambientcg.com", "fonts.google.com", "godotengine.org",
             "sketchfab.com", "freesound.org", "opengameart.org", "itch.io", "mixamo.com", "blenderkit.com",
-            "extensions.blender.org", "poly.pizza", "quaternius.com", "github.com", "unrealengine.com", "store.godotengine.org")
+            "blendkit.com", "extensions.blender.org", "poly.pizza", "quaternius.com", "github.com", "unrealengine.com",
+            "store.godotengine.org", "assetstore.unity.com")
 
         fun isAssetCard(id: String): Boolean = id.startsWith("asset-")
     }

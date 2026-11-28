@@ -104,7 +104,11 @@ class SketchfabSource(BaseSource):
                          size=int(size) if isinstance(size, (int, float)) else None, access=self.access,
                          tags=tuple(tidy(t.get("name") if isinstance(t, Mapping) else t, 40)
                                     for t in (r.get("tags") or [])[:12]),
-                         extra={"likes": int(r.get("likeCount") or 0)})
+                         extra={"likes": int(r.get("likeCount") or 0), "from_api": True,
+                                "details": {k: v for k, v in {
+                                    "polys": int(r["faceCount"]) if isinstance(r.get("faceCount"), (int, float)) else None,
+                                    "formats": sorted(str(k).upper() for k in (r.get("archives") or {}) if k)[:6],
+                                }.items() if v}})
 
     def fetch(self, cand: Candidate, dest: Any, opener: Opener) -> Fetched:
         token = vault.get(TOKEN_NAME)

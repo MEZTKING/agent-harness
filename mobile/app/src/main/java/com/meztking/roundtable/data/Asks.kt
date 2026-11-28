@@ -35,6 +35,12 @@ data class AskTask(val id: String = "", val title: String = "")
 @Serializable
 data class AskAnswer(val chosen: List<String> = emptyList(), val other: String = "")
 
+/** The ready-made asset an idea would use: its thumbnail (a data: address the PC made), letters and facts. */
+@Serializable
+data class AskAsset(val offer: String = "", val title: String = "", val thumb: String = "", val initials: String = "",
+                    val details: List<AssetDetail> = emptyList(), @kotlinx.serialization.SerialName("see_on") val seeOn: String = "",
+                    val price: String = "", val licence: String = "")
+
 @Serializable
 data class Ask(
     val id: String,
@@ -69,6 +75,8 @@ data class Ask(
     val on_expire: String = "",
     val held: Boolean = false,
     val timed_out: AskTimedOut? = null,
+    /** An idea that is a ready-made asset (1.6): its thumbnail and facts, from the PC (asks.py _with_asset). */
+    val asset: AskAsset? = null,
 ) {
     /** What the card shows of the command: all of it, or the first lines of a long one until Show all. */
     fun commandShown(all: Boolean): String = if (folded && !all) preview.ifBlank { command.take(1200) } else command

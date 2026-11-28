@@ -82,7 +82,11 @@ fun AskCard(ask: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modifie
             OptionButton("No, go back", "Nothing is changed.", enabled = !busy) { confirming = null }
             return@Parchment
         }
-        Text(ask.question, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, color = Hall.ink)
+        val asset = ask.asset
+        if (asset != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            AssetThumb(AssetLook(asset.title.ifBlank { ask.question }, asset.thumb, asset.initials, asset.details, asset.seeOn))
+            Text(ask.question, Modifier.weight(1f), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, color = Hall.ink)
+        } else Text(ask.question, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, color = Hall.ink)
         if (ask.detail.isNotBlank()) Text(ask.detail, style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
         if (ask.kind == "command") CommandBlock(ask)
         Asks.timerLine(ask).takeIf { it.isNotBlank() && sent == null }?.let {

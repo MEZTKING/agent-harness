@@ -210,7 +210,8 @@ def _plan_asks(orch, doc: dict[str, Any], meta: dict[str, Any]) -> list[dict[str
         asks.append(_look_ask(doc["look"]))
     if doc.get("estimates") and meta.get("status") == "awaiting_approval":
         asks.append(_answered(profile_ask(orch.base_cfg, doc), [meta["profile"]] if meta.get("profile") else None))
-    asks += [_idea_ask(i) for i in doc.get("ideas", []) if i.get("state") in ("open", "accepted", "rejected")]
+    asks += [_with_asset(orch, _idea_ask(i), i) for i in doc.get("ideas", [])
+             if i.get("state") in ("open", "accepted", "rejected")]
     if meta.get("status") == "awaiting_approval":
         try:
             at = orch.cheap_start_at()
@@ -269,6 +270,24 @@ def _idea_ask(i: dict[str, Any]) -> dict[str, Any]:
     return _answered(_ask(f"idea:{i['id']}", "idea", "Idea", f"Add this? {i['text']}", opts,
                           recommended=None if i.get("recommended") is False else "yes", detail=i.get("why") or "", other_hint="Yes, but… (say what to change)",
                           source={"idea": i["id"]}), state)
+
+
+def _with_asset(orch, ask: dict[str, Any], idea: dict[str, Any]) -> dict[str, Any]:
+    """An idea that is a ready-made asset ("Use Forest Kit instead") carries the asset card's face: its thumbnail
+    (a data: address the PC made), placeholder letters and facts, so the plan's idea shows a picture too."""
+    if not idea.get("asset"):
+        return ask
+    try:
+        from .harness import assetstage
+
+        o = assetstage.offer(orch.project.root, str(idea["asset"]))
+        if o is not None:
+            a = assetstage.card_of(o)["asset"]
+            ask["asset"] = {k: a.get(k) for k in ("offer", "thumb", "initials", "details", "see_on", "price", "licence")}
+            ask["asset"]["title"] = o["cand"].get("title") or ""
+    except Exception:  # noqa: BLE001 - the idea shows without its picture
+        pass
+    return ask
 
 
 def _kind_ask(orch) -> dict[str, Any] | None:

@@ -126,6 +126,9 @@ def test_already_have_it_on_a_store_card_queues_for_the_pc(tmp_path, monkeypatch
     w = make_world(tmp_path, monkeypatch, sources=[StoreShelf()])
     line = card_line(w)
     assert [b["id"] for b in line["card"]["buttons"]] == ["open", "have_it", "not_this"]
+    from roundtable.assets import onpc
+
+    monkeypatch.setattr(onpc, "_on_pc", lambda env=None: False)  # the PC side runs on the PC only
     got = tap(w, line["card"]["id"], "have_it")
     assert got["card"]["state"] == "queued" and got["card"]["queued_for"] == "your PC"
     assert assetstage.offer(w["root"], "A1")["state"] == "waiting_pc"

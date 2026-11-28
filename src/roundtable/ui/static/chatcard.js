@@ -74,7 +74,7 @@ function draw(node, card, opts) {
   const head = card.title || price ? h("div", { class: "cc-head" },
     card.title ? h("span", { class: "cc-title" }, keep(card.title)) : null,
     price ? h("span", { class: "cc-price", title: t("What it is likely to cost, and where it stops whatever happens") }, keep(price)) : null) : null;
-  const line = card.asset ? assetFace(card) : card.line && !opts.plain ? h("p", { class: "cc-line" }, keep(card.line)) : null;
+  const line = card.asset ? assetFace(card, opts.project || "") : card.line && !opts.plain ? h("p", { class: "cc-line" }, keep(card.line)) : null;
   const buttons = (card.buttons || []).filter((b) => b && b.id);
   const acts = opts.trusted === false
     ? h("p", { class: "cc-note" }, t("This was offered on another device. Ask again here to do it from this computer."))

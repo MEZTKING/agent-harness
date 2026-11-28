@@ -53,3 +53,17 @@ class AssetsTest {
         assertEquals("Use it", ChatWords.BUTTON_WORDS["use"])
     }
 }
+
+class AssetPicturesTest {
+    @org.junit.Test fun onlyDataAddressesThePcMadeAreShown() {
+        val png = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))
+        org.junit.Assert.assertArrayEquals(byteArrayOf(1, 2, 3), Assets.pictureBytes(png))
+        org.junit.Assert.assertNull(Assets.pictureBytes("https://polyhaven.com/thumb.png"))  // never a web address
+        org.junit.Assert.assertNull(Assets.pictureBytes("data:text/html;base64,PGI+"))
+        org.junit.Assert.assertEquals("BF", Assets.initials("Big Forest Kit"))
+        org.junit.Assert.assertEquals("XY", Assets.initials("Big Forest Kit", "XY"))
+        val v = Assets.parse("""{"headline": "h", "offers": [{"id": "A1", "title": "Rock", "thumb": "$png", "initials": "R",
+            "details": [{"label": "Size", "text": "4 MB"}], "see_on": ""}]}""")
+        org.junit.Assert.assertEquals("4 MB", v.offers[0].details[0].text)
+    }
+}

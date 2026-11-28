@@ -55,8 +55,12 @@ _LOCK = threading.RLock()
 # Pages a card may open: https only, on a source's own site. Anything else is never shown as a link.
 HOSTS = ("fab.com", "kenney.nl", "polyhaven.com", "ambientcg.com", "fonts.google.com", "godotengine.org",
          "sketchfab.com", "freesound.org", "opengameart.org", "itch.io", "mixamo.com", "blenderkit.com",
-         "extensions.blender.org", "poly.pizza", "quaternius.com", "github.com", "unrealengine.com",
-         "store.godotengine.org")
+         "blendkit.com", "extensions.blender.org", "poly.pizza", "quaternius.com", "github.com", "unrealengine.com",
+         "store.godotengine.org", "assetstore.unity.com")  # the phone's AssetFace.HOSTS (Chat.kt) is the same list
+
+# The same sites, for the desktop's Content-Security-Policy: Freesound's sound preview (https only). Pictures are never
+# loaded from these sites by the app: the PC fetches them once and hands them out as data: addresses (previews.py)
+CSP_SOURCES = " ".join(f"https://{h} https://*.{h}" for h in HOSTS)
 
 STOP = {"a", "an", "the", "and", "or", "with", "of", "for", "in", "on", "to", "my", "our", "your", "it", "its",
         "make", "build", "made", "create", "game", "app", "small", "simple", "little", "new", "one", "two",
@@ -220,11 +224,53 @@ def idea_text(o: dict[str, Any]) -> str:
 BUTTON = {"use": "use", "not_this": "not_this", "open": "open", "have_it": "have_it"}
 
 
+def fetch_thumb(root, o: dict[str, Any], opener=None) -> str:
+    """The offer's thumbnail as a data: address (fetched once, from the source's own picture), or ""."""
+    from ..assets import previews
+    from ..assets.model import Candidate
+
+    try:
+        c = Candidate.from_dict(o["cand"])
+        previews.fetch(root, c, opener, limit=1)
+        return previews.thumb_url(root, c.key)
+    except Exception:  # noqa: BLE001 - a picture never stops a plan: the card shows its placeholder
+        return ""
+
+
+def preview_of(root, o: dict[str, Any], opener=None) -> dict[str, Any]:
+    """The bigger view of one offer: ``{offer, title, pictures: [data: addresses], details: [{label, text}],
+    initials, see_on, link, more}``. The pictures are fetched now if they weren't (once, by this PC)."""
+    from ..assets import finder, previews
+    from ..assets.model import Candidate, Need
+    from ..assets.sources import by_id
+
+    c = Candidate.from_dict(o["cand"])
+    need = Need.from_dict(o.get("need") or {})
+    more: list[str] = []
+    src = by_id(c.source)
+    if previews.trusted(c) and callable(getattr(src, "pictures", None)):
+        try:
+            more = list(src.pictures(c, opener) or [])  # the source's own further pictures (its API)
+        except Exception:  # noqa: BLE001
+            more = []
+    try:
+        previews.fetch(root, c, opener, more=more)
+    except Exception:  # noqa: BLE001
+        pass
+    f = finder.card(c, need)
+    card = card_of(o)
+    return {"offer": o["id"], "title": f["title"], "pictures": previews.data_urls(root, c.key),
+            "details": previews.details(c, f), "initials": previews.initials(c.title),
+            "see_on": previews.see_on(c, finder._site(c)), "link": allowed_link(c.url), "more": card.get("more", "")}
+
+
 def card_of(o: dict[str, Any], card_id: str = "") -> dict[str, Any]:
     """The chat card for one kept offer, built from ``finder.card`` (the app's own words). Short first: title,
     price and the licence in plain words, why it fits and the saving; the rest under ``more``."""
     from ..assets import finder
     from ..assets.model import Candidate, Need
+
+    from ..assets import previews
 
     c = Candidate.from_dict(o["cand"])
     need = Need.from_dict(o.get("need") or {})
@@ -253,10 +299,12 @@ def card_of(o: dict[str, Any], card_id: str = "") -> dict[str, Any]:
     card: dict[str, Any] = {
         "id": card_id or o.get("card") or "", "title": f["title"], "line": line, "command": "",
         "buttons": buttons, "state": "open", "more": "\n".join(more),
-        "asset": {"offer": o["id"], "picture": allowed_link(f.get("picture") or "") or "", "price": f["price"],
+        "asset": {"offer": o["id"], "picture": "", "thumb": _thumb(o), "initials": previews.initials(c.title),
+                  "details": previews.details(c, f), "see_on": previews.see_on(c, finder._site(c)), "price": f["price"],
                   "licence": f["licence"], "why": f["why"], "works_with": f.get("works_with") or "",
                   "stars": f.get("stars"), "link": link, "verdict": f["verdict"],
-                  "saving": _first_up(saving_words(o)) if o.get("saving") else "", "free": c.free, "access": c.access},
+                  "saving": _first_up(saving_words(o)) if o.get("saving") else "", "free": c.free, "access": c.access,
+                  "listen": allowed_link(str(c.extra.get("listen") or "")) or ""},  # Freesound's preview
     }
     if f["verdict"] == "ask":
         card["confirm"] = f"{f['licence']}. Use it anyway?"
@@ -336,6 +384,12 @@ def run_check(root) -> dict[str, Any]:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return out
+
+
+def _thumb(o: dict[str, Any]) -> str:
+    """The kept thumbnail (a data: address the PC made), never an address from elsewhere."""
+    t = str(o.get("thumb") or "")
+    return t if t.startswith("data:image/webp;base64,") else ""
 
 
 def has_assets(root) -> bool:
@@ -432,7 +486,11 @@ class AssetStage:
         new = []
         for need in needs_for(goal, kind, root):
             try:
-                sl = finder.search(need, s, self._asset_opener(), sources=sources, n=PER_NEED)
+                from ..assets.sources import cards
+                from . import websearch
+
+                with cards.searching(websearch.settings(self.cfg), self.project.root):
+                    sl = finder.search(need, s, self._asset_opener(), sources=sources, n=PER_NEED)
             except Exception as e:  # noqa: BLE001 - a search never stops a plan
                 self.emit("assets_note", {"note": f"the asset search failed ({type(e).__name__})"})
                 continue
@@ -447,6 +505,11 @@ class AssetStage:
                             "state": "found", "at": _now(), "replaces": [], "saving": None, "card": "", "chat": ""})
         if new:
             save_offers(root, rows + new)
+            for o in new:  # the card's thumbnail, fetched once by this PC (assets/previews.py)
+                thumb = fetch_thumb(root, o, self._asset_opener())
+                if thumb:
+                    o["thumb"] = thumb
+                    _set_offer(root, o["id"], thumb=thumb)
             self.emit("assets_found", {"options": [f"{o['id']} {o['cand']['title']}" for o in new]})
             auto = [o for o in new if self._asset_auto(o, s)]
             for o in auto:  # "Add free CC0 assets without asking": only free CC0 ones an agent can fetch
@@ -574,6 +637,7 @@ class AssetStage:
                                                        "Ask for a new search in the chat."}
         c, need = Candidate.from_dict(o["cand"]), Need.from_dict(o.get("need") or {})
         if button == "open":
+            _set_offer(root, offer_id, opened_at=time.time())  # Already have it looks in Downloads from here on
             return {"ok": True, "state": o["state"], "reply": "", "link": allowed_link(c.url)}
         if o["state"] in ("used", "added", "not_this"):
             return {"ok": True, "state": o["state"], "reply": "That's already settled."}
@@ -608,14 +672,22 @@ class AssetStage:
             fn = getattr(pc, "after_have_it", None) if pc is not None else None
             if callable(fn):
                 try:
-                    got = fn(root, c, need) or {}
+                    import inspect
+
+                    params = inspect.signature(fn).parameters
+                    kw = {"since": o.get("opened_at"), "on_done": lambda g: self._asset_arrived(offer_id, g, by)}
+                    got = fn(root, c, need, **{k: v for k, v in kw.items() if k in params}) or {}
                 except Exception as e:  # noqa: BLE001 - its own words, or a plain line
                     got = {"state": "waiting_pc", "text": str(e) or "I couldn't add it yet; I'll try again on your PC."}
             else:
                 got = {"state": "waiting_pc", "text": "I'll add it on your PC: keep the file you saved in your "
                                                       "Downloads folder. If your PC isn't on, it waits for it."}
             state = got.get("state") if got.get("state") in OFFER_STATES else "waiting_pc"
-            _set_offer(root, offer_id, state=state, entry=got.get("entry") or "", by=by)
+            now = offer(root, offer_id) or {}
+            if now.get("state") in ("added", "used"):  # the PC side's job already ended (on_done): keep its answer
+                state = now["state"]
+            else:
+                _set_offer(root, offer_id, state=state, entry=got.get("entry") or "", by=by)
             self._asset_idea(offer_id, True)
             reply = str(got.get("text") or "")
             if got.get("entry"):
@@ -629,6 +701,22 @@ class AssetStage:
                         reply += f" It replaces {swapped}."
             return {"ok": True, "state": state, "reply": reply}
         return {"ok": False, "state": o["state"], "reply": "That button isn't one the app knows. Refresh the chat."}
+
+    def _asset_arrived(self, offer_id: str, got: dict[str, Any], by: str = "owner") -> None:
+        """The PC side's job ended (an Unreal asset arrived after Add to Project, or didn't): the offer, the git
+        rules and the tasks it replaces follow, as for a tap."""
+        state = got.get("state") if got.get("state") in OFFER_STATES else "waiting_pc"
+        _set_offer(self.project.root, offer_id, state=state, entry=got.get("entry") or "", by=by,
+                   note=str(got.get("text") or "")[:300])
+        if got.get("entry"):
+            from ..assets import ledger
+
+            e = ledger.get(self.project.root, str(got["entry"]))
+            o = offer(self.project.root, offer_id)
+            if e is not None and o is not None:
+                self._asset_git()
+                self._assets_swap(o, e)
+                self._journal("note", f"ready-made asset added on the PC: {e.name} ({e.source}, {e.licence})")
 
     def _asset_git(self) -> None:
         from ..assets import gitrules

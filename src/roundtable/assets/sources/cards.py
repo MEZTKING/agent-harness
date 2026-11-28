@@ -30,6 +30,9 @@ Terms, read 28 November 2026 (what each row's ``terms_checked`` records):
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
+
 import re
 from typing import Any, Callable, Mapping
 from urllib.parse import quote, urlsplit
@@ -44,14 +47,37 @@ MAX_HITS = 8
 WebSearch = Callable[[str, int, "Opener | None"], list[dict[str, str]]]
 
 
+# (web search settings, project folder) for the asset search under way: harness/assetstage.py sets it (``searching``)
+# so the owner's own engine and keys are used and each search is counted in the project's daily web count
+SEARCHING: contextvars.ContextVar[tuple[dict[str, Any], Any] | None] = contextvars.ContextVar("asset_search",
+                                                                                              default=None)
+
+
+@contextlib.contextmanager
+def searching(settings: dict[str, Any] | None, root: Any = None):
+    token = SEARCHING.set((settings or {}, root))
+    try:
+        yield
+    finally:
+        SEARCHING.reset(token)
+
+
 def web_search(query: str, n: int, opener: Opener | None = None) -> list[dict[str, str]]:
     """The harness's public web search (``harness/websearch.py``, its keyless engine when no key is set)."""
+    from pathlib import Path
+
     from ...harness import websearch
 
+    s, root = SEARCHING.get() or ({}, None)
     try:
-        _, hits, _ = websearch.search(query, n, websearch.clean_settings({}), opener)
+        _, hits, _ = websearch.search(query, n, s if s else websearch.clean_settings({}), opener)
     except websearch.SearchError as e:
         raise SourceError(f"the web search didn't answer ({e}); try again later") from None
+    if root is not None:
+        try:
+            websearch._bump(Path(root), "searches", "(assets)")
+        except OSError:
+            pass
     return hits
 
 

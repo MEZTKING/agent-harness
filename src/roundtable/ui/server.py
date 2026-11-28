@@ -1559,9 +1559,11 @@ def make_handler(app: UIApp, token: str | None, allow_remote: bool):
             from . import appapi  # an app started with a command shows in a frame on its own port
 
             frames = f"; frame-src 'self' {app.preview.origin + ' ' if app.preview.origin else ''}{appapi.FRAME_SRC}"
+            from ..harness.assetstage import CSP_SOURCES  # a ready-made sound's preview (Freesound)
+
             self.send_header("Content-Security-Policy", extra.pop("Content-Security-Policy", None) or
-                             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-                             "script-src 'self'" + frames)
+                             f"default-src 'self'; img-src 'self' data:; media-src 'self' {CSP_SOURCES}; "
+                             "style-src 'self' 'unsafe-inline'; script-src 'self'" + frames)
             for k, v in extra.items():
                 self.send_header(k, v)
             self.end_headers()
@@ -1657,6 +1659,9 @@ def serve(hub_config: str | None = None, harness_config: str | None = None, agen
     app.start_auto_sync()
     app.phone.start()
     app.preview.start()
+    from . import soundapi
+
+    threading.Thread(target=soundapi.adopt_voicestudio, args=(app,), daemon=True, name="voicestudio").start()
     httpd = ThreadingHTTPServer((host, port), make_handler(app, token, allow_remote=remote))
     app.ui_port = httpd.server_address[1]
     from . import otelapi

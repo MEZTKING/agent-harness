@@ -11,6 +11,8 @@
     POST /api/assets/check    {path} -> the release check now: the listing.
     POST /api/assets/project  {path, public_repo?, lfs_ok?} -> the listing. Whether the project's repository is
                               private, and whether its big files may go in Git LFS.
+    GET  /api/assets/preview  ?path=&offer= -> {offer, title, pictures: [data: addresses], details: [{label, text}],
+                              initials, see_on, link, more}: the bigger view (pictures fetched once by the PC).
     GET  /api/assets/settings -> {settings: {sources, resolution, max_mb, add_cc0_without_asking, lfs, suggest},
                               sources: [{id, name, on, ready, access, how, terms_checked, needs_key, key_env}]}
     POST /api/assets/settings {sources?: {id: bool}, resolution?, max_mb?, add_cc0_without_asking?, lfs?, suggest?}
@@ -32,9 +34,29 @@ HOW = {"fetch": "An agent fetches it when you tap Use it", "owner_taps": "You ge
        "on_pc": "You get it in its store; your PC opens the right screen to add it"}
 
 
+# Settings → Assets: the key form under a source that needs the owner's own account (saved like every key, in the
+# desktop's key store; never shown again)
+KEY_WORDS = {"sketchfab": "Connect Sketchfab: paste your Sketchfab API token (on sketchfab.com, in your account"
+                          "'s settings). Only free models anyone may use (CC0 and CC BY) are fetched.",
+             "freesound": "Optional: a Freesound API key lets the harness fetch sounds itself, only for projects "
+                          "not for sale. Without it you tap to download each sound."}
+
+
+def _has_key(name: str) -> bool:
+    if not name:
+        return False
+    from ..core import secrets as vault
+
+    try:
+        return bool(vault.has(name))
+    except Exception:  # noqa: BLE001 - the key store can't be read: say no key
+        return False
+
+
 def routes(app) -> dict[tuple[str, str], Any]:
     return {
         ("GET", "/api/assets"): lambda q: listing(app, _arg(q, "path")),
+        ("GET", "/api/assets/preview"): lambda q: preview(app, _arg(q, "path"), _arg(q, "offer")),
         ("POST", "/api/assets/answer"): lambda b: answer(app, b or {}),
         ("POST", "/api/assets/remove"): lambda b: remove(app, b or {}),
         ("POST", "/api/assets/check"): lambda b: check_now(app, b or {}),
@@ -61,8 +83,8 @@ def _project(app, path: str):
 
 
 # -- the list ------------------------------------------------------------------------------------------------------
-def _entry_row(e) -> dict[str, Any]:
-    from ..assets import ledger
+def _entry_row(e, root=None) -> dict[str, Any]:
+    from ..assets import ledger, previews
 
     size = sum(int(f.get("size") or 0) for f in e.files)
     src = ledger.SOURCE_NAMES.get(e.source, e.source)
@@ -75,6 +97,7 @@ def _entry_row(e) -> dict[str, Any]:
     return {"id": e.id, "name": e.name, "from": src, "free": not e.price_paid, "credit": e.needs_credit,
             "folder": e.folder or ", ".join(e.content_paths), "files": len(e.files), "mb": round(size / 1_048_576, 1),
             "licence": lic.plain, "link": assetstage.allowed_link(e.url),
+            "thumb": previews.thumb_url(root, e.id) if root is not None else "", "initials": previews.initials(e.name),
             "more": {"licence_name": lic.name, "licence_id": lic.id, "author": e.author, "got_by": e.got_by,
                      "at": e.at, "in_git": e.in_git, "credit_line": e.credit() if e.needs_credit else "",
                      "rules": rules}}
@@ -86,7 +109,18 @@ def _offer_row(o: dict[str, Any]) -> dict[str, Any]:
     live = o.get("state") in ("found", "suggested")
     return {"id": o["id"], "title": card["title"], "state": o.get("state"), "price": a["price"], "licence": a["licence"],
             "why": a["why"], "saving": a["saving"], "free": a["free"], "access": a["access"], "link": a["link"],
-            "confirm": card.get("confirm") or "", "buttons": [b for b in card["buttons"]] if live else []}
+            "confirm": card.get("confirm") or "", "buttons": [b for b in card["buttons"]] if live else [],
+            "thumb": a["thumb"], "initials": a["initials"], "details": a["details"], "see_on": a["see_on"]}
+
+
+def preview(app, path: str, offer_id: str) -> dict[str, Any]:
+    """The bigger view of one ready-made option (assetstage.preview_of): its pictures as data: addresses, fetched
+    once by this PC from the source's own site, and its facts. The phone may call it; it never loads a picture."""
+    _cfg, proj = _project(app, path)
+    o = assetstage.offer(proj.root, offer_id)
+    if o is None:
+        raise _err("That ready-made option isn't in this project any more. Ask for a new search in the chat.", 404)
+    return assetstage.preview_of(proj.root, o)
 
 
 def listing(app, path: str) -> dict[str, Any]:
@@ -94,7 +128,7 @@ def listing(app, path: str) -> dict[str, Any]:
 
     _cfg, proj = _project(app, path)
     root = proj.root
-    rows = [_entry_row(e) for e in sorted(ledger.read(root), key=lambda e: e.name.lower())]
+    rows = [_entry_row(e, root) for e in sorted(ledger.read(root), key=lambda e: e.name.lower())]
     offers = [_offer_row(o) for o in assetstage.read_offers(root) if o.get("state") in
               ("found", "suggested", "waiting_pc", "have_it")]
     chk = assetstage.check_report(root)
@@ -211,7 +245,8 @@ def get_settings(app) -> dict[str, Any]:
         key_env = str(getattr(src, "TOKEN_NAME", "") or getattr(type(src), "TOKEN_NAME", "") or "")
         rows.append({"id": src.id, "name": src.name, "on": bool(ready if on is None else on), "ready": ready,
                      "access": src.access, "how": HOW.get(src.access, ""), "terms_checked": src.terms_checked,
-                     "needs_key": bool(key_env), "key_env": key_env})
+                     "needs_key": bool(key_env), "key_env": key_env, "has_key": _has_key(key_env),
+                     "key_words": KEY_WORDS.get(src.id, "")})
     return {"settings": {**s, "suggest": suggest is not False}, "sources": rows}
 
 

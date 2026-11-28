@@ -1,36 +1,36 @@
 {
  "answering": null,
- "at": "2026-11-28T11:14:27.923Z",
+ "at": "2026-11-28T15:53:31.794Z",
  "can": {
   "answer": true,
   "why": ""
  },
  "earlier": [
   {
-   "at": "2026-11-28T11:14:20.000Z",
+   "at": "2026-11-28T15:53:25.000Z",
    "earlier": true,
    "from": "frontend",
-   "id": "earlier-20261128T111420720670Z-f84fe3",
+   "id": "earlier-20261128T155325039236Z-7a3905",
    "seat": "",
    "text": "hello\n\na made-up note",
    "to": "proj",
    "who": "agent"
   },
   {
-   "at": "2026-11-28T11:14:22.000Z",
+   "at": "2026-11-28T15:53:26.000Z",
    "earlier": true,
    "from": "proj",
-   "id": "earlier-20261128T111422078341Z-c12dbf",
+   "id": "earlier-20261128T155326230871Z-5b23d6",
    "seat": "",
    "text": "hello\n\na made-up message",
    "to": "frontend",
    "who": "agent"
   },
   {
-   "at": "2026-11-28T11:14:22.000Z",
+   "at": "2026-11-28T15:53:26.000Z",
    "earlier": true,
    "from": "proj",
-   "id": "earlier-20261128T111422093194Z-676207",
+   "id": "earlier-20261128T155326241059Z-6df5ac",
    "seat": "",
    "text": "Re: hello\n\nthanks",
    "to": "frontend",
@@ -39,20 +39,20 @@
  ],
  "lines": [
   {
-   "at": "2026-11-28T11:14:27.891Z",
+   "at": "2026-11-28T15:53:31.763Z",
    "device": "PC (VM)",
-   "id": "20261128T111427891-844313d7",
+   "id": "20261128T155331763-00e0e7e4",
    "seat": "pc-vm",
    "state": "answered",
    "text": "how is the bakery site going?",
    "who": "owner"
   },
   {
-   "answers": "20261128T111427891-844313d7",
-   "at": "2026-11-28T11:14:27.923Z",
+   "answers": "20261128T155331763-00e0e7e4",
+   "at": "2026-11-28T15:53:31.794Z",
    "cost_usd": 0.00012,
    "device": "PC (VM)",
-   "id": "20261128T111427892-2837c0d4",
+   "id": "20261128T155331764-00f66c79",
    "model": "a/planner",
    "seat": "pc-vm",
    "text": "Final report: all done.",

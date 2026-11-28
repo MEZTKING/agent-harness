@@ -375,3 +375,81 @@ def save_library(items: Iterable[dict[str, Any]], path: Path | str | None = None
     tmp.write_text(json.dumps({"version": 1, "items": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(p)
     return p
+
+
+# -- "Already have it" (harness/assetstage.py's tap) ---------------------------------------------------------------
+WAIT_PC = ("I'll add it on your PC: keep the file you saved in your Downloads folder. If your PC isn't on, it "
+           "waits for it.")
+LOOK_BACK = 24 * 3600  # without an Open tap to go by, a download from the last day will do
+
+
+def _on_pc(env: dict | None = None) -> bool:
+    from ..providers.voicestudio import place
+
+    return place(env) == "pc"
+
+
+def _added_words(entry: Entry, where: str) -> str:
+    n = len(entry.files)
+    return f"Added: {entry.name}, {n} file{'s' if n != 1 else ''} {where}. The builders are told."
+
+
+def after_have_it(root: Path | str, cand: Candidate, need: Need, *, since: float | None = None,
+                  on_done: Callable[[dict[str, Any]], Any] | None = None, mcp: McpCall | None = None,
+                  system: Any = None, launch: Launch | None = None, open_url: OpenUrl | None = None,
+                  editor_running: bool = False, background: bool = True, env: dict | None = None,
+                  timeout: float = 1800, poll: float = 5) -> dict[str, Any]:
+    """The owner tapped **Already have it**: ``{"state": "added" | "waiting_pc", "text", "entry"?, "steps"?}``.
+
+    * Not on the PC (the phone, a cloud session): it waits for the PC.
+    * A Fab asset and the project holds an Unreal project: Unreal and the asset's page are opened
+      (:func:`open_for_owner`) and the owner presses **Add to Project** – never an agent. A job then watches
+      ``Content/`` (:func:`wait_for_arrival`), asks Unreal MCP (:func:`check_in_editor`) and records it
+      (:func:`record_unreal`); ``on_done`` gets the same shape when it ends.
+    * Anything else: the owner's file from Downloads (:func:`take_in_download`), saved after ``since`` (the Open
+      tap) or in the last day."""
+    root = Path(root)
+    if not _on_pc(env):
+        return {"state": "waiting_pc", "text": WAIT_PC}
+    uproject = find_unreal_project(root) if cand.source == "fab" else None
+    if uproject is not None:
+        try:
+            o = open_for_owner(cand, root, system=system, editor_running=editor_running, launch=launch,
+                               open_url=open_url)
+        except SourceError as e:
+            return {"state": "waiting_pc", "text": str(e)}
+
+        def watch() -> dict[str, Any]:
+            paths = wait_for_arrival(o.project_dir, o.before, timeout=timeout, poll=poll)
+            if not paths:
+                got: dict[str, Any] = {"state": "waiting_pc", "text": f"Nothing new arrived for “{cand.title}” yet. "
+                                       "Press Add to Project in Unreal, then tap Already have it again."}
+            else:
+                ok, lines = check_in_editor(mcp, paths)
+                try:
+                    e = record_unreal(root, o.project_dir, cand, need, paths, approved=True)
+                    got = {"state": "added", "entry": e.id, "text": _added_words(e, "in your Unreal project")
+                           + ("" if ok is not False else " Unreal didn't list all of it yet: open it there to check."),
+                           "steps": lines}
+                except (SourceError, finder.NeedsOwner) as e:
+                    got = {"state": "waiting_pc", "text": str(e)}
+            if on_done is not None:
+                try:
+                    on_done(got)
+                except Exception:  # noqa: BLE001 - the record is written; the card catches up on the next look
+                    pass
+            return got
+
+        if background:
+            import threading
+
+            threading.Thread(target=watch, daemon=True, name=f"asset-{cand.id}").start()
+        else:
+            watch()
+        return {"state": "waiting_pc", "text": o.card, "steps": list(o.steps)}
+    start = since if since is not None else time.time() - LOOK_BACK
+    try:
+        e = take_in_download(root, cand, need, downloads_folder(system), start, approved=True)
+    except (SourceError, finder.NeedsOwner) as e:
+        return {"state": "waiting_pc", "text": str(e)}
+    return {"state": "added", "entry": e.id, "text": _added_words(e, "from your Downloads")}

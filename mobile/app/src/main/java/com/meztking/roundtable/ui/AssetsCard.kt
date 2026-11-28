@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.meztking.roundtable.data.AssetDetail
 import com.meztking.roundtable.data.AssetSettings
 import com.meztking.roundtable.data.Assets
 import com.meztking.roundtable.data.AssetsView
@@ -43,11 +44,11 @@ import kotlinx.coroutines.launch
 fun AssetsCard(api: Api, path: String) {
     var v by remember(path) { mutableStateOf<AssetsView?>(null) }
     LaunchedEffect(path) { v = runCatching { Assets.parse(api.feature("GET", Assets.url(path))) }.getOrNull() }
-    v?.let { AssetsCardView(it) }
+    v?.let { AssetsCardView(it) { offer -> Assets.parsePreview(api.feature("GET", Assets.previewUrl(path, offer))) } }
 }
 
 @Composable
-fun AssetsCardView(v: AssetsView) {
+fun AssetsCardView(v: AssetsView, preview: (suspend (String) -> com.meztking.roundtable.data.AssetPreview?)? = null) {
     if (v.empty) return
     var more by remember { mutableStateOf(false) }
     val bad = v.check?.ok == false
@@ -56,12 +57,19 @@ fun AssetsCardView(v: AssetsView) {
         Text(v.headline, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         Text(v.line, color = if (bad) Hall.bad else Hall.muted, style = MaterialTheme.typography.bodySmall)
         if (bad) v.check?.problems?.firstOrNull()?.let { Text(it.text, Modifier.padding(top = 4.dp), color = Hall.bad, style = MaterialTheme.typography.bodySmall) }
-        for (o in v.offers) Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Text(o.title, color = Hall.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (o.state == "waiting_pc") Words.t("Waiting for your PC to add it") else Words.t("Waiting for you: its card is in the chat"),
-                color = Hall.gold, style = MaterialTheme.typography.bodySmall)
+        for (o in v.offers) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            AssetThumb(AssetLook(o.title, o.thumb, o.initials, o.details, o.seeOn), 44.dp, preview?.let { p -> { p(o.id) } })
+            Column(Modifier.weight(1f)) {
+                Text(o.title, color = Hall.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (o.state == "waiting_pc") Words.t("Waiting for your PC to add it") else Words.t("Waiting for you: its card is in the chat"),
+                    color = Hall.gold, style = MaterialTheme.typography.bodySmall)
+            }
         }
-        for (a in v.assets) Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        for (a in v.assets) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          AssetThumb(AssetLook(a.name, a.thumb, a.initials, listOf(com.meztking.roundtable.data.AssetDetail("Licence", a.licence),
+              com.meztking.roundtable.data.AssetDetail("From", a.from)).filter { it.text.isNotBlank() }), 44.dp)
+          Column(Modifier.weight(1f)) {
             Text(a.name, color = Hall.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(a.line, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             if (more) {
@@ -69,6 +77,7 @@ fun AssetsCardView(v: AssetsView) {
                 Text(Words.t("{n} files, {mb} MB, in {where}", "n" to a.files, "mb" to a.mb, "where" to a.folder), color = Hall.muted,
                     style = MaterialTheme.typography.bodySmall)
             }
+          }
         }
         if (v.assets.isNotEmpty()) TextButton({ more = !more }) { Text(if (more) Words.t("Less") else Words.t("More")) }
     }
@@ -76,7 +85,7 @@ fun AssetsCardView(v: AssetsView) {
 
 /**
  * Settings → Assets (GET and POST /api/assets/settings): look before each plan, add free CC0 assets without asking
- * (off), and each source on or off behind More. Keys for Sketchfab and Freesound are added on the PC's Keys page.
+ * (off), and each source on or off behind More. Keys for Sketchfab and Freesound are added on the PC (Settings → Assets).
  */
 @Composable
 fun AssetSettingsPanel(api: Api?) {
@@ -105,7 +114,7 @@ fun AssetSettingsPanel(api: Api?) {
             for (s in view.sources) Flag(s.name, s.on, enabled = s.terms_checked.isNotBlank(),
                 sub = when {
                     s.terms_checked.isBlank() -> Words.t("Off until its terms are read")
-                    s.needs_key -> Words.t("Needs your account: add it on your PC under Keys")
+                    s.needs_key -> Words.t("Needs your account: add its key on your PC, in Settings → Assets")
                     else -> s.how
                 }) { save(Assets.sourceBody(s.id, it)) }
             Flag(Words.t("Big files may go in Git LFS (private repositories only)"), view.settings.lfs) { save(Assets.flagBody("lfs", it)) }

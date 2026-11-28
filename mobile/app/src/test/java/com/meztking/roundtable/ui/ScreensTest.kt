@@ -314,6 +314,34 @@ class ScreensTest {
         }
     }
 
+    // 1.6: the thumbnail (a data: address the PC made; here a made-up gradient square) and the bigger view
+    private fun madeUpPicture(): String {
+        val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        for (x in 0 until 64) for (y in 0 until 64) bmp.setPixel(x, y, android.graphics.Color.rgb(40 + x * 2, 90 + y, 60))
+        val out = java.io.ByteArrayOutputStream()
+        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(out.toByteArray())
+    }
+
+    @Test fun assetThumbnails() = shot("11b-asset-thumbnails") {
+        val pic = madeUpPicture()
+        val details = listOf(com.meztking.roundtable.data.AssetDetail("Price", "Free"),
+            com.meztking.roundtable.data.AssetDetail("Licence", "Free to use for anything, no credit needed"),
+            com.meztking.roundtable.data.AssetDetail("Size", "4.2 MB"), com.meztking.roundtable.data.AssetDetail("Formats", "glTF, Blend, FBX"),
+            com.meztking.roundtable.data.AssetDetail("Polygons", "12,400"), com.meztking.roundtable.data.AssetDetail("Rating", "4.5 of 5"))
+        val withPic = com.meztking.roundtable.data.ChatCard(id = "asset-3", title = "Mossy Rock", state = "open",
+            buttons = listOf(com.meztking.roundtable.data.CardButton("use", "Use it", true)),
+            asset = com.meztking.roundtable.data.AssetFace(offer = "A3", price = "Free", licence = "Free to use for anything",
+                thumb = pic, initials = "MR", details = details))
+        val noPic = com.meztking.roundtable.data.ChatCard(id = "asset-4", title = "Big Forest Kit", state = "open",
+            asset = com.meztking.roundtable.data.AssetFace(offer = "A4", price = "Price: see Fab", initials = "BF", seeOn = "See pictures on Fab"))
+        androidx.compose.foundation.layout.Column(Modifier.padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            ChatCardView(withPic, { _, _ -> })
+            ChatCardView(noPic, { _, _ -> })
+            AssetBigBody(listOf(pic, pic), details, "")
+        }
+    }
+
 }
 
 private val PLAN_AGREED = """

@@ -121,6 +121,9 @@ def test_a_paid_store_option_has_open_and_already_have_it_and_is_never_fetched(t
     assert [b["id"] for b in card["buttons"]] == ["open", "have_it", "not_this"]
     assert card["asset"]["link"] == "https://www.fab.com/listings/made-up"
     assert orch.asset_answer("A1", "use")["ok"] is False  # an agent never fetches a store asset
+    from roundtable.assets import onpc
+
+    monkeypatch.setattr(onpc, "_on_pc", lambda env=None: False)  # away from the PC (the phone, a cloud session)
     got = orch.asset_answer("A1", "have_it")
     assert got["state"] == "waiting_pc" and "your PC" in got["reply"]
 

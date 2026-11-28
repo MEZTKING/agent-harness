@@ -91,6 +91,15 @@
    "words": "Which set of models does the work (Budget, Balanced, Quality)"
   },
   {
+   "args": "[only <model> | any]",
+   "confirm": true,
+   "kind": "command",
+   "name": "models",
+   "pc_only": false,
+   "slow": false,
+   "words": "Which AI models may work on this project: list them, keep it to one, or let any work"
+  },
+  {
    "args": "",
    "confirm": false,
    "kind": "command",

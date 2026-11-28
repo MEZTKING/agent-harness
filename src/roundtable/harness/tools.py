@@ -154,11 +154,23 @@ class Workspace:
             raise ToolError("the .harness directory is managed by the harness")
         return p
 
+    def _may_send(self, p: Path) -> None:
+        """A ready-made asset whose licence forbids AI input (Mixamo, Fab…) is never read into a model's
+        context (assets/ledger.py). Only looked up when the project has an asset record."""
+        from ..assets import ledger
+
+        if not (self.root / ledger.ASSETS_FILE).is_file():
+            return
+        ok, why = ledger.may_send_to_model(self.root, p.relative_to(self.root).as_posix())
+        if not ok:
+            raise ToolError(why)
+
     # -- tool implementations --------------------------------------------
     def read_file(self, a: dict) -> str:
         p = self.path(a["path"], read_spill=True)
         if not p.is_file():
             raise ToolError(f"no such file: {a['path']}")
+        self._may_send(p)
         text = p.read_text(encoding="utf-8", errors="replace")
         lines = text.splitlines()
         ranged = a.get("start_line") or a.get("end_line")

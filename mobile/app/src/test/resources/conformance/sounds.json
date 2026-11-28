@@ -2,7 +2,12 @@
  "cap": 2.0,
  "just_for_me": false,
  "owner_cap": 2.0,
+ "pc_only": [
+  "voicestudio"
+ ],
  "service": "",
+ "service_words": "",
+ "services": [],
  "sounds": [
   {
    "file": "assets/sounds/doorbell.mp3",

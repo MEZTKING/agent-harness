@@ -149,7 +149,8 @@ def _why(cand: Candidate, need: Need) -> str:
     hits = [w for w in dict.fromkeys(words_of(need.words)) if w in hay or w.rstrip("s") in hay][:3]
     lic = licences.find(cand.licence)
     first = ("It matches " + " and ".join(f"“{w}”" for w in hits)) if hits else "It's close to what you asked for"
-    money = "free" if cand.free else f"{price_words(cand)} on {_site(cand)}"
+    money = (f"price on {_site(cand)}" if cand.extra.get("price_unknown")
+             else "free" if cand.free else f"{price_words(cand)} on {_site(cand)}")
     return f"{first}; {money}, {lic.plain[0].lower() + lic.plain[1:]}."
 
 
@@ -215,6 +216,8 @@ def card(cand: Candidate, need: Need) -> dict[str, Any]:
         buttons = [{"id": "open", "label": f"Open on {site}", "url": cand.url},
                    {"id": "have_it", "label": "Already have it"}, {"id": "not_this", "label": "Not this one"}]
     price = price_words(cand) if cand.free else f"Paid: {price_words(cand)}; you'd pay on {site}"
+    if cand.extra.get("price_unknown"):  # a store whose price isn't known before its page is open (af-stores)
+        price = f"Price: see {site}"
     works = ""
     if cand.engines:
         works = "Works with " + ", ".join(e.capitalize() for e in cand.engines)

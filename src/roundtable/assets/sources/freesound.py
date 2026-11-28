@@ -113,7 +113,7 @@ class FreesoundSource(BaseSource):
                 author=user, preview=str(images.get("waveform_m") or ""), access=self.access,
                 tags=tuple(tidy(t, 40) for t in (r.get("tags") or [])[:12]),
                 extra={"listen": str(previews.get("preview-hq-mp3") or previews.get("preview-lq-mp3") or ""),
-                       "seconds": float(r.get("duration") or 0), "price_unknown": False}))
+                       "seconds": float(r.get("duration") or 0), "price_unknown": False, "from_api": True}))
             if len(out) >= n:
                 break
         return out

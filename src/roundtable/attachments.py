@@ -426,6 +426,11 @@ def inside(root: str | Path, rel: str) -> Path:
     first = p.relative_to(root).parts[:1]
     if first and first[0] in (".git", ".harness"):
         raise AttachmentError(f"@{rel}: The harness's own files can't be attached.")
+    from .assets import ledger
+
+    ok, why = ledger.may_send_to_model(root, p.relative_to(root).as_posix())  # a licence that forbids AI input
+    if not ok:
+        raise AttachmentError(f"@{rel}: {why}")
     if not p.is_file():
         raise AttachmentError(f"@{rel}: there's no such file in the project.")
     return p

@@ -46,7 +46,7 @@ def test_the_credits_say_who_to_credit_in_plain_words(tmp_path):
     assert text.startswith("# Credits\n")
     head, rest = text.split("## Also used (no credit needed)")
     assert "## Please credit" in head
-    assert "“Grey Rock” by Ann Example (CC BY 4.0), from opengameart – https://example.test/x/rock" in head
+    assert "“Grey Rock” by Ann Example (CC BY 4.0), from OpenGameArt – https://example.test/x/rock" in head
     assert "“Oak Tree” by Ann Example (CC0 1.0 (public domain)), from Poly Haven" in rest
     assert ledger.credits_needed(tmp_path) == [ledger.get(tmp_path, "x/rock").credit()]
 

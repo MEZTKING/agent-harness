@@ -67,6 +67,13 @@ class GodotLibrarySource(BaseSource):
                 extra={"licence_raw": tidy(raw, 60), "version": tidy(a.get("version_string"), 40)}))
         return out[:n]
 
+    def pictures(self, cand: Candidate, opener: Opener | None = None) -> list[str]:
+        """The asset's own screenshots, from the library's page for it (the bigger view; images only)."""
+        info = self.get_json(opener, f"{API}/asset/{quote_plus(cand.id)}")
+        rows = info.get("previews") if isinstance(info, dict) else None
+        return [str(p.get("link") or "") for p in rows or []
+                if isinstance(p, dict) and p.get("type") == "image" and str(p.get("link") or "").startswith("https://")]
+
     def fetch(self, cand: Candidate, dest: Any, opener: Opener | None = None) -> Fetched:
         info = self.get_json(opener, f"{API}/asset/{quote_plus(cand.id)}")
         if not isinstance(info, dict) or not info.get("download_url"):

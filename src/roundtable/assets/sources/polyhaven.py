@@ -63,7 +63,7 @@ class PolyHavenSource(BaseSource):
                 preview=str(a.get("thumbnail_url") or ""), access=self.access,
                 tags=tuple(tidy(x, 40) for x in (a.get("tags") or [])[:12]),
                 extra={"type": a.get("type"), "files_hash": str(a.get("files_hash") or ""),
-                       "downloads": downloads}))
+                       "downloads": downloads, "details": _details(a)}))
         return out
 
     def _pick(self, files: dict[str, Any], what: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -113,3 +113,15 @@ class PolyHavenSource(BaseSource):
 
 
 SOURCES = [PolyHavenSource()]
+
+
+def _details(a: dict[str, Any]) -> dict[str, Any]:
+    """What the listing itself says (the bigger view): the largest size it comes in, its polygons."""
+    out: dict[str, Any] = {}
+    res = a.get("max_resolution")
+    if isinstance(res, (list, tuple)) and len(res) == 2 and all(isinstance(x, (int, float)) for x in res):
+        out["resolution"] = f"{int(res[0])} × {int(res[1])}"
+    if isinstance(a.get("polycount"), (int, float)) and a["polycount"] > 0:
+        out["polys"] = int(a["polycount"])
+    out["formats"] = {0: ["HDR", "EXR"], 1: ["JPG", "PNG", "EXR", "glTF", "Blend"], 2: ["glTF", "Blend", "FBX"]}.get(a.get("type"), [])
+    return out

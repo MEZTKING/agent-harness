@@ -276,7 +276,11 @@ class ConformanceTest {
         assertEquals(2.0, sounds.cap)
         // 1.6: ready-made assets and Settings → Assets, in the PC's own shape (ui/assetsapi.py)
         val assets = com.meztking.roundtable.data.Assets.parse(api.feature("GET", com.meztking.roundtable.data.Assets.url(project)))
-        assertTrue(assets.headline.isNotBlank() && assets.empty)
+        assertTrue(assets.headline.isNotBlank() && assets.offers.map { it.title } == listOf("Made-up Bread"))
+        assertEquals("MB", assets.offers[0].initials)
+        // 1.6: the bigger view, its pictures only ever data: addresses the PC made
+        val big = com.meztking.roundtable.data.Assets.parsePreview(api.feature("GET", com.meztking.roundtable.data.Assets.previewUrl(project, "A1")))
+        assertTrue(big.title == "Made-up Bread" && big.details.any { it.label == "Size" } && big.pictures.all { it.startsWith("data:image/") })
         val assetSettings = com.meztking.roundtable.data.Assets.parseSettings(api.feature("GET", com.meztking.roundtable.data.Assets.SETTINGS))
         assertTrue(assetSettings.sources.isNotEmpty() && !assetSettings.settings.add_cc0_without_asking)
         // 1.5.0: the chat, through ApiBrain as PC mode and This phone use it (ui/chatsapi.py)

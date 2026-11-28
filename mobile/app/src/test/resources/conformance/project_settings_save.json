@@ -101,6 +101,24 @@
    "value": []
   },
   {
+   "choices": [],
+   "default": [],
+   "description": "Only these AI models do this project's work, by their exact id (e.g. deepseek/deepseek-v4-flash): planning, building, checking and its chat. Empty: any. A job none of them can do (pictures, sound) asks you first.",
+   "key": "models_allowed",
+   "source": "default",
+   "type": "lines",
+   "value": []
+  },
+  {
+   "choices": [],
+   "default": {},
+   "description": "Exceptions to models_allowed, one a job: the model that job may use anyway, or skip to leave that job's tasks out (e.g. image: skip). Set by the card a job without a model shows.",
+   "key": "models_extra",
+   "source": "default",
+   "type": "map",
+   "value": {}
+  },
+  {
    "choices": [
     "",
     "on",

@@ -72,7 +72,11 @@ class AmbientCGSource(BaseSource):
                 what=WHAT.get(str(a.get("dataType")), "texture"), licence="cc0", author="ambientCG",
                 preview=str((a.get("previewImage") or {}).get("256-PNG") or ""), access=self.access,
                 size=min(z["size"] for z in zips) or None, tags=tuple(tidy(t, 40) for t in (a.get("tags") or [])[:12]),
-                extra={"zips": zips}))
+                extra={"zips": zips, "details": {
+                    "formats": sorted({z["attribute"].split("-", 1)[-1] for z in zips if "-" in z["attribute"]})[:6],
+                    "resolution": ", ".join(sorted({z["attribute"].split("-", 1)[0] for z in zips if "-" in z["attribute"]},
+                                                   key=lambda r: int(r.rstrip("Kk") or 0) if r.rstrip("Kk").isdigit() else 99)[:6]),
+                }}))
         return out[:n]
 
     def _pick(self, zips: list[dict[str, Any]]) -> dict[str, Any]:

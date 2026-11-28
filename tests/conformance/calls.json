@@ -1213,6 +1213,23 @@
     "settings",
     "sources"
    ]
+  },
+  {
+   "name": "asset_preview",
+   "method": "GET",
+   "path": "/api/assets/preview",
+   "query": {
+    "path": "{project}",
+    "offer": "A1"
+   },
+   "needs": [
+    "offer",
+    "title",
+    "pictures",
+    "details",
+    "initials",
+    "see_on"
+   ]
   }
  ]
 }

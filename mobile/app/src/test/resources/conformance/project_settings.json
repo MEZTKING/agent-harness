@@ -4,6 +4,53 @@
   "project": "/home/owner/lab/proj/.harness/project.yaml",
   "repository": "/home/owner/lab/proj/roundtable.yaml"
  },
+ "models": {
+  "choices": [
+   {
+    "input_per_m": 1.0,
+    "kind": "chat",
+    "label": "Coder (a)",
+    "output_per_m": 1.0,
+    "ref": "a/coder",
+    "sees": true
+   },
+   {
+    "input_per_m": 1.0,
+    "kind": "chat",
+    "label": "Planner (a)",
+    "output_per_m": 1.0,
+    "ref": "a/planner",
+    "sees": true
+   },
+   {
+    "input_per_m": 1.0,
+    "kind": "chat",
+    "label": "Reviewer (a)",
+    "output_per_m": 1.0,
+    "ref": "a/reviewer",
+    "sees": true
+   },
+   {
+    "input_per_m": 1.0,
+    "kind": "chat",
+    "label": "Coder2 (b)",
+    "output_per_m": 1.0,
+    "ref": "b/coder2",
+    "sees": true
+   },
+   {
+    "input_per_m": null,
+    "kind": "image",
+    "label": "Pic (img)",
+    "output_per_m": null,
+    "ref": "img/pic",
+    "sees": false
+   }
+  ],
+  "chosen": [],
+  "extra": {},
+  "words": "Any model may work on it."
+ },
  "order": ".harness/project.yaml wins over roundtable.yaml, which wins over the defaults",
  "path": "/home/owner/lab/proj",
  "settings": [
@@ -99,6 +146,24 @@
    "source": "default",
    "type": "lines",
    "value": []
+  },
+  {
+   "choices": [],
+   "default": [],
+   "description": "Only these AI models do this project's work, by their exact id (e.g. deepseek/deepseek-v4-flash): planning, building, checking and its chat. Empty: any. A job none of them can do (pictures, sound) asks you first.",
+   "key": "models_allowed",
+   "source": "default",
+   "type": "lines",
+   "value": []
+  },
+  {
+   "choices": [],
+   "default": {},
+   "description": "Exceptions to models_allowed, one a job: the model that job may use anyway, or skip to leave that job's tasks out (e.g. image: skip). Set by the card a job without a model shows.",
+   "key": "models_extra",
+   "source": "default",
+   "type": "map",
+   "value": {}
   },
   {
    "choices": [

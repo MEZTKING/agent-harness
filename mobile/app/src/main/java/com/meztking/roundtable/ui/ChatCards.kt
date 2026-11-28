@@ -49,7 +49,7 @@ fun ChatCardView(card: ChatCard, onTap: (button: String, confirmed: Boolean) -> 
     ) {
         if (card.title.isNotBlank()) Text(card.title, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
         val face = card.asset
-        if (face != null) AssetFaceView(face)
+        if (face != null) AssetFaceView(face, card.title)
         else if (card.line.isNotBlank() && card.line != card.title) Text(card.line, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
         stateWords(card)?.let { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         if (live && card.buttons.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -85,10 +85,19 @@ fun stateWords(card: ChatCard): String? = when (card.state) {
     else -> null
 }
 
-/** A ready-made asset's card: the price, the licence in plain words, the saving, why it fits. The picture stays on
- *  the PC's card; its page opens with "Open on …". */
+/** A ready-made asset's card: its thumbnail (the PC's kept picture, or the placeholder; a tap opens the bigger view
+ *  from what the card carries, so it works in Hub mode too), the price, the licence in plain words, the saving, why
+ *  it fits. Its page opens with "Open on …". */
 @Composable
-fun AssetFaceView(a: com.meztking.roundtable.data.AssetFace) {
+fun AssetFaceView(a: com.meztking.roundtable.data.AssetFace, title: String = "") {
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AssetThumb(AssetLook(title, a.thumb, a.initials, a.details, a.seeOn))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { AssetFaceWords(a) }
+    }
+}
+
+@Composable
+private fun AssetFaceWords(a: com.meztking.roundtable.data.AssetFace) {
     if (a.price.isNotBlank()) Text(a.price, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
     if (a.licence.isNotBlank()) Text(a.licence, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     if (a.saving.isNotBlank()) Text(a.saving, color = Hall.good, style = MaterialTheme.typography.bodySmall)

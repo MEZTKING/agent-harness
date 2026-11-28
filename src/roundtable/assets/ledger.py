@@ -43,7 +43,9 @@ _LOCK = threading.Lock()
 
 SOURCE_NAMES = {"polyhaven": "Poly Haven", "ambientcg": "ambientCG", "kenney": "Kenney",
                 "googlefonts": "Google Fonts", "godotlib": "the Godot Asset Library", "fab": "Fab",
-                "sketchfab": "Sketchfab", "freesound": "Freesound"}
+                "sketchfab": "Sketchfab", "freesound": "Freesound", "mixamo": "Mixamo", "itch": "itch.io",
+                "opengameart": "OpenGameArt", "blenderkit": "BlenderKit", "quaternius": "Quaternius",
+                "polypizza": "Poly Pizza", "blenderext": "Blender Extensions"}
 
 
 @dataclass
