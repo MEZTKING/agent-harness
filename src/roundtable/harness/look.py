@@ -230,10 +230,8 @@ process.stdin.on('end', async () => {
 
 
 def _node_env() -> dict[str, str]:
-    """The cleaned environment, plus where the picture maker installed Playwright here (picmaker.py)."""
-    from . import picmaker
-
-    return {**clean_env(), **picmaker.env()}
+    """The cleaned environment for the node renderer."""
+    return clean_env()
 
 
 def renderer() -> str | None:
@@ -284,16 +282,16 @@ def _render_node(jobs: list[dict[str, Any]]) -> None:
 
 
 NO_PICTURE_MAKER = ("No picture maker on this computer, so the looks have no pictures yet: tap Show me the looks to have "
-                    "them drawn, or install Microsoft Edge or Chrome and make new looks.")
+                    "them drawn.")
 
 
 def render_mockups(look_dir: Path, ids: list[str]) -> dict[str, Any]:
     """Take a desktop and a phone picture of each ``<id>.html``. Returns {"pictures": {id: [files]}, "note"}."""
     how = renderer()
-    from . import edgeshot
+    from . import pageshot
 
-    if not how and edgeshot.browser():  # no Playwright (the installed Windows app): Edge takes them (1.6.1)
-        how = "edge"
+    if not how and pageshot.browser():  # no Playwright (the installed Windows app): the harness's own copy (1.6.1)
+        how = "picture-maker"
     if not how:  # installed by itself in the background, or a card asks (picmaker.py): never skipped silently
         from . import picmaker
 
@@ -301,11 +299,11 @@ def render_mockups(look_dir: Path, ids: list[str]) -> dict[str, Any]:
     jobs = [{"html": str((look_dir / f"{i}.html").resolve()), "png": str((look_dir / f"{i}{suffix}.png").resolve()),
              "width": w, "height": h} for i in ids for suffix, (w, h) in SIZES.items()]
     try:
-        if how == "edge":
+        if how == "picture-maker":
             for j in jobs:
-                page = edgeshot.guarded_copy(Path(j["html"]))
+                page = pageshot.guarded_copy(Path(j["html"]))
                 try:
-                    edgeshot.shoot(page.as_uri(), j["png"], j["width"], j["height"])
+                    pageshot.shoot(page.as_uri(), j["png"], j["width"], j["height"])
                 finally:
                     page.unlink(missing_ok=True)
         else:
@@ -316,7 +314,7 @@ def render_mockups(look_dir: Path, ids: list[str]) -> dict[str, Any]:
     got = {i: v for i, v in pics.items() if v}
     if not got:
         return {"pictures": {}, "note": NO_PICTURE_MAKER}
-    return {"pictures": got, "note": "pictures taken with Microsoft Edge" if how == "edge"
+    return {"pictures": got, "note": "pictures taken with the harness's picture maker" if how == "picture-maker"
             else f"pictures taken with Playwright ({how})"}
 
 

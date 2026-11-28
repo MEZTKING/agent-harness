@@ -8,13 +8,15 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
-- **1.6.1, what the owner's PC has to prove, and what was left** (28 November): Edge taking the looks' and the
-  app's pictures (`harness/edgeshot.py`: `msedge --headless=new --screenshot`, the host rules that block every other
-  site) – the cloud has no Edge; the picture maker's install into the app's folder (`harness/picmaker.py`) needs
-  Node.js on the PC and was only tried with stand-ins (an installed app without Node gets the Try again card, not an
-  install: installing Node itself is left for later); "medium" effort reaching Openference (`reasoning_effort`) and
+- **1.6.1, what the owner's PC has to prove, and what was left** (28 November): the harness's own picture maker
+  (the owner: "dont use edge use something else"): Google's chrome-headless-shell from Chrome for Testing, downloaded
+  by `harness/picmaker.py` into `<app home>/tools/picture-maker/<version>/` (Google's list, the zip's size, the zip
+  whole, no path outside the folder) and run by `harness/pageshot.py` (`--headless
+  --screenshot`, the host rules that block every other site) – only tried with a made-up list and zip: the real
+  download (about 100 MB), the program starting on Windows (SmartScreen or antivirus may stop a new program in
+  AppData), the pictures it takes, and dark mode (`--force-dark-mode`) need a check on the owner's PC; "medium" effort reaching Openference (`reasoning_effort`) and
   OpenRouter (`reasoning.effort`) is untried against the real services; the live view's pictures from a cloud machine
-  (`harness/liveshot.py`) need a real claimed run; Edge/WebView2 inside the desktop window itself was not used.
+  (`harness/liveshot.py`) need a real claimed run.
   Left out: **moving a project to another machine** (the Music Player built on a cloud machine that never checks the
   hub: the card now says so, but the work can't move until project folders live somewhere both machines reach;
   release 1.7); the live view can't keep the page's scroll position when it reloads (the page is another origin);

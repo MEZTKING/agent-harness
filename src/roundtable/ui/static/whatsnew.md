@@ -21,9 +21,10 @@ Fixes from your first day with 1.6, and a few things you asked for.
 - **Allow everything in this project** (off unless you turn it on): builders run commands without asking, except
   the things that always ask (deleting outside the project, keys, the computer's settings, pushing to main,
   releases, spending money). Settings also has it for every project, for 24 hours.
-- **Pictures without Playwright**: the looks and the app's screens are pictured with Microsoft Edge (on every
-  Windows PC). Where there's none, the picture maker installs itself in the background and says so once
-  (Settings → "Install helper tools by myself", on unless you turn it off).
+- **Pictures without Playwright**: the looks and the app's screens are pictured by the harness's own picture maker
+  (Google's Chrome for Testing, kept in the app's folder: your own browser is never touched). The first time, it
+  installs itself in the background and says so once (Settings → "Install helper tools by myself", on unless you
+  turn it off).
 - **A service out of credit**: the same model goes through another service you have a key for, and a card offers
   "Use OpenRouter instead for this project / for all projects".
 - Smaller fixes: a card answers at once (the saving runs behind it); a card for a project whose computer is off says

@@ -6,6 +6,39 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – 1.6.1: pictures without Edge (the harness's own chrome-headless-shell)
+
+Asked (the owner): "Edge taking the pictures; dont use edge use something else".
+
+Done:
+- `harness/edgeshot.py` → `harness/pageshot.py` (imports fixed in `look.py`, `showit.py`, `tests/conftest.py`,
+  `tests/test_look.py`; no shim). `find_browser` now finds only the harness's own copy (`picmaker.shell_path`, which
+  must sit inside `<app home>/tools/picture-maker/`); `is_edge` refuses anything that looks like Microsoft Edge in
+  `find_browser` and `shoot`. No Windows places or PATH names any more: neither Edge nor the owner's own Chrome is
+  ever used, so their browser is never touched. `--headless` (chrome-headless-shell is the old headless mode), the
+  same host-resolver lock-down, throw-away profile and flags; `--no-sandbox` only on Linux as root (a container).
+- `harness/picmaker.py`: no Playwright or Node.js install any more. `platform_key` (win64, win32, linux64,
+  mac-x64, mac-arm64), `find_download` (Google's `last-known-good-versions-with-downloads.json` Stable channel, else
+  the newest entry of `known-good-versions-with-downloads.json` that has the program), `_download` (only
+  `https://storage.googleapis.com/`, size checked against Content-Length, `MIN_BYTES` 10 MB), `safe_extract` (every
+  entry checked first: no absolute path, drive letter, `..`, or link; the zip must open whole (`testzip`) and hold
+  `chrome-headless-shell-<platform>/chrome-headless-shell[.exe]`), into a staging folder renamed to `<version>/`;
+  older copies removed. The version, platform, address, size and path are kept in `picture-maker.json` (`shell`)
+  and `tools/picture-maker/installed.json` – nothing pinned silently. `install(home, opener, plat)`,
+  `begin(home, opener, wait)`; `env()` gone (`look._node_env` is the clean environment). `maker()` says
+  "picture-maker" instead of "edge". Order: Playwright if present → the harness's own copy → the install (switch on:
+  background and the notice; off: Install it; failure: the reason and Try again).
+- Wording: README and What's new ("the harness's own picture maker … your own browser is never touched"),
+  `look.NO_PICTURE_MAKER`, the note "pictures taken with the harness's picture maker"; `plans/gaps.md`.
+- Tests: `tests/test_pageshot.py` (Edge never chosen even when present, own copy only), `tests/test_picmaker.py`
+  (made-up list and zip: the install, the longer list, a bad, cut, small or program-less zip, only Google's storage,
+  zip-slip with `../`, `..\`, absolute and drive paths, a link entry, platforms).
+
+Decided: always the harness's own copy, never an installed Google Chrome, so the owner's browser is never touched.
+Left: `fullperm.py` still names Edge's profile folder among the places a command may not touch (a protection, kept);
+the desktop window itself is pywebview, which on Windows uses Edge WebView2 (not a picture maker; unchanged).
+Open: the real download and pictures on the owner's PC (plans/gaps.md).
+
 ## 2026-11-28 – 1.6.1: the owner's first day with 1.6 (Opus not Haiku, stuck jobs, Fab and VoiceStudio, and more)
 
 Asked (the owner after installing 1.6.0, then more during the work): "why is claude haiku 5.5 used so much change it
@@ -48,11 +81,11 @@ Done:
 - **Example pictures** (`harness/examplepics.py`, new: `visual`, `wanted`, `make`, `decorate`, `auto`; `POST
   /api/plan/examples`; `/api/plan/looks` carries them; `askCard` fetches them, Show example pictures / Show me the
   looks with the price first; the phone's cards show them too: `PlanCards.rememberLooks`, `ProjectScreen`).
-- **Pictures without Playwright**: `harness/edgeshot.py` (Edge or Chrome, other hosts made not to resolve, a guarded
-  copy of a look's page), used by `look.render_mockups` and `showit.render_pages`; `harness/picmaker.py` (installs
-  Playwright into `<app home>/tools/picture-maker` in the background when nothing can take pictures, then the
-  waiting looks, one notice; a card when the switch is off or it failed; `GET/POST /api/picmaker`, Settings' "Install
-  helper tools by myself").
+- **Pictures without Playwright**: `harness/pageshot.py` (the harness's own chrome-headless-shell, other hosts made
+  not to resolve, a guarded copy of a look's page), used by `look.render_mockups` and `showit.render_pages`;
+  `harness/picmaker.py` (downloads it into `<app home>/tools/picture-maker` in the background when nothing can take
+  pictures, then the waiting looks, one notice; a card when the switch is off or it failed; `GET/POST
+  /api/picmaker`, Settings' "Install helper tools by myself"). See the entry above: Edge is never used.
 - **Card taps answer at once**: measured with a stand-in hub whose commit takes 0.5 s: **before 1.5 s** (the kinds'
   YAML read five times, about 0.26 s each, plus the hub's commit in the tap), **after 0.15 s** (`kinds.model.load_folder`
   kept until a file changes; `Orchestrator.publish_in_background` for the desktop's taps; `publish_idle`); the card

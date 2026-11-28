@@ -1,70 +1,64 @@
-"""Pictures of a page without Playwright (1.6.1): the installed Windows app has no Playwright, so the looks' mock-ups
-and the app's pictures were "skipped". Every Windows 10 and 11 PC has Microsoft Edge, and Edge (like Chrome and
-Chromium) can take a page's picture by itself: ``msedge --headless --screenshot=<file> --window-size=W,H <url>``.
+"""Pictures of a page without Playwright (1.6.1; the owner: "dont use edge use something else").
 
-* :func:`find_browser` — Edge first (its usual Windows places, then the PATH), then Chrome or Chromium.
-* :func:`shoot` — one picture. Only the page's own address and Google's fonts are reached: every other host name is
-  made not to resolve (``--host-resolver-rules``), so a page written by a model can't send anything away. A
-  throw-away profile, no extensions, no first-run screens.
+The installed Windows app has no Playwright, so the looks' mock-ups, the app's screens and the live view would have no
+pictures. The harness takes them with its own copy of Google's **chrome-headless-shell** ("Chrome for Testing": the
+build made for automated pictures, separate from any browser the owner uses), which the picture maker downloads into
+``<app home>/tools/picture-maker/`` (picmaker.py). Microsoft Edge is never used, and neither is the owner's own Chrome:
+their browser is never touched.
 
-Needs a check on the owner's PC (plans/gaps.md): the cloud has no Edge.
+* :func:`find_browser` — the harness's own chrome-headless-shell, or None. Anything that looks like Edge is refused.
+* :func:`shoot` — one picture (``--headless --screenshot``). Only the page's own address and Google's fonts are
+  reached: every other host name is made not to resolve (``--host-resolver-rules``), so a page written by a model
+  can't send anything away. A throw-away profile, no extensions, no first-run screens.
+
+Needs a check on the owner's PC (plans/gaps.md): the download and the pictures were only tried with stand-ins.
 """
 
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from .safeenv import clean_env
 
-WINDOWS_PLACES = (
-    r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
-    r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe",
-    r"%LocalAppData%\Microsoft\Edge\Application\msedge.exe",
-    r"%ProgramFiles%\Google\Chrome\Application\chrome.exe",
-    r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe",
-    r"%LocalAppData%\Google\Chrome\Application\chrome.exe",
-)
-ON_PATH = ("msedge", "microsoft-edge", "microsoft-edge-stable", "google-chrome", "google-chrome-stable", "chrome",
-           "chromium", "chromium-browser")
 ALLOWED_HOSTS = ("127.0.0.1", "localhost", "fonts.googleapis.com", "fonts.gstatic.com")
-_found: list[str | None] = []
 
 
-def find_browser(env: dict[str, str] | None = None, which=shutil.which, exists=os.path.isfile) -> str | None:
-    """The browser that takes the pictures, or None."""
-    env = dict(os.environ if env is None else env)
-    for place in WINDOWS_PLACES:
-        p = place
-        for k, v in env.items():
-            p = p.replace(f"%{k}%", v)
-        if "%" not in p and exists(p):
-            return p
-    for name in ON_PATH:
-        got = which(name)
-        if got:
-            return got
+def is_edge(path: str) -> bool:
+    """True for Microsoft Edge (never used to take pictures)."""
+    low = str(path).replace("\\", "/").lower()
+    name = low.rsplit("/", 1)[-1]
+    return "msedge" in name or name.startswith("microsoft-edge") or "/microsoft/edge/" in low
+
+
+def find_browser(home: Path | None = None, exists=os.path.isfile) -> str | None:
+    """The harness's own chrome-headless-shell (picmaker.py), or None. Never Edge, never the owner's browser."""
+    from . import picmaker
+
+    exe = picmaker.shell_path(home, exists=exists)
+    if exe and not is_edge(exe):
+        return exe
     return None
 
 
 def browser() -> str | None:
-    """:func:`find_browser`, looked for once."""
-    if not _found:
-        _found.append(find_browser())
-    return _found[0]
+    """:func:`find_browser` (looked for each time: it can arrive while the app is open)."""
+    return find_browser()
 
 
 def command(exe: str, url: str, png: str, width: int, height: int, dark: bool = False, profile: str = "") -> list[str]:
     rules = "MAP * ~NOTFOUND, " + ", ".join(f"EXCLUDE {h}" for h in ALLOWED_HOSTS)
-    cmd = [exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+    cmd = [exe, "--headless", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
            "--disable-extensions", "--disable-sync", "--mute-audio", f"--window-size={width},{height}",
            f"--host-resolver-rules={rules}", f"--screenshot={png}", "--virtual-time-budget=4000"]
     if profile:
         cmd.append(f"--user-data-dir={profile}")
+    if sys.platform.startswith("linux") and hasattr(os, "geteuid") and os.geteuid() == 0:
+        cmd.append("--no-sandbox")  # a Linux machine running as root (a cloud container) can't use the sandbox
     if dark:
         cmd.append("--force-dark-mode")
     return cmd + [url]
@@ -75,7 +69,7 @@ def shoot(url: str, png: str | Path, width: int, height: int, dark: bool = False
     """One picture of ``url`` into ``png``; True when it was made."""
     run = run or subprocess.run
     exe = exe or browser()
-    if not exe:
+    if not exe or is_edge(exe):
         return False
     with tempfile.TemporaryDirectory(prefix="rt-shot-") as profile:
         try:

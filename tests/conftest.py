@@ -71,11 +71,11 @@ def _no_network_for_assets(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _no_browser_for_pictures(monkeypatch):
-    """No Edge or Chrome takes pictures in a test unless the test brings a stand-in (harness/edgeshot.py): this
-    machine happening to have one must not change what a test sees."""
-    from roundtable.harness import edgeshot
+    """No picture maker takes pictures in a test unless the test brings a stand-in (harness/pageshot.py): this
+    machine happening to have one installed must not change what a test sees."""
+    from roundtable.harness import pageshot
 
-    monkeypatch.setattr(edgeshot, "browser", lambda: None)
+    monkeypatch.setattr(pageshot, "browser", lambda: None)
 
 
 @pytest.fixture(autouse=True)

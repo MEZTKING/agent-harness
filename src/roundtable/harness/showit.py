@@ -275,10 +275,10 @@ def render_pages(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Take each job's picture (png and a smaller jpg); returns [{kind, errors, title}]."""
     how = looklib.renderer()
     if not how:
-        from . import edgeshot
+        from . import pageshot
 
-        if edgeshot.browser():  # no Playwright (the installed Windows app): Edge or Chrome takes them (1.6.1)
-            return edgeshot.render_jobs(jobs)
+        if pageshot.browser():  # no Playwright (the installed Windows app): the harness's own copy (1.6.1)
+            return pageshot.render_jobs(jobs)
         raise NoRenderer("Playwright isn't installed")
     return (_render_python if how == "python" else _render_node)(jobs)
 

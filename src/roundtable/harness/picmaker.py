@@ -1,32 +1,45 @@
 """The picture maker (1.6.1; the owner: "it should give the option to install it automatically if needed or just
-install it and give the user a notification thats it").
+install it and give the user a notification thats it", and then: "dont use edge use something else").
 
-Pictures of pages (the looks' mock-ups, the app's screens) need a browser that can take them: Playwright, or Edge
-or Chrome (edgeshot.py). When none is on this computer:
+Pictures of pages (the looks' mock-ups, the app's screens, the live view) need something that can take them:
+Playwright when it's there, else the harness's own copy of Google's **chrome-headless-shell** ("Chrome for Testing",
+the build made for automated pictures; pageshot.py takes the pictures with it). Microsoft Edge is never used, nor the
+owner's own Chrome. When the harness has no copy yet:
 
-* with **Install helper tools by myself** on (Settings; on by default) the harness installs Playwright's browser by
-  itself, in the background, into the app's own folder (``<app home>/tools/``: no administrator rights), then takes
-  the pictures that were waiting and leaves one plain notice: "Installed the picture maker so the looks have
-  pictures.";
+* with **Install helper tools by myself** on (Settings; on by default) the harness downloads it by itself, in the
+  background, into the app's own folder (``<app home>/tools/picture-maker/``: no administrator rights, no Node.js),
+  then takes the pictures that were waiting and leaves one plain notice: "Installed the picture maker so the looks
+  have pictures.";
 * with it off, a card asks "Install it" (one tap);
 * if the install fails, a card says why, with Try again.
 
-It never skips pictures silently. :func:`env` is what the node renderer needs to find what was installed here.
+Where it comes from: Google's Chrome for Testing lists (:data:`LISTS`, on googlechromelabs.github.io) name the newest
+good Stable build and its zip on storage.googleapis.com. Nothing is pinned silently: the version installed is kept
+in ``picture-maker.json`` (``shell``) and in the folder's ``installed.json``. The download is checked (its size
+against what the server said, the zip opens whole, the program is in it) and unzipped without any path leaving the
+folder. It never skips pictures silently.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import platform as _platform
 import shutil
-import subprocess
+import stat
+import sys
 import threading
 import time
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 FILE = "picture-maker.json"
-PLAYWRIGHT = "playwright@1.49.1"  # pinned (verify at the next update)
+LISTS = ("https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json",
+         "https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json")
+DOWNLOAD_HOST = "https://storage.googleapis.com/"
+PLATFORMS = ("win64", "win32", "linux64", "mac-x64", "mac-arm64")
+MIN_BYTES = 10_000_000  # a real chrome-headless-shell zip is about 100 MB; anything this small is broken
 DONE_WORDS = "Installed the picture maker so the looks have pictures."
 OFF_WORDS = "The looks have no pictures yet: this computer has no picture maker. Install it?"
 _lock = threading.Lock()
@@ -43,14 +56,6 @@ def _home(home: Path | None = None) -> Path:
 
 def tools_dir(home: Path | None = None) -> Path:
     return _home(home) / "tools" / "picture-maker"
-
-
-def env(home: Path | None = None) -> dict[str, str]:
-    """Where the node renderer finds what was installed here (empty when nothing was)."""
-    d = tools_dir(home)
-    if not (d / "node_modules" / "playwright").is_dir():
-        return {}
-    return {"NODE_PATH": str(d / "node_modules"), "PLAYWRIGHT_BROWSERS_PATH": str(d / "browsers")}
 
 
 def state(home: Path | None = None) -> dict[str, Any]:
@@ -83,14 +88,46 @@ def set_auto(on: bool, home: Path | None = None) -> dict[str, Any]:
     return _update(home, auto=bool(on))
 
 
+def platform_key(system: str | None = None, machine: str | None = None, bits64: bool | None = None) -> str | None:
+    """Chrome for Testing's name for this computer (win64, linux64, mac-arm64…), or None when it has no build."""
+    system = system if system is not None else sys.platform
+    machine = (machine if machine is not None else _platform.machine()).lower()
+    bits64 = bits64 if bits64 is not None else sys.maxsize > 2 ** 32
+    if system.startswith("win"):
+        return "win64" if bits64 else "win32"
+    if system.startswith("linux"):
+        return "linux64" if machine in ("x86_64", "amd64") else None
+    if system == "darwin":
+        return "mac-arm64" if machine in ("arm64", "aarch64") else "mac-x64"
+    return None
+
+
+def exe_in_zip(plat: str) -> str:
+    """Where the program sits inside Google's zip."""
+    return f"chrome-headless-shell-{plat}/chrome-headless-shell" + (".exe" if plat.startswith("win") else "")
+
+
+def shell_path(home: Path | None = None, exists: Callable[[str], bool] = os.path.isfile) -> str | None:
+    """The harness's own chrome-headless-shell, once installed here; else None."""
+    shell = state(home).get("shell") or {}
+    p = shell.get("path") if isinstance(shell, dict) else None
+    if not p:
+        return None
+    try:
+        inside = Path(p).resolve().is_relative_to(tools_dir(home).resolve())
+    except (OSError, ValueError):
+        inside = False
+    return p if inside and exists(p) else None
+
+
 def maker() -> str:
-    """"playwright", "edge" or "" (nothing can take the pictures here)."""
-    from . import edgeshot, look
+    """"playwright", "picture-maker" (the harness's own chrome-headless-shell) or "" (nothing takes pictures here)."""
+    from . import look, pageshot
 
     if look.renderer():
         return "playwright"
-    if edgeshot.browser():
-        return "edge"
+    if pageshot.browser():
+        return "picture-maker"
     return ""
 
 
@@ -117,47 +154,177 @@ def needed(look_dir: Path | None = None, ids: list[str] | None = None, home: Pat
         return OFF_WORDS
     if start:
         begin(home)
-        return "Installing the picture maker (about 150 MB, once): the pictures come by themselves when it's ready."
+        return "Installing the picture maker (about 100 MB, once): the pictures come by themselves when it's ready."
     return OFF_WORDS
 
 
-def begin(home: Path | None = None, run: Callable[..., Any] | None = None, wait: bool = False) -> None:
+def begin(home: Path | None = None, opener: Callable[..., Any] | None = None, wait: bool = False) -> None:
     """Install in the background (one at a time)."""
     with _lock:
         if _thread and _thread[0].is_alive():
             return
-        t = threading.Thread(target=lambda: install(home, run), daemon=True, name="picture-maker")
+        t = threading.Thread(target=lambda: install(home, opener), daemon=True, name="picture-maker")
         _thread[:] = [t]
     t.start()
     if wait:
         t.join()
 
 
-def install(home: Path | None = None, run: Callable[..., Any] | None = None) -> dict[str, Any]:
-    """Playwright and its browser into the app's own folder, then the waiting pictures. Never raises."""
-    from .safeenv import clean_env
+def _open(url: str, timeout: float = 60.0):
+    import urllib.request
 
-    run = run or subprocess.run
-    _update(home, status="installing", why="", at=_now())
-    d = tools_dir(home)
-    npm = shutil.which("npm") or shutil.which("npm.cmd")
-    node = shutil.which("node") or shutil.which("node.exe")
-    if not npm or not node:
-        return _update(home, status="failed", why="Node.js isn't on this computer. Install it on the Tools page "
-                                                    "(Node.js), then tap Try again.")
-    d.mkdir(parents=True, exist_ok=True)
-    e = {**clean_env(), "PLAYWRIGHT_BROWSERS_PATH": str(d / "browsers")}
+    req = urllib.request.Request(url, headers={"User-Agent": "darkness-harness-picture-maker"})
+    return urllib.request.urlopen(req, timeout=timeout)  # noqa: S310 - https addresses checked by the callers
+
+
+def _read_json(url: str, opener: Callable[..., Any]) -> Any:
+    with opener(url, 60) as r:
+        return json.loads(r.read(20_000_000).decode("utf-8"))
+
+
+def _pick(downloads: Any, plat: str) -> str | None:
+    for d in (downloads or {}).get("chrome-headless-shell") or []:
+        if isinstance(d, dict) and d.get("platform") == plat and isinstance(d.get("url"), str):
+            return d["url"]
+    return None
+
+
+def find_download(plat: str, opener: Callable[..., Any] | None = None) -> dict[str, str]:
+    """{version, url} of the newest good Stable chrome-headless-shell for ``plat``, from Google's own lists."""
+    opener = opener or _open
+    why = "Google's list of builds didn't answer"
     try:
-        a = run([npm, "install", "--prefix", str(d), "--no-audit", "--no-fund", PLAYWRIGHT], capture_output=True,
-                text=True, timeout=900, env=e)
-        if getattr(a, "returncode", 1) != 0:
-            raise RuntimeError((getattr(a, "stderr", "") or getattr(a, "stdout", "") or "npm stopped")[-300:])
-        cli = d / "node_modules" / "playwright" / "cli.js"
-        b = run([node, str(cli), "install", "chromium"], capture_output=True, text=True, timeout=1800, env=e)
-        if getattr(b, "returncode", 1) != 0:
-            raise RuntimeError((getattr(b, "stderr", "") or getattr(b, "stdout", "") or "the browser didn't install")[-300:])
+        data = _read_json(LISTS[0], opener)
+        stable = ((data or {}).get("channels") or {}).get("Stable") or {}
+        url = _pick(stable.get("downloads"), plat)
+        if url and stable.get("version"):
+            return {"version": str(stable["version"]), "url": url}
+        why = f"Google's list has no picture maker for {plat}"
+    except Exception as ex:  # noqa: BLE001 - try the longer list
+        why = f"Google's list of builds didn't answer ({str(ex).strip()[:120]})"
+    try:
+        data = _read_json(LISTS[1], opener)
+        for v in reversed((data or {}).get("versions") or []):
+            url = _pick((v or {}).get("downloads"), plat)
+            if url and v.get("version"):
+                return {"version": str(v["version"]), "url": url}
+    except Exception as ex:  # noqa: BLE001
+        why = f"Google's list of builds didn't answer ({str(ex).strip()[:120]})"
+    raise RuntimeError(why)
+
+
+def _download(url: str, dest: Path, opener: Callable[..., Any]) -> int:
+    """The zip into ``dest``; its size checked against what the server said. Returns the bytes."""
+    if not url.startswith(DOWNLOAD_HOST):
+        raise RuntimeError("the download wasn't on Google's own storage, so it was refused")
+    got = 0
+    with opener(url, 120) as r, open(dest, "wb") as f:
+        size = None
+        try:
+            size = int((getattr(r, "headers", None) or {}).get("Content-Length") or 0) or None
+        except (TypeError, ValueError):
+            size = None
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            got += len(chunk)
+            f.write(chunk)
+    if size is not None and got != size:
+        raise RuntimeError(f"the download stopped part-way ({got} of {size} bytes)")
+    if got < MIN_BYTES:
+        raise RuntimeError(f"the download was too small to be the picture maker ({got} bytes)")
+    return got
+
+
+def _member_target(name: str, dest: Path) -> Path:
+    """Where a zip entry goes, or an error when it would land outside ``dest`` (zip-slip)."""
+    clean = name.replace("\\", "/")
+    parts = PurePosixPath(clean).parts
+    if not clean or clean.startswith("/") or (len(clean) > 1 and clean[1] == ":") or ".." in parts:
+        raise RuntimeError(f"the zip has a file that points outside its folder ({name[:80]}), so it was refused")
+    target = (dest / clean).resolve()
+    if not target.is_relative_to(dest.resolve()):
+        raise RuntimeError(f"the zip has a file that points outside its folder ({name[:80]}), so it was refused")
+    return target
+
+
+def safe_extract(zip_path: Path, dest: Path, must_have: str) -> Path:
+    """Unzip into ``dest``: the zip must open whole and hold ``must_have``; no entry may leave ``dest`` or be a link."""
+    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        zf = zipfile.ZipFile(zip_path)
+    except (zipfile.BadZipFile, OSError) as ex:
+        raise RuntimeError(f"the download isn't a whole zip ({str(ex)[:80]})") from ex
+    with zf:
+        infos = zf.infolist()
+        names = {i.filename.replace("\\", "/") for i in infos}
+        if must_have not in names:
+            raise RuntimeError("the download doesn't hold the picture maker")
+        for i in infos:  # every entry checked before anything is written
+            _member_target(i.filename, dest)
+            if stat.S_ISLNK(i.external_attr >> 16):
+                raise RuntimeError(f"the zip has a link in it ({i.filename[:80]}), so it was refused")
+        bad = zf.testzip()
+        if bad is not None:
+            raise RuntimeError(f"the download is damaged ({bad[:80]})")
+        for i in infos:
+            target = _member_target(i.filename, dest)
+            if i.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(i) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out)
+            mode = (i.external_attr >> 16) & 0o777
+            if os.name != "nt" and mode:
+                os.chmod(target, mode & 0o755)
+    exe = _member_target(must_have, dest)
+    if os.name != "nt":
+        os.chmod(exe, 0o755)
+    return exe
+
+
+def install(home: Path | None = None, opener: Callable[..., Any] | None = None,
+            plat: str | None = None) -> dict[str, Any]:
+    """Google's chrome-headless-shell into the app's own folder, then the waiting pictures. Never raises."""
+    opener = opener or _open
+    _update(home, status="installing", why="", at=_now())
+    plat = plat or platform_key()
+    if not plat:
+        return _update(home, status="failed", why="Google makes no picture maker for this kind of computer, so the "
+                                                    "looks can't have pictures here. Tap Show me the looks to have "
+                                                    "them drawn instead.")
+    d = tools_dir(home)
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        found = find_download(plat, opener)
+        part = d / "download.part"
+        size = _download(found["url"], part, opener)
+        stage = d / f".staging-{os.getpid()}"
+        shutil.rmtree(stage, ignore_errors=True)
+        try:
+            safe_extract(part, stage, exe_in_zip(plat))
+            final = d / found["version"]
+            shutil.rmtree(final, ignore_errors=True)
+            stage.rename(final)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
+            part.unlink(missing_ok=True)
+        for old in d.iterdir():  # earlier copies of our own picture maker
+            if old.is_dir() and old.name != found["version"] and not old.name.startswith("."):
+                shutil.rmtree(old, ignore_errors=True)
+        exe = final / exe_in_zip(plat)
+        shell = {"version": found["version"], "platform": plat, "url": found["url"], "path": str(exe),
+                 "bytes": size, "at": _now()}
+        (d / "installed.json").write_text(json.dumps(shell, indent=2), encoding="utf-8")
     except Exception as ex:  # noqa: BLE001 - said on a card, with Try again
-        return _update(home, status="failed", why=f"The picture maker didn't install ({str(ex).strip()[:200]}).")
+        reason = str(ex).strip()[:200] or type(ex).__name__
+        if isinstance(ex, OSError) and not isinstance(ex, FileNotFoundError):
+            reason = f"no connection to Google, or the disk is full: {reason}"
+        return _update(home, status="failed", why=f"The picture maker didn't install ({reason}). Check the internet, "
+                                                  "then tap Try again.")
+    _update(home, shell=shell)
     made = _take_waiting(home)
     return _update(home, status="done", why="", done_at=_now(), notice=DONE_WORDS, seen=False, made=made)
 

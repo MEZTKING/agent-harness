@@ -264,9 +264,9 @@ def test_remote_look_actions(tmp_path):
 
 def test_pictures_are_skipped_cleanly_without_playwright(tmp_path, monkeypatch):
     monkeypatch.undo()  # the real renderer() this time, with nothing installed
-    from roundtable.harness import edgeshot
+    from roundtable.harness import pageshot
 
-    monkeypatch.setattr(edgeshot, "browser", lambda: None)  # and no Edge or Chrome either
+    monkeypatch.setattr(pageshot, "browser", lambda: None)  # and no picture maker of the harness's own either
     monkeypatch.setattr(looklib.importlib.util, "find_spec", lambda name: None)
     monkeypatch.setattr(looklib.shutil, "which", lambda name: None)
     assert looklib.renderer() is None
