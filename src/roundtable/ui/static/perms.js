@@ -2,6 +2,8 @@
 // permsCell(job): one small chooser for a job's row in Who does what (this computer's choice).
 // permsDefaultBox(): this computer's default, for Settings. projectPermsBox(path): a project's own choices.
 // Free asks "Are you sure?" first; Read only cuts the job's tools to reading.
+// fullPermBadge(path): "Allow everything" on a project (1.6.1, harness/fullperm.py) with one tap to turn it off and
+// "What ran without asking". fullPermSwitch(): Settings' "Full permission for every project" (24 hours, a restart).
 import { h, get, post, has, toast, dialog, q } from "./core.js";
 import { t } from "./words.js";
 
@@ -67,7 +69,9 @@ export async function permsDefaultBox() {
       words.textContent = (out.presets.find((p) => p.id === (out.default || "careful")) || {}).words || "";
     }));
   permsStyles();
+  const full = await fullPermSwitch().catch(() => null);
   return h("div", { class: "perms-box" },
+    full,
     h("h3", {}, "What jobs may do"),
     h("p", { class: "small" }, "Before a job runs a command or changes a file, does it wait for your tap?"),
     h("label", { class: "small row" }, "Every job: ", sel),
@@ -115,4 +119,47 @@ function permsStyles() {
 .perms-box .perms-job { min-width: 8em; font-family: var(--font-mono); }
 .perms-box details { margin-top: 8px; } .perms-box li { margin: 3px 0; overflow-wrap: anywhere; }
 `));
+}
+
+// -- full permission (1.6.1) ---------------------------------------------------------------------------------------------
+const ALWAYS_ASKS = "Deleting outside the project, keys and passwords, the computer's own settings, force-pushing or pushing to main, releases, spending money, downloading and running something, and sending files away always ask.";
+
+export async function fullPermSwitch() {
+  if (!(await has("/api/perms/full"))) return null;
+  const box = h("div", { class: "perms-full" });
+  const draw = (v) => {
+    const e = v.every || {};
+    const btn = h("button", { class: "btn small" + (e.on ? "" : " warn"), type: "button",
+      title: e.on ? "Turn it off now: risky commands ask you first again" : "Builders run most commands without asking, in every project, for 24 hours" },
+    e.on ? "Turn off" : "Turn on");
+    btn.addEventListener("click", async () => {
+      try {
+        if (!e.on && !(await dialog({ title: "Full permission for every project?", text: `Builders then run most commands without asking you, in every project. ${ALWAYS_ASKS} It switches itself off after 24 hours or when the app starts again.`, yes: "Turn it on", danger: true }))) return;
+        draw(await post("/api/perms/full", { on: !e.on, confirmed: true }));
+      } catch (err) { toast(String(err.message || err), true); }
+    });
+    box.replaceChildren(h("h3", {}, "Full permission for every project"),
+      h("p", { class: "small" }, e.words || ""), h("div", { class: "row" }, btn),
+      h("details", {}, h("summary", { title: "What still asks, even with it on" }, "More"), h("p", { class: "small" }, ALWAYS_ASKS)));
+  };
+  draw(await get("/api/perms/full"));
+  return box;
+}
+
+export async function fullPermBadge(path) {
+  if (!path || !(await has("/api/perms/full"))) return null;
+  const box = h("div", { class: "perms-full" });
+  const draw = (v) => {
+    const p = v.project || {};
+    const ran = v.ran || [];
+    if (!p.on && !ran.length) { box.replaceChildren(); return; }
+    const off = p.project ? h("button", { class: "btn small", type: "button", title: "Risky commands ask you first again in this project" }, "Turn off") : null;
+    if (off) off.addEventListener("click", async () => { try { draw(await post("/api/perms/full", { path, on: false })); toast("Off: risky commands ask you first again."); } catch (e) { toast(String(e.message || e), true); } });
+    box.replaceChildren(
+      p.on ? h("p", {}, h("span", { class: "pill warn", title: ALWAYS_ASKS }, "Allow everything"), " ", p.words || "", " ", off) : null,
+      ran.length ? h("details", {}, h("summary", { title: "Every command that ran without asking you, newest first" }, `What ran without asking (${ran.length})`),
+        h("ul", { class: "small" }, ran.slice(0, 50).map((r) => h("li", {}, h("span", { class: "muted" }, `${r.at.replace("T", " ").replace("Z", "")} `), h("code", {}, r.command))))) : null);
+  };
+  try { draw(await get(`/api/perms/full?${q({ path })}`)); } catch { return null; }
+  return box;
 }

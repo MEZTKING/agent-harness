@@ -185,6 +185,14 @@ def command_ask(w: dict[str, Any]) -> dict[str, Any]:
             {"id": "always", "label": "Always allow in this project",
              "description": f"It runs now, and {remember} runs without asking in this project from now on."},
             {"id": "deny", "label": "Don't allow", "description": "It doesn't run. The builder is told and carries on without it."}]
+    if not w.get("hard") and not w.get("tool"):  # 1.6.1: never offered for a command on the always-asks list
+        opts.append({"id": "everything", "label": "Allow everything in this project",
+                     "description": "This and later commands run without asking in this project's folder, except "
+                                    "the ones that always ask (deleting outside it, keys, the computer's settings, "
+                                    "pushing to main, spending money). Turn it off on the project's page.",
+                     "confirm": "Builders then run most commands in this project without asking you. Deleting "
+                                "outside it, keys and passwords, the computer's settings, pushing to main, releases "
+                                "and spending money still ask. Turn it on?"})
     doing = str(w.get("doing") or "")  # a tool that waits (perms.py): what it wants to do, in plain words
     question = (f"{who} wants to {doing[:1].lower() + doing[1:]}. Allow it?" if doing
                 else f"{who} wants to run a command. Allow it?")
@@ -489,7 +497,8 @@ def find_ask(orch, ask_id: str) -> dict[str, Any]:
 
 
 def answer_ask(orch, ask_id: str, chosen: list[str] | str | None = None, other: str = "",
-               confirmed: bool = False, stamp: str | None = None, skip: bool = False) -> dict[str, Any]:
+               confirmed: bool = False, stamp: str | None = None, skip: bool = False, origin: str = "hub",
+               phone_confirmed: bool = False) -> dict[str, Any]:
     """Apply the owner's answer. Returns {"reply": plain words, "then": None | "run" | "revise" | "looks",
     "text": what a long step needs}."""
     ask = find_ask(orch, ask_id)
@@ -507,6 +516,13 @@ def answer_ask(orch, ask_id: str, chosen: list[str] | str | None = None, other: 
     need = next((o["confirm"] for o in ask["options"] if o["id"] in picked and o.get("confirm")), None)
     if need and not confirmed:
         raise HarnessError(f"Are you sure? {need}")
+    if ask["kind"] == "command" and picked == ["everything"]:  # who may turn full permission on (fullperm.py)
+        from .harness import fullperm
+
+        try:
+            fullperm.grant(orch.project.root, origin=origin, confirmed=confirmed, phone_confirmed=phone_confirmed)
+        except fullperm.Refused as e:
+            raise HarnessError(str(e)) from None
     return APPLY[ask["kind"]](orch, ask, picked, other)
 
 
@@ -632,10 +648,11 @@ def _apply_money(orch, ask, picked, other):
 
 
 def _apply_command(orch, ask, picked, other):
-    from .harness.gate import ALLOW, ALWAYS, DENY, Gate
+    from .harness.gate import ALLOW, ALWAYS, DENY, EVERYTHING, Gate
 
     choice = picked[0] if picked else DENY  # typed words alone: don't allow, with a note for the builder
-    if not Gate(orch.project.root).answer(ask["source"]["command"], {"allow": ALLOW, "always": ALWAYS}.get(choice, DENY),
+    if not Gate(orch.project.root).answer(ask["source"]["command"],
+                                          {"allow": ALLOW, "always": ALWAYS, "everything": EVERYTHING}.get(choice, DENY),
                                           other):
         raise HarnessError("That command isn't waiting any more (it was answered, or it waited too long).")
     if choice == "always":
@@ -643,6 +660,9 @@ def _apply_command(orch, ask, picked, other):
                 "then": None}
     if choice == "allow":
         return {"reply": "Allowed: it runs now.", "then": None}
+    if choice == "everything":
+        return {"reply": "Allowed: it runs now, and everything else in this project runs without asking, except the "
+                         "things that always ask. Turn it off on the project's page.", "then": None}
     return {"reply": "Not allowed: it won't run. The builder carries on without it.", "then": None}
 
 

@@ -742,7 +742,9 @@ class UIApp:
         try:
             r = asktimer.answer(orch, str(body.get("id", "")), body.get("chosen"),
                                 str(body.get("other") or ""), confirmed=bool(body.get("confirmed")),
-                                stamp_seen=body.get("stamp") or None, skip=bool(body.get("skip")))
+                                stamp_seen=body.get("stamp") or None, skip=bool(body.get("skip")),
+                                origin="phone" if body.get("_origin") == "phone" else "pc",
+                                phone_confirmed=bool(body.get("second_confirm")))
         except HarnessError as e:
             raise ApiError(str(e))
         if not r.get("then"):

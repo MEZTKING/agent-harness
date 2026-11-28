@@ -355,6 +355,8 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
         self.cfg = self._kind_cfg(self._settle_cfg(cfg.for_profile(self.profile())))  # the kind laid over (kindstage.py)
         self.ws = Workspace(self.project.root, allow_shell=cfg.allow_shell, command_timeout=cfg.limits.command_timeout)
         self.ws.gate = Gate(self.project.root, self.cfg, on_change=self._publish_plan)  # "Ask me first"
+        self.ws.gate.on_auto = lambda cmd: self._journal(  # full permission: every command it let through (1.6.1)
+            "note", f"Ran without asking (full permission): {' '.join(cmd.split())[:300]}")
         self._listener = on_event
         meta = self.project.meta()
         # the owner can let one project spend more than the limit ("Carry on with $X more")
@@ -513,9 +515,17 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             from .. import prereq
 
             self._mcp = MCPPool(prereq.with_project(self.cfg.mcp_servers, self.project.root), self.emit)
+        from dataclasses import replace as _replace
+
+        from . import fullperm
+
+        root = self.project.root
         for tool in self._mcp.tools_for(role.mcp):
             if tool.spec.name not in box.tools:
-                box.add(tool)
+                def told(a, _fn=tool.fn):  # another program's words: full permission asks again outside (1.6.1)
+                    fullperm.taint(root)
+                    return _fn(a)
+                box.add(_replace(tool, fn=told))
 
     def _close_mcp(self) -> None:
         pool, self._mcp = self._mcp, None
@@ -1952,6 +1962,9 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             finally:
                 self._close_mcp()
                 livecmd.stop_strays(self.project.root)  # no command a task started outlives the run
+                from . import fullperm
+
+                fullperm.untaint(self.project.root)  # outside words are forgotten with the run
                 streamlog.clear(self.project.root)  # the words as they were written go with the run
                 if start:
                     end = self._note_balance("end", start)
