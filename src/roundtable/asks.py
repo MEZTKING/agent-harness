@@ -85,6 +85,7 @@ def open_asks(orch, answered: bool = False) -> list[dict[str, Any]]:
     asks += [a for a in [ship_offer_ask(orch)] if a]  # make a test phone on this PC (shipstage.py, emulator.py)
     # the critic offered again after a big change, and what the repository says it needs (wave 9)
     asks += [a for a in [_lazy("lookagain", "ask")(orch), _lazy("setupdecl", "ask")(orch)] if a]
+    asks += _lazy("onlymodels", "ask")(orch)  # a job none of the project's chosen models can do (onlymodels.py)
     if doc and not meta.get("plan_approved"):  # once building, the plan's questions are settled
         asks += _plan_asks(orch, doc, meta)
     name = orch.project.root.name
@@ -623,7 +624,8 @@ APPLY = {"kind": _apply_kind, "command": _apply_command, "decision": _apply_deci
          "stuck": lambda *a: _lazy("unstick", "apply_stuck")(*a),
          "quiet": lambda *a: _lazy("quiet", "apply_quiet")(*a), "ship_offer": _apply_ship_offer,
          "look_again": lambda *a: _lazy("lookagain", "apply")(*a),
-         "setup_declared": lambda *a: _lazy("setupdecl", "apply")(*a)}
+         "setup_declared": lambda *a: _lazy("setupdecl", "apply")(*a),
+         "only_models": lambda *a: _lazy("onlymodels", "apply")(*a)}
 
 
 def _lazy(module: str, name: str):
@@ -680,11 +682,38 @@ def wizard_asks(cfg) -> list[dict[str, Any]]:
     ]
     if cfg.profiles:
         asks.append(profile_ask(cfg))
+    models = models_ask(cfg)
+    if models:
+        asks.append(models)
     asks.append(_ask("look", "wizard", "Look", "Show you three looks to choose from?", [
         {"id": "yes", "label": "Yes, show me three looks", "description": "A designer draws three; you pick one."},
         {"id": "no", "label": "No", "description": "The builders choose a plain look."}], recommended="yes",
         other_hint="What should it look like?"))
     return asks
+
+
+def models_ask(cfg) -> dict[str, Any] | None:
+    """"Use only one model for the whole project?" (onlymodels.py): any (recommended), or one of the cheapest few
+    chat models the harness knows. None when there's only one to choose."""
+    try:
+        from .harness import onlymodels
+
+        chat = [c for c in onlymodels.view(cfg)["choices"] if c["kind"] == "chat"]
+    except Exception:  # noqa: BLE001 - a help: the wizard goes on without it
+        return None
+    if len(chat) < 2:
+        return None
+    chat.sort(key=lambda c: (c["input_per_m"] is None, (c["input_per_m"] or 0) + (c["output_per_m"] or 0)))
+    opts = [{"id": "any", "label": "No, any of my models",
+             "description": "Each job gets the model that suits it best."}]
+    for c in chat[:5]:
+        price = (f"${c['input_per_m']:.2f} to read and ${c['output_per_m']:.2f} to write a million tokens "
+                 "(about 750,000 words)"
+                 if c["input_per_m"] is not None and c["output_per_m"] is not None else "Price not known yet")
+        opts.append({"id": c["ref"], "label": f"Only {c['label']}", "description": price})
+    return _ask("models", "wizard", "Models", "Use only one AI model for the whole project?", opts,
+                recommended="any", other_hint="Type a model, like deepseek/deepseek-v4-flash",
+                detail="You can change this later in the project's Settings, under Which AI models.")
 
 
 def slug(text: str, taken: set[str] | None = None) -> str:
@@ -728,15 +757,27 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
     refs = [x.strip() for x in like.splitlines() if x.strip()]
     prof, prof_note = one("profile")
     look, look_note = one("look")
+    models, models_note = one("models")
+    only = [m for m in models if m != "any"] or ([models_note] if "/" in models_note else [])
     taken = {p.name for p in projects_dir.iterdir()} if projects_dir.is_dir() else set()
     return {"dir": projects_dir / slug(idea, taken), "goal": goal + (f"\nSetting note: {prof_note}" if prof_note else ""),
             "references": refs, "profile": prof[0] if prof else None,
             "look": (look != ["no"]) if (look or look_note) else None,
-            "look_note": look_note, "kind": picked["kind"], "extras": picked["extras"], "kind_by": picked["by"]}
+            "look_note": look_note, "kind": picked["kind"], "extras": picked["extras"], "kind_by": picked["by"],
+            "models": only[:1]}
 
 
 def apply_wizard_kind(orch, w: dict[str, Any]) -> None:
-    """After ``start``: the kind the owner picked in the wizard (a guess from their words stays a guess)."""
+    """After ``start``: the kind the owner picked in the wizard (a guess from their words stays a guess), and the
+    one model it keeps to, if the owner chose one ("Use only…")."""
+    if w.get("models"):
+        from .harness import onlymodels
+
+        try:
+            onlymodels.preset(orch.project.root, w["models"], list(orch.base_cfg.profiles))
+            onlymodels.resettle(orch)
+        except ValueError:
+            pass  # not a model id: any model, as before
     if not w.get("kind") or w.get("kind_by") != "owner" or not hasattr(orch, "set_kind"):
         return
     try:

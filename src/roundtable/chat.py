@@ -270,11 +270,30 @@ def _candidates(cfg) -> list[Any]:
     return uniq
 
 
+def _chosen(cfg, project) -> list[Any]:
+    """A project kept to some models (``models_allowed``): those the chat can use, in the owner's order, first."""
+    if not project:
+        return []
+    try:
+        from .harness import onlymodels
+        from .harness import projectsettings as ps
+
+        return onlymodels.listed(cfg, ps.load(Path(project)).values, "chat")
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _project_candidates(cfg, project) -> list[Any]:
+    chosen = _chosen(cfg, project)
+    return chosen + [r for r in _candidates(cfg) if str(r) not in {str(c) for c in chosen}]
+
+
 def model_for(cfg, project) -> Any:
-    """The ModelRef that answers ``project``'s chat (None: Hall, or the app's own choice); never one in NEVER."""
+    """The ModelRef that answers ``project``'s chat (None: Hall, or the app's own choice); never one in NEVER.
+    A project kept to some models is answered by one of them (onlymodels.py)."""
     if cfg is None:
         return None
-    for ref in _candidates(cfg):
+    for ref in _project_candidates(cfg, project):
         if _usable(cfg, ref) and _allowed(cfg, project, ref):
             return ref
     return None
@@ -283,7 +302,7 @@ def model_for(cfg, project) -> Any:
 def _seeing_model(cfg, project) -> Any:
     from .attachments import can_see
 
-    for ref in _candidates(cfg):
+    for ref in _project_candidates(cfg, project):
         if _usable(cfg, ref) and _allowed(cfg, project, ref) and can_see(cfg, str(ref)):
             return ref
     return None
@@ -383,6 +402,8 @@ CARDS: dict[str, dict[str, Any]] = {
     "stop": {"kind": "free", "where": "here", "title": "Stop what's running", "button": "Stop", "args": ""},
     "model": {"kind": "free", "where": "project", "title": "Use the {arg} set of models", "button": "Switch",
               "args": "[budget | balanced | quality]"},
+    "models": {"kind": "plain", "where": "project", "title": "Use only {arg} for this whole project",
+               "button": "Use only it", "args": "[only <model> | any]"},
     "compact": {"kind": "spend", "where": "here", "title": "Sum up this chat", "button": "Sum it up", "args": ""},
     "test": {"kind": "plain", "where": "here", "title": "Run the project's own tests", "button": "Run them",
              "args": ""},
@@ -843,7 +864,7 @@ def _answer(app, chat, owner, turn, on_delta, aloud, stop, force_model) -> dict[
             line["text"] += "\n\nI can't see pictures, so I went by its name and your words."
             card = card_for(app, chat, "Action: /see")
     if card is not None:
-        auto = CARDS[_card_name(card)]["kind"] == "free" or _free_autopilot(card)
+        auto = _kind_of(card) == "free"
         if auto and typed_here and trusted and not used_tools and not text_files:
             done = _run_now(app, chat, info, card, pc=True)
             line["text"] = (line["text"] + "\n\n" + done["reply"]).strip()
@@ -1005,6 +1026,24 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
         if words and not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", words[0].lower()):
             return None
         arg = words[0].lower() if words else ""
+    if name == "models":
+        if not words:
+            pass  # just the list: free, below
+        elif words[0].lower() == "only" and len(words) == 2 and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./:-]+",
+                                                                              words[1]):
+            arg = words[1]
+            rest = f"only {arg}"
+            try:
+                cfg0 = _cfg(app)
+                pid = arg.split("/", 1)[0]
+                if cfg0 is not None and pid not in (cfg0.providers or {}) and pid not in getattr(cfg0, "_instances", {}):
+                    return None  # a service this computer doesn't have: no card to tap
+            except Exception:  # noqa: BLE001
+                pass
+        elif words[0].lower() in ("any", "all"):
+            rest = "any"
+        else:
+            return None
     if name == "autopilot":
         state = (words[0].lower() if words else "status")
         if state not in ("on", "off", "status"):
@@ -1041,11 +1080,17 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
         "{option}", option).replace("{arg}", arg)
     if name == "model" and not arg:
         title = "Say which set of models this project uses"
+    if name == "models" and not rest:
+        title = "Show which models may work on this project"
+    if name == "models" and rest == "any":
+        title = "Let any of your models work on this project"
     cfg = _cfg(app)
     price = None
     kind = spec["kind"]
     if name == "autopilot" and arg.split()[0] != "on":
         kind = "free"
+    if name == "models" and not rest:
+        kind = "free"  # only shows the list
     if kind == "spend":
         if name in ("run", "next", "approve", "build", "accept"):
             price = _project_price(app, info, name, rest if name in ("build",) and rest != "accepted" else "")
@@ -1102,8 +1147,8 @@ def _find_project(app, words: str) -> dict[str, Any] | None:
 def _kind_of(card: dict[str, Any]) -> str:
     name = _card_name(card)
     spec = CARDS.get(name) or {}
-    if name == "autopilot" and _free_autopilot(card):
-        return "free"
+    if (name == "autopilot" and _free_autopilot(card)) or str(card.get("command") or "").strip() == "/models":
+        return "free"  # only says how it is
     return spec.get("kind", "plain")
 
 

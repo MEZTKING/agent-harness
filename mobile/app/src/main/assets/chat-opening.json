@@ -87,6 +87,13 @@
       "where": "project"
     },
     {
+      "name": "models",
+      "args": "[only <model> | any]",
+      "words": "Which AI models may work on this project: list them, keep it to one, or let any work",
+      "kind": "plain",
+      "where": "project"
+    },
+    {
       "name": "compact",
       "args": "",
       "words": "Sum up this chat in a few lines, so the planner reads less each time",

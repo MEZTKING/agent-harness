@@ -70,7 +70,7 @@ class RepoStage:
         except Exception:
             return cfg
         limits = st.values.get("limits") or {}
-        kept = bool(st.values.get("providers_allowed") or st.values.get("makers_allowed"))
+        kept = makers.kept(st.values)
         if not limits and not kept:
             return cfg
         c = cfg.variant()
@@ -78,8 +78,11 @@ class RepoStage:
             if hasattr(c.limits, k):
                 setattr(c.limits, k, v)
         if kept:
-            for role in c.roles.values():
-                role.models = [m for m in role.models if makers.allowed(st.values, m)]
+            from . import onlymodels
+
+            for role in c.roles.values():  # only some models: each job keeps to them (onlymodels.py)
+                role.models = onlymodels.models_for(c, st.values, role)
+            onlymodels.settle(c, st.values)
         return c
 
     def _require_models(self, role) -> None:
@@ -90,6 +93,14 @@ class RepoStage:
         from .orchestrator import HarnessError
 
         values = self.project_settings().values
+        from . import onlymodels
+
+        only = onlymodels.chosen(values)
+        if only:
+            raise HarnessError(
+                f"This project only uses {', '.join(only)}, and none of them can do the job '{role.name}' "
+                f"({role.kind}). Answer the job's card in Needs you, or add a model that can do it in the project's "
+                "Settings (Which AI models), then run again.")
         providers = ", ".join(values.get("providers_allowed") or [])
         made_by = ", ".join(values.get("makers_allowed") or [])
         kept = []
@@ -305,6 +316,11 @@ class RepoStage:
 
         try:
             st = self._settings_or_stop()
+            from . import onlymodels
+
+            stop = onlymodels.before_run(self)  # pictures or sound none of the chosen models can make: a card
+            if stop:
+                return stop
             roles = {t.role for t in self.project.tasks() if t.status == "pending"} | {self.cfg.reviewer_role}
             for name in sorted(r for r in roles if r and r in self.cfg.roles):
                 self._require_models(self.cfg.roles[name])

@@ -238,16 +238,19 @@ def test_a_money_pause_card(tmp_path):
 def test_wizard_cards_and_project(tmp_path):
     orch, *_ = make(tmp_path, raw=with_profiles())
     asks = asklib.wizard_asks(orch.base_cfg)
-    assert [a["id"] for a in asks] == ["kind", "idea", "like", "profile", "look"]
+    assert [a["id"] for a in asks] == ["kind", "idea", "like", "profile", "models", "look"]
     assert asks[0]["options"][0]["label"] == "Web app" and asks[1]["required"] and asks[1]["options"] == []
-    assert asks[3]["options"][0]["id"] == "balanced" and asks[4]["options"][0]["label"] == "Yes, show me three looks"
+    assert asks[3]["options"][0]["id"] == "balanced" and asks[5]["options"][0]["label"] == "Yes, show me three looks"
+    assert asks[4]["options"][0]["id"] == "any" and asks[4]["recommended"] == "any"  # Use only…: any by default
     (tmp_path / "projects" / "bakery-site-opening-hours").mkdir(parents=True)
     w = asklib.wizard_project({"kind": {"chosen": ["game"]}, "idea": {"other": "A bakery site with opening hours"},
                                "like": {"other": "https://made-up.example\n\nsomething cosy"},
                                "profile": {"chosen": ["quality"]}, "look": {"chosen": ["no"]}}, tmp_path / "projects")
     assert w["dir"].name == "bakery-site-opening-hours-2" and w["goal"] == "Game: A bakery site with opening hours"
     assert w["references"] == ["https://made-up.example", "something cosy"]
-    assert w["profile"] == "quality" and w["look"] is False
+    assert w["profile"] == "quality" and w["look"] is False and w["models"] == []
+    w = asklib.wizard_project({"idea": {"other": "a shop"}, "models": {"chosen": ["a/coder"]}}, tmp_path / "projects")
+    assert w["models"] == ["a/coder"]
     with pytest.raises(HarnessError, match="idea"):
         asklib.wizard_project({"kind": {"chosen": ["web"]}}, tmp_path)
 

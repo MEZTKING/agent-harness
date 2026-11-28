@@ -134,7 +134,14 @@ data class ProjectSetting(
     }
 }
 
-data class ProjectSettingsView(val path: String = "", val items: List<ProjectSetting> = emptyList(), val warnings: List<String> = emptyList(), val errors: List<String> = emptyList())
+/** One model the harness knows, for "Which AI models" (onlymodels.view on the PC). */
+data class ModelChoice(val ref: String, val label: String = ref, val kind: String = "chat", val price: String = "")
+
+/** "Which AI models": where it stands in one sentence, the chosen ids and the models to pick from. */
+data class ProjectModels(val words: String = "", val chosen: List<String> = emptyList(), val choices: List<ModelChoice> = emptyList())
+
+data class ProjectSettingsView(val path: String = "", val items: List<ProjectSetting> = emptyList(), val warnings: List<String> = emptyList(), val errors: List<String> = emptyList(),
+                               val models: ProjectModels = ProjectModels())
 
 /** Reading /api/project/settings, and turning what the owner typed back into values. */
 object ProjectSettings {
@@ -146,6 +153,7 @@ object ProjectSettings {
         "checking" to "How carefully it's checked", "makers_allowed" to "Allowed model makers", "agent_memory" to "What agents remember",
         "stage_stop" to "Stop after each stage", "ask_first" to "Ask me first", "web_search" to "Search the web",
         "documents" to "Your documents", "perms" to "What each job may do",
+        "models_allowed" to "Only these AI models", "models_extra" to "Exceptions for one job",
     )
 
     /** Shown first on the phone: the money and the checking. Everything else waits behind "More". */
@@ -167,7 +175,28 @@ object ProjectSettings {
                 (s["description"] as? JsonPrimitive)?.contentOrNull.orEmpty(), (s["type"] as? JsonPrimitive)?.contentOrNull ?: "text",
                 strs(s["choices"]), strs(s["keys"]))
         }.orEmpty()
-        return ProjectSettingsView((o["path"] as? JsonPrimitive)?.contentOrNull.orEmpty(), items, strs(o["warnings"]), strs(o["errors"]))
+        return ProjectSettingsView((o["path"] as? JsonPrimitive)?.contentOrNull.orEmpty(), items, strs(o["warnings"]), strs(o["errors"]),
+            models((o["models"] as? JsonObject)))
+    }
+
+    private fun money(e: JsonElement?): String? = (e as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.let {
+        "$" + if (it > 0 && it < 0.01) "%.4f".format(java.util.Locale.ROOT, it) else "%.2f".format(java.util.Locale.ROOT, it)
+    }
+
+    /** The "models" part of GET /api/project/settings (empty from an older PC). */
+    fun models(o: JsonObject?): ProjectModels {
+        if (o == null) return ProjectModels()
+        fun str(e: JsonElement?) = (e as? JsonPrimitive)?.contentOrNull.orEmpty()
+        val choices = (o["choices"] as? JsonArray)?.mapNotNull { e ->
+            val c = e as? JsonObject ?: return@mapNotNull null
+            val ref = str(c["ref"]).ifBlank { return@mapNotNull null }
+            val i = money(c["input_per_m"]); val out = money(c["output_per_m"])
+            val price = if (i != null && out != null) Words.t("{in} to read, {out} to write a million tokens", "in" to i, "out" to out)
+                else Words.t("price not known yet")
+            ModelChoice(ref, str(c["label"]).ifBlank { ref }, str(c["kind"]).ifBlank { "chat" }, price)
+        }.orEmpty()
+        val chosen = (o["chosen"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+        return ProjectModels(str(o["words"]), chosen, choices)
     }
 
     private fun scalar(e: JsonElement?): String = when (e) {

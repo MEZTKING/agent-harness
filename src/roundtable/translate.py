@@ -86,7 +86,9 @@ def model_for(cfg: Any, root: Any = None) -> Any:
                 return ref
         except ValueError:
             pass
-    models = [m for m in _chat_models(cfg) if makers.allowed(values, m)]
+    from .harness import onlymodels
+
+    models = onlymodels.listed(cfg, values, "chat") or [m for m in _chat_models(cfg) if makers.allowed(values, m)]
     return min(models, key=lambda m: _unit_price(cfg, m)) if models else None
 
 
