@@ -848,6 +848,10 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
 def apply_wizard_kind(orch, w: dict[str, Any]) -> None:
     """After ``start``: the kind the owner picked in the wizard (a guess from their words stays a guess), and the
     one model it keeps to, if the owner chose one ("Use only…")."""
+    if w.get("assets") is not None:  # "Look for ready-made assets?" (1.6.1): this project's own answer
+        meta = orch.project.meta()
+        meta.update(assets_look=bool(w["assets"]), assets_words=w.get("assets_note") or "")
+        orch.project.save_meta(meta)
     if w.get("models"):
         from .harness import onlymodels
 

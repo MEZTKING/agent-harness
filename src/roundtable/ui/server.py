@@ -822,10 +822,7 @@ class UIApp:
                 meta = orch.project.meta()
                 meta.update(look_step=w["look"], look_brief=w["look_note"])
                 orch.project.save_meta(meta)
-            if w.get("assets") is not None:  # "Look for ready-made assets?" (1.6.1): this project's own answer
-                meta = orch.project.meta()
-                meta.update(assets_look=w["assets"], assets_words=w.get("assets_note") or "")
-                orch.project.save_meta(meta)
+
             return {"status": orch.run(), "path": str(path)}
 
         job = self.jobs.start("run", f"new project {path.name}", run, target=str(path)).view()
