@@ -119,7 +119,9 @@ FEATURE_SECTIONS = ("breaker", "gate", "notify", "automation", "tools", "compact
                     "integrations", "winshot", "emulator",
                     # wave 9 (sound, the office, languages, the rows once declined, the proof run)
                     "sound", "office", "language", "translate", "counts", "otel", "webphone", "proofrun",
-                    "todo_actions")
+                    "todo_actions",
+                    # 1.6: the asset finder (assets/finder.py) and the asset stage (harness/assetstage.py)
+                    "assets")
 
 
 def section(cfg: Any, name: str) -> dict[str, Any]:

@@ -1254,6 +1254,8 @@ def tap(app, chat: str, card_id: str, confirmed: bool = False, button: str = "do
     if line is None:
         raise ChatError("That card isn't in this chat any more. Refresh the chat and ask again.")
     card = dict(line["card"])
+    if str(card.get("id") or "").startswith("asset-"):  # a ready-made asset's card (harness/assetstage.py)
+        return _tap_asset(app, chat, line, card, button, confirmed)
     if line["who"] == "app":
         return _tap_app(app, chat, line, card, button, confirmed)
     owner = next((x for x in lines if x["id"] == line.get("answers")), None)
@@ -1325,6 +1327,76 @@ def _tap_app(app, chat, line, card, button, confirmed) -> dict[str, Any]:
     if button == "not_now":
         return chatstore.public(chatstore.update(home, hub, chat, line, card={**card, "state": "cancelled"}))
     return chatstore.public(line)  # add_key, change_key, top_up, setup_phone: the app opens its own form
+
+
+ASSET_WAIT = None  # tests: a threading.Event set when a tapped asset's work has finished
+
+
+def _tap_asset(app, chat, line, card, button, confirmed) -> dict[str, Any]:
+    """A tap on a ready-made asset's card. Honoured only on the machine that wrote it, which holds the project and
+    the offer; the offer is read again from the project's own file, never from the card. Use it fetches in the
+    background (the card says "running", then what was added)."""
+    from . import chatstore
+    from .harness import assetstage
+
+    home, hub = home_of(app), _hub(app)
+    if button not in ("use", "not_this", "open", "have_it"):
+        raise ChatError("That button isn't one this card has. Refresh the chat and tap it again.")
+    if line.get("who") != "app" or line.get("_writer") != _me()["id"]:
+        raise ChatError("This was offered on another computer, which holds the project's files: tap it there, or "
+                        "from your phone.")
+    info = _info(app, chat)
+    path = info.get("path") or ""
+    if info["kind"] != "here" or not path:
+        raise ChatError("This project's files aren't on this computer. Tap it on the computer that holds them.")
+    o = assetstage.offer_for_card(path, card["id"])
+    if o is None:
+        raise ChatError("That ready-made option isn't in this project any more. Ask for a new search in the chat.")
+    if button == "open":
+        return chatstore.public(line)  # the app opens the page itself (card.asset.link, checked by the app)
+    if card.get("state") not in ("open", "queued"):
+        return chatstore.public(line)
+    if button == "use" and card.get("confirm") and not confirmed:
+        raise ChatError(card["confirm"])
+    cfg = _cfg(app)
+    if cfg is None:
+        raise ChatError("The harness's settings aren't set up on this computer yet. Run the set-up in Settings first.")
+    from .harness.orchestrator import Orchestrator
+
+    def answer() -> dict[str, Any]:
+        return Orchestrator(cfg, path).asset_answer(o["id"], button, confirmed=bool(confirmed))
+
+    if button == "not_this":
+        answer()
+        return chatstore.public(chatstore.update(home, hub, chat, line, card={**card, "state": "cancelled"},
+                                                 words="Not this one."))
+    if button == "have_it":
+        got = answer()
+        state = "done" if got.get("state") in ("added", "used") else "queued"
+        return chatstore.public(chatstore.update(
+            home, hub, chat, line, words=got.get("reply") or "",
+            card={**card, "state": state, "buttons": [] if state == "done" else
+                  [{"id": "not_this", "words": BUTTON_WORDS["not_this"]}],
+                  **({"queued_for": "your PC"} if state == "queued" else {})}))
+    upd = chatstore.update(home, hub, chat, line, card={**card, "state": "running"}, words="Fetching it…")
+
+    def work() -> None:
+        try:
+            got = answer()
+        except Exception as e:  # noqa: BLE001 - the card says so, in plain words
+            got = {"ok": False, "reply": f"It couldn't be added ({type(e).__name__}). Tap Use it again later."}
+        try:
+            words = got.get("reply") or ""
+            if not got.get("ok"):  # a card never goes back to open: the list of ready-made assets offers it again
+                words += " You can try again from Ready-made assets on the project's page."
+            chatstore.update(home, hub, chat, upd, words=words.strip(),
+                             card={**card, "state": "done" if got.get("ok") else "cancelled", "buttons": []})
+        finally:
+            if ASSET_WAIT is not None:
+                ASSET_WAIT.set()
+
+    threading.Thread(target=work, daemon=True, name="chat-asset").start()
+    return chatstore.public(upd)
 
 
 def _tap_see(app, chat, line, owner, card) -> dict[str, Any]:
@@ -1528,7 +1600,8 @@ def cannot(why: str, **vals: Any) -> dict[str, Any]:
 
 BUTTON_WORDS = {"do": "Do it", "not_now": "Not now", "cancel": "Cancel", "here": "Run it on This phone instead",
                 "setup_phone": "Set up This phone first", "add_key": "Add a DeepSeek key",
-                "change_key": "Change the key", "top_up": "Top up", "raise_today": "Raise it for today"}
+                "change_key": "Change the key", "top_up": "Top up", "raise_today": "Raise it for today",
+                "use": "Use it", "not_this": "Not this one", "open": "Open its page", "have_it": "Already have it"}
 
 
 def wrote_to_you(app) -> list[dict[str, Any]]:

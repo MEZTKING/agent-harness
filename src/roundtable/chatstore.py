@@ -46,12 +46,18 @@ A card (:data:`CARD_KEYS`; the same for the desktop and the phone)::
 
     {"id", "title", "line", "price_usd"?, "cap_usd"?, "confirm"?, "command",
      "buttons": [{"id", "words", "primary"?}], "state": "open" | "queued" | "running" | "done" | "cancelled",
-     "queued_for"?, "more"?}
+     "queued_for"?, "more"?, "asset"?}
 
 ``title``, ``line``, the price and ``command`` (the checked ``/`` command a tap runs) are built by the app from
 the parsed command, never copied from the model's words. ``confirm`` is the "Are you sure?" sentence for what
 can't be undone. ``queued_for`` names the machine it waits for ("PC-Desk · last listened 3 hours ago").
 Button ids: :data:`BUTTONS`.
+
+A ready-made asset's card (1.6, ``harness/assetstage.py``): an ``app`` line whose card id starts ``asset-``, built
+by the app from the offer it keeps in the project (``.harness/assets/offers.json``); ``asset`` holds what the card
+shows ({offer, picture, price, licence, why, works_with, stars, link, verdict, saving, free, access}). Unlike the
+app's own notices it reaches the hub, so every device sees it, but only the machine that wrote it acts on a tap
+(its offer is read again there), or the owner's phone sends that machine a ``roundtable: asset`` request.
 
 Old letters: :func:`earlier` reads ``inbox/`` and shows them read-only at the top of the chat they belong to
 (nothing in ``inbox/`` is written but read marks, nothing deleted). Each comes as a line whose ``id`` starts
@@ -93,13 +99,14 @@ LINE_NEEDS = ("id", "at", "who", "seat", "text")
 FILE_KEYS = ("name", "sha", "ext", "size", "kind", "on")
 FILE_KINDS = ("picture", "file")
 CARD_KEYS = ("id", "title", "line", "price_usd", "cap_usd", "confirm", "command", "buttons", "state",
-             "queued_for", "more")
+             "queued_for", "more", "asset")
 CARD_NEEDS = ("id", "title", "line", "command", "buttons", "state")
 CARD_STATES = ("open", "queued", "running", "done", "cancelled")
 BUTTON_KEYS = ("id", "words", "primary")
 # Button ids every device knows: do it, not now, cancel a queued card, run it on This phone instead, set up
 # This phone first, add / change the DeepSeek key, top up, raise today's chat allowance
-BUTTONS = ("do", "not_now", "cancel", "here", "setup_phone", "add_key", "change_key", "top_up", "raise_today")
+BUTTONS = ("do", "not_now", "cancel", "here", "setup_phone", "add_key", "change_key", "top_up", "raise_today",
+           "use", "not_this", "open", "have_it")  # 1.6: a ready-made asset's card (harness/assetstage.py)
 PICTURE_PX = 1600  # an attached picture is made at most this wide or tall
 FILE_MAX_BYTES = 1_500_000  # bigger stays on the device it was added on
 _CHAT = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")

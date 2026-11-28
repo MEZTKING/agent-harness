@@ -33,3 +33,8 @@ targets: [web]
 extras_allowed: [apk, exe]
 plugins: []
 estimate: {tasks: [6, 14], usd: [1.5, 5.0], minutes: [30, 100]}
+assets:
+  sources: [googlefonts, kenney]
+  needs:
+    - {words: "font", what: font}
+    - {words: "icons", what: sprites}

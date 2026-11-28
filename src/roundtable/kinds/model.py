@@ -39,7 +39,8 @@ GROUPS = ["Websites", "Web apps", "Browser games", "Desktop apps", "Mobile apps"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 ROLE_RE = re.compile(r"^[a-z][a-z0-9_]{0,30}$")
 KIND_KEYS = {"schema", "id", "name", "blurb", "group", "status", "extends", "match", "examples", "needs", "roles",
-             "plan", "look", "proof", "pictures", "targets", "extras_allowed", "plugins", "estimate", "start", "ship"}
+             "plan", "look", "proof", "pictures", "targets", "extras_allowed", "plugins", "estimate", "start", "ship",
+             "assets"}
 EXTRA_KEYS = {"schema", "id", "name", "blurb", "status", "match", "needs", "targets", "proof", "plan", "task",
               "pc_only", "ship"}
 RECIPE_KEYS = ("start", "ship")  # how to start the thing built and how to build it to hand out (harness/ship.py)
@@ -202,6 +203,7 @@ def validate(raw: Any, lines: dict[str, int] | None = None, is_extra: bool = Fal
     _check_plan(raw.get("plan"), bad, EXTRA_PLAN_KEYS if is_extra else PLAN_KEYS)
     _check_proof(raw.get("proof"), bad)
     _check_estimate(raw.get("estimate"), bad)
+    _check_assets(raw.get("assets"), bad)
     for k in RECIPE_KEYS:
         _check_recipe(k, raw.get(k), bad, known_needs)
     if probs:
@@ -231,6 +233,22 @@ def _check_roles(roles: Any, bad) -> None:
         p = f"roles.prompts.{role}"
         if not isinstance(rel, str) or not _safe_rel(rel) or not rel.endswith(".md"):
             bad(p, f"the prompt for {role} must be a .md file inside the kind's folder, like prompts/{role}.md")
+
+
+def _check_assets(assets: Any, bad) -> None:
+    """``assets: {sources: [ids], needs: [{words, what?}]}``: the ready-made assets a kind looks for first (1.6,
+    harness/assetstage.py)."""
+    if assets is None:
+        return
+    if not isinstance(assets, dict) or set(assets) - {"sources", "needs"}:
+        bad("assets", "assets may only have sources: (a list of source ids) and needs: (what to look for)")
+        return
+    src = assets.get("sources")
+    if src is not None and (not isinstance(src, list) or not all(isinstance(x, str) for x in src)):
+        bad("assets.sources", "assets.sources must be a list of source ids, like [kenney, polyhaven]")
+    for i, n in enumerate(assets.get("needs") or []):
+        if not isinstance(n, dict) or not isinstance(n.get("words"), str) or set(n) - {"words", "what"}:
+            bad(f"assets.needs.{i}", "each need is {words: what to look for, what: sprites, font…}")
 
 
 def _check_plan(plan: Any, bad, allowed: set[str]) -> None:

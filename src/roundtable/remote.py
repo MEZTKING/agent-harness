@@ -43,7 +43,7 @@ from typing import Any, Callable
 PREFIX = "roundtable:"
 FOLDER = "project_folder"  # which project a command is for, when several share one hub agent (``harness``)
 MACHINE = "machine"  # which machine a command is for (sync.this_machine()["id"]); none: whichever runs it
-LONG = {"show_it", "revise", "approve", "run", "retry", "skip", "accept", "ask", "looks", "answer", "carry_on", "build"}
+LONG = {"asset", "show_it", "revise", "approve", "run", "retry", "skip", "accept", "ask", "looks", "answer", "carry_on", "build"}
 _busy: set[str] = set()
 _busy_lock = threading.Lock()
 
@@ -125,7 +125,26 @@ def execute(cfg, project: Path, cmd: dict[str, Any], log: Callable[[str], None] 
         return orch.steer(kw.get("text", ""))["reply"]
     if action == "ask":
         return orch.ask(kw.get("text", ""))["reply"]
+    if action == "asset":  # a ready-made asset's card tapped on the phone: the offer is read again here
+        return asset_command(orch, kw, cmd)
     return f"Unknown action {action!r}."
+
+
+def asset_command(orch, kw: dict[str, Any], cmd: dict[str, Any]) -> str:
+    """{"card": "asset-…", "button": use | not_this | have_it, "confirmed"?}: the same as tapping the card on the
+    PC (harness/assetstage.py). The card's offer is looked up in this project's own offers file."""
+    from .harness import assetstage
+
+    o = assetstage.offer_for_card(orch.project.root, str(kw.get("card") or cmd.get("chat_card") or ""))
+    if o is None:
+        return "Couldn't do that: that ready-made option isn't in this project any more. Ask for a new search."
+    button = str(kw.get("button") or "")
+    if button not in ("use", "not_this", "have_it"):
+        return "Couldn't do that: the card's button wasn't one the PC knows."
+    got = orch.asset_answer(o["id"], button, confirmed=kw.get("confirmed") is True, by="owner's phone")
+    if got.get("confirm"):
+        return f"Are you sure? {got['confirm']} Tap Use it again and say yes."
+    return got.get("reply") or ("Done." if got.get("ok") else "Couldn't do that.")
 
 
 TROUBLE = re.compile(r"\b(couldn'?t|could not|can'?t|cannot|refused|failed|blocked|unknown action|isn't|not allowed|"

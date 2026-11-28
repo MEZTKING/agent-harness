@@ -55,3 +55,15 @@ def _no_real_browser_in_runs(monkeypatch):
 
     monkeypatch.setattr(FinishStage, "journey_walker", staticmethod(no_browser))
     monkeypatch.setattr(playtest, "PlaywrightDriver", NoDriver)
+
+
+@pytest.fixture(autouse=True)
+def _no_network_for_assets(monkeypatch):
+    """The asset finder never reaches the network in the tests: a run's search before the plan gets an opener
+    that answers "no connection" (tests about assets bring their own made-up sources and opener)."""
+    from roundtable.harness.assetstage import AssetStage
+
+    def offline(method, url, headers, data):
+        raise OSError("there's no network in the tests")
+
+    monkeypatch.setattr(AssetStage, "asset_opener", staticmethod(offline))

@@ -64,6 +64,7 @@ from .charterstage import CharterStage
 from .recallstage import RecallStage
 from .skillstage import SkillStage
 from .soundstage import SoundStage
+from .assetstage import AssetStage
 from ..improve.canary import WatchStage
 from .gate import Gate
 from ..plugins.host import begin_run as plugins_begin_run, notify as plugins_notify
@@ -308,7 +309,8 @@ def _validate_plan(raw_tasks: Any, roles: dict[str, RoleSpec], existing: list[Ta
 class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
                    MoneyStage, KindStage, ParallelStage, RepoStage, LookStage, ReferenceStage, ShowStage,
                    DoneStage, StagesStage, UnstickStage, FinishStage, PlayStage, ShipStage,
-                   WatchStage, CharterStage, SkillStage, RecallStage, BoardStage, FollowStage, SoundStage):
+                   WatchStage, CharterStage, SkillStage, RecallStage, BoardStage, FollowStage, SoundStage, AssetStage):
+    # 1.6: ready-made assets (assetstage.py): found before the plan, cards in the chat, the builders told, checked
     # wave 9: the sound job (soundstage.py), run for a role of kind "sound"
     # wave 8: the board (move a task by hand, its order, the archive) and follow-ups on a finished task
     # wave 7: the watch after a learned change, the charter's fixed lines and the house style, skills, look_up
@@ -374,6 +376,12 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
     ATTEMPT_PARTS += ("_skills_attempt", "_recall_attempt")
     METRIC_PARTS += ("_watch_metric",)
     END_STEPS = ("_finish_step", "_ship_step", "_done_gate")  # (tasks) -> None, "again", or a status to stop with
+    # 1.6: ready-made assets (assetstage.py); each adds nothing while a project has no assets and finds none
+    PLAN_PARTS += ("_assets_plan_part",)
+    SCHEMA_PARTS += ("_assets_schema",)
+    DOC_PARTS += ("_assets_doc",)
+    WORKER_PARTS += ("_assets_worker_part",)
+    END_STEPS = ("_finish_step", "_assets_step", "_ship_step", "_done_gate")  # the asset check before shipping
 
     def _hook(self, name: str, *a: Any, default: Any = None) -> Any:
         """Call a stage's hook if there is one. A stage is a help: its failure is written down, never raised,
@@ -2050,6 +2058,7 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
                 ready = [t for t in tasks if t.status == "pending"
                          and all(by_id[d].status == "done" for d in t.depends_on)]
                 ready = self._hook("_stage_ready", ready, tasks, set(), default=ready)  # a working slice first
+                ready = self._hook("_assets_ready", ready, default=ready)  # store files: only where they are
                 ready = self._hook("_board_order", ready, default=ready)  # the order the owner set on the board
                 if not ready:
                     if any(t.status == "failed" for t in tasks):

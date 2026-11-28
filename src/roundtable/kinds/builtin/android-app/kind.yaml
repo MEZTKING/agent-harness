@@ -24,3 +24,8 @@ targets: [apk]
 ship: {build: "./gradlew assembleDebug", artefact: "app/build/outputs/apk/debug/*.apk", smoke: apk,
        needs: [java, android], target: apk}
 estimate: {tasks: [6, 16], usd: [2.0, 6.0], minutes: [40, 130]}
+assets:
+  sources: [googlefonts, kenney]
+  needs:
+    - {words: "font", what: font}
+    - {words: "icons", what: sprites}
