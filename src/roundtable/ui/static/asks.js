@@ -5,7 +5,7 @@
 // A question may carry a timer (asktimer.py): the card says what happens when it runs out, and typing an
 // answer holds the clock while you write.
 import { thumbOf, style as assetStyle } from "./assets.js";
-import { h, fill, get, post, toast, projectName, q } from "./core.js";
+import { h, fill, get, post, toast, projectName, q, dialog } from "./core.js";
 import { readIn } from "./language.js";
 import { t as wt } from "./words.js";
 
@@ -37,7 +37,7 @@ function holdWhileTyping(ask) {
 }
 
 const KIND_WORDS = { decision: "Choice", question: "Question", look: "Look", profile: "Models", idea: "Idea", approve: "Plan",
-  failed: "Stopped", money: "Money", command: "Command", wizard: "", kind: "Kind" };
+  failed: "Stopped", key: "Key", credit: "Credit", money: "Money", command: "Command", wizard: "", kind: "Kind" };
 const HINTS = { decision: "Tap the choice you want.", question: "Tap an answer, or Other… to type your own.", idea: "Add it to the plan, or leave it out.",
   look: "Tap the look you like.", approve: "Nothing is built until you say so.", failed: "Try it again, or carry on without it.",
   money: "Nothing more is spent until you say so.", profile: "Which set of models does the work.",
@@ -59,7 +59,7 @@ export function commandBlock(ask) {
 }
 
 // opts: {pictures: {id: src}, onSkip, compact, project, sendLabel, disabled, extra, hint}
-export function askCard(ask, onAnswer, opts = {}) {
+export function askCard(ask, onAnswer, opts = {}) {  // eslint-disable-line no-param-reassign
   const picked = new Set((ask.answer && ask.answer.chosen) || []);
   const textOnly = !(ask.options || []).length;
   const card = h("article", { class: "ask" + (opts.compact ? " compact" : "") + (ask.answer ? " answered" : ""), tabindex: "0", "data-ask": ask.id,
@@ -79,8 +79,22 @@ export function askCard(ask, onAnswer, opts = {}) {
     const sure = !confirmed && (ask.options || []).find((o) => chosen.includes(o.id) && o.confirm);
     if (sure) { fill(card, confirmParts(sure, () => send(chosen, true), draw)); card.focus(); return; }
     busy = true; card.classList.add("sending"); card.setAttribute("aria-busy", "true");
-    try { await onAnswer({ chosen, other: text, confirmed }); }
-    catch (e) { toast(e.message, true); }
+    // the choice shows at once (1.6.1, the owner: "when pressing a card there is a long pause"); slow work runs behind
+    const before = new Set(picked);
+    picked.clear(); chosen.forEach((c) => picked.add(c));
+    draw();
+    for (const b of card.querySelectorAll(".ask-opt")) b.disabled = true;
+    const state = h("p", { class: "muted small ask-saving", role: "status" }, "Saving…");
+    card.append(state);
+    try {
+      await onAnswer({ chosen, other: text, confirmed });
+      state.textContent = "Saved";
+    } catch (e) {
+      picked.clear(); before.forEach((c) => picked.add(c));
+      draw();
+      const again = h("button", { class: "btn small", type: "button", title: "Send the same answer again", onclick: () => send(chosen, confirmed) }, "Try again");
+      card.append(h("p", { class: "ask-saving bad small", role: "alert" }, String(e.message || "That didn't save."), " ", again));
+    }
     busy = false; card.classList.remove("sending"); card.removeAttribute("aria-busy");
   }
   const confirmParts = (opt, yes, no) => [
@@ -106,6 +120,35 @@ export function askCard(ask, onAnswer, opts = {}) {
     if (n >= 1 && n <= btns.length) { ev.preventDefault(); btns[n - 1].click(); }
     else if (ev.key === "Enter" && ask.multi) { ev.preventDefault(); send([...picked]); }
   });
+  // a card whose options carry pictures (the look, the visual choices: examplepics.py) fetches them when the caller
+  // didn't pass them: only data: addresses from the PC (1.6.1)
+  if (ask.pictures === true && !opts.pictures && ask.path) {
+    opts = { ...opts, pictures: {} };
+    get(`/api/plan/looks?${q({ path: ask.path })}`).then((r) => {
+      for (const [id, pp] of Object.entries(r.pictures || {})) if (String(pp.desktop || "").startsWith("data:image/")) opts.pictures[id] = pp.desktop;
+      if (Object.keys(opts.pictures).length && !busy) draw();
+    }).catch(() => {});
+  }
+  const offer = () => {
+    const o = ask.examples_offer;
+    if (!o || !ask.path) return null;
+    const b = h("button", { class: "btn small", type: "button", title: "An image model draws one small picture for each answer, so you can see the difference. Priced first; it counts in this project's spending." }, o.words);
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        const ask1 = await post("/api/plan/examples", { path: ask.path, ask: ask.id });
+        if (ask1.confirm && !(await dialog({ title: "Example pictures", text: ask1.question, yes: "Make them" }))) { b.disabled = false; return; }
+        const r = await post("/api/plan/examples", { path: ask.path, ask: ask.id, confirmed: true });
+        toast(r.reply);
+        const p = await get(`/api/plan/looks?${q({ path: ask.path })}`);
+        opts.pictures = opts.pictures || {};
+        for (const [id, pp] of Object.entries(p.pictures || {})) if (String(pp.desktop || "").startsWith("data:image/")) opts.pictures[id] = pp.desktop;
+        delete ask.examples_offer;
+        draw();
+      } catch (e) { toast(e.message, true); b.disabled = false; }
+    });
+    return h("div", { class: "row" }, b);
+  };
   function draw() {
     if (ask.asset) assetStyle();
     const rec = ask.recommended, options = ask.options || [];
@@ -113,7 +156,8 @@ export function askCard(ask, onAnswer, opts = {}) {
       const on = picked.has(o.id);
       return h("button", { class: "ask-opt" + (on ? " on" : "") + (o.id === rec ? " rec" : "") + (o.disabled ? " off" : ""), type: "button", disabled: opts.disabled || o.disabled,
         "aria-pressed": ask.multi || ask.answer ? String(on) : null, title: o.tip || (o.confirm ? "You'll be asked to make sure first" : `Press ${i + 1}`), onclick: () => pick(o) },
-      o.picture && opts.pictures && opts.pictures[o.picture] ? h("img", { class: "ask-pic", src: opts.pictures[o.picture], alt: o.label }) : null,
+      o.picture && opts.pictures && opts.pictures[o.picture] ? h("img", { class: "ask-pic", src: opts.pictures[o.picture], alt: o.label, title: "Tap the picture to see it bigger",
+        onclick: (ev) => { ev.stopPropagation(); ev.preventDefault(); dialog({ title: o.label, body: h("img", { src: opts.pictures[o.picture], alt: o.label, style: "max-width: 100%; border-radius: 10px" }), yes: "Close", no: null, wide: true }); } }) : null,
       h("b", {}, ask.multi ? h("i", { class: "tick" + (on ? " on" : "") }) : h("kbd", {}, i + 1), h("span", { class: "grow" }, o.label),
         o.disabled ? h("span", { class: "muted small" }, o.group || "Coming") : null,
         o.id === rec ? h("span", { class: "rec-mark", title: "What the harness would pick" }, "Recommended") : null),
@@ -131,10 +175,12 @@ export function askCard(ask, onAnswer, opts = {}) {
       ask.detail ? readIn(h("div", {}, h("p", { class: "ask-detail" }, ask.detail)), ask.detail, "a question's reasons", ask.path) : null,
       ask.kind === "command" ? commandBlock(ask) : null,
       ask.engine && ask.path ? engineOffer(ask) : null,
+      ask.settings === "keys" ? h("div", { class: "row" }, h("a", { class: "btn small", href: "#/settings/keys", title: "Change or add the key, then come back and tap Try again" }, "Open Settings → Keys")) : null,
       ask.more ? h("details", { class: "ask-more" }, h("summary", { title: "The exact steps it would run" }, "More"), h("pre", { class: "small" }, ask.more)) : null,
       timerLine(ask),
       opts.hint !== false && HINTS[ask.kind] ? h("p", { class: "ask-hint" }, HINTS[ask.kind]) : null,
       textOnly ? null : h("div", { class: "ask-opts" + (Object.keys(opts.pictures || {}).length ? " pics" : "") }, optButtons, otherBtn),
+      ask.answer ? null : offer(),
       ask.allow_other !== false ? otherRow : null,
       h("div", { class: "ask-foot" },
         ask.multi ? h("button", { class: "primary", type: "button", disabled: opts.disabled, onclick: () => send([...picked]) }, "Done") : null,

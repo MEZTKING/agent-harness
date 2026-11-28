@@ -40,9 +40,10 @@ ROLE = "sounds"
 ORDER = ("voicestudio", "elevenlabs_sound", "stable_audio")  # the order they are tried
 SERVICES = {
     "voicestudio": {
-        "model": "effects", "name": "VoiceStudio", "short": "VoiceStudio: free, on your PC (needs an NVIDIA card)",
-        "price": "Free: it runs on your own PC. Sound effects need an NVIDIA graphics card and VoiceStudio's "
-                 "Tools → Sound effects installed; spoken lines work without them. It makes no music.",
+        "model": "effects", "name": "VoiceStudio", "short": "VoiceStudio: free voices on your PC; sound effects need an NVIDIA card",
+        "price": "Free: it runs on your own PC. Spoken lines work on any graphics card (AMD and Intel through "
+                 "Vulkan, or slower on the processor). Sound effects need an NVIDIA card and VoiceStudio's Tools → "
+                 "Sound effects installed, so on other cards they go to the next service. It makes no music.",
         "licence": "What it makes is yours. Its sound effects come from MOSS-SoundEffect (Apache-2.0).",
         "buys": "Sound effects and spoken lines for nothing. Music goes to the next service.",
         "free": True, "pc_only": True,

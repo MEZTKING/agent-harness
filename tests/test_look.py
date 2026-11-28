@@ -105,7 +105,7 @@ def test_first_plan_of_an_app_gets_looks_and_bad_ones_are_sent_back(tmp_path):
     assert brain.design_calls == 3  # the third one was accepted and ended the call
     assert (orch.project.dir / "look" / "B.html").read_text(encoding="utf-8").startswith("<!doctype html>")
     assert "mockup_html" not in look["directions"][0] and look["directions"][0]["mockup"] == ".harness/look/A.html"
-    assert look["pictures"] == {} and "skipped" in look["render_note"]
+    assert look["pictures"] == {} and "No picture maker" in look["render_note"]
     doc = orch.project.plan_doc()
     assert plandoc.open_items(doc)["choices"] == 2  # the logo choice and the look
     assert "1 choice, a look to choose" in plandoc.summary_line(doc)
@@ -264,12 +264,15 @@ def test_remote_look_actions(tmp_path):
 
 def test_pictures_are_skipped_cleanly_without_playwright(tmp_path, monkeypatch):
     monkeypatch.undo()  # the real renderer() this time, with nothing installed
+    from roundtable.harness import pageshot
+
+    monkeypatch.setattr(pageshot, "browser", lambda: None)  # and no picture maker of the harness's own either
     monkeypatch.setattr(looklib.importlib.util, "find_spec", lambda name: None)
     monkeypatch.setattr(looklib.shutil, "which", lambda name: None)
     assert looklib.renderer() is None
     (tmp_path / "A.html").write_text("<html><body>hi</body></html>", encoding="utf-8")
     r = looklib.render_mockups(tmp_path, ["A"])
-    assert r["pictures"] == {} and "Playwright isn't installed" in r["note"]
+    assert r["pictures"] == {} and "No picture maker on this computer" in r["note"]
     monkeypatch.setattr(looklib, "renderer", lambda: "node")
     monkeypatch.setattr(looklib, "_render_node", lambda jobs: (_ for _ in ()).throw(RuntimeError("no browser")))
     r = looklib.render_mockups(tmp_path, ["A"])

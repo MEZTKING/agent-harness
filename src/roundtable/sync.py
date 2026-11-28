@@ -699,6 +699,70 @@ def where_is(hub, name: str) -> dict[str, Any] | None:
             "building": claim_fresh(c), "key": key}
 
 
+def when_words(ts: str | None) -> str:
+    """"28 November at 14:20 UTC" (the year only when it isn't this one)."""
+    try:
+        t = datetime.strptime(str(ts or "")[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return ""
+    year = "" if t.year == datetime.now(timezone.utc).year else f" {t.year}"
+    return f"{t.day} {t.strftime('%B')}{year} at {t.strftime('%H:%M')} UTC"
+
+
+def builder_state(hub, name: str, machine_list: list[dict[str, Any]] | None = None,
+                  me: dict[str, str] | None = None) -> dict[str, Any] | None:
+    """The machine that builds a project and whether it can hear a command now (1.6.1): {machine, machine_name,
+    online, listening, last_seen, away, words}. None when no machine is known for it, or it is this one."""
+    w = where_is(hub, name)
+    if not w or not w.get("machine"):
+        return None
+    me = me or this_machine()
+    if w["machine"] == me["id"]:
+        return None
+    seat = next((m for m in (machine_list if machine_list is not None else machines(hub, me))
+                 if m.get("id") == w["machine"]), None) or {}
+    who = seat.get("name") or w.get("machine_name") or w["machine"]
+    online = bool(seat.get("online"))
+    listening = bool(seat.get("listening"))
+    last = str(seat.get("last_seen") or "")
+    if not online:
+        when = when_words(last)
+        words = (f"That computer ({who}) hasn't been on since {when}. Its work waits until it is." if when else
+                 f"That computer ({who}) hasn't been on yet. Its work waits until it is.")
+    elif not listening:
+        words = f"That computer ({who}) is on, but {NAME} isn't open there. Its work waits until it is."
+    else:
+        words = ""
+    return {"machine": w["machine"], "machine_name": who, "online": online, "listening": listening,
+            "last_seen": last, "away": bool(words), "words": words}
+
+
+def waiting_commands(hub, agent: str, sender: str, folder: str = "") -> dict[str, dict[str, Any]]:
+    """The owner's commands to ``agent`` that its computer hasn't picked up yet, by what they answer
+    ("answer:<card id>", or the action itself): {key: {at, action, id}}. A command is picked up when it is read."""
+    from .core.store import iter_json
+    from .remote import FOLDER, PREFIX
+
+    state = hub.store.read_json(f"state/{agent}.json") or {}
+    read = set(state.get("read") or [])
+    out: dict[str, dict[str, Any]] = {}
+    for _, m in iter_json(hub.store, f"inbox/{agent}"):
+        if (m.get("sender") != sender or m.get("kind") != "request" or m.get("id") in read
+                or not str(m.get("subject") or "").startswith(PREFIX)):
+            continue
+        try:
+            cmd = json.loads(m.get("body") or "{}")
+        except ValueError:
+            continue
+        if not isinstance(cmd, dict) or (folder and cmd.get(FOLDER, folder) != folder):
+            continue
+        action = str(cmd.get("action") or "")
+        key = f"{action}:{cmd['id']}" if cmd.get("id") else action
+        if key not in out or str(m.get("created_at") or "") > out[key]["at"]:
+            out[key] = {"at": str(m.get("created_at") or ""), "action": action, "id": str(cmd.get("id") or "")}
+    return out
+
+
 # -- shared settings: what should match on every machine ---------------------------------------------------
 def local_snapshot(harness_path: Path | None, home: Path) -> dict[str, Any]:
     """This machine's values of the shared settings (keys never)."""

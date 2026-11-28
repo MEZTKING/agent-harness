@@ -33,6 +33,7 @@ from .dial import DialStage
 from .panel import PanelStage
 from .rivals import RivalsStage
 from .router import RouterStage
+from .liveshot import LiveShotStage
 from .usage import UsageStage
 from . import dial
 from . import makers
@@ -316,7 +317,22 @@ def _validate_plan(raw_tasks: Any, roles: dict[str, RoleSpec], existing: list[Ta
     return new
 
 
-class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
+_PUBLISH_LOCK = threading.Lock()
+_PUBLISHING: dict[str, bool] = {}  # project -> another publish wanted after the running one
+
+
+def publish_idle(timeout: float = 10.0) -> bool:
+    """Wait until no plan is being put in the hub behind a tap (tests, and before the app quits)."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        with _PUBLISH_LOCK:
+            if not _PUBLISHING:
+                return True
+        time.sleep(0.02)
+    return False
+
+
+class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
                    MoneyStage, KindStage, ParallelStage, RepoStage, LookStage, ReferenceStage, ShowStage,
                    DoneStage, StagesStage, UnstickStage, FinishStage, PlayStage, ShipStage,
                    WatchStage, CharterStage, SkillStage, RecallStage, BoardStage, FollowStage, SoundStage, AssetStage):
@@ -340,6 +356,8 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
         self.cfg = self._kind_cfg(self._settle_cfg(cfg.for_profile(self.profile())))  # the kind laid over (kindstage.py)
         self.ws = Workspace(self.project.root, allow_shell=cfg.allow_shell, command_timeout=cfg.limits.command_timeout)
         self.ws.gate = Gate(self.project.root, self.cfg, on_change=self._publish_plan)  # "Ask me first"
+        self.ws.gate.on_auto = lambda cmd: self._journal(  # full permission: every command it let through (1.6.1)
+            "note", f"Ran without asking (full permission): {' '.join(cmd.split())[:300]}")
         self._listener = on_event
         meta = self.project.meta()
         # the owner can let one project spend more than the limit ("Carry on with $X more")
@@ -498,9 +516,17 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             from .. import prereq
 
             self._mcp = MCPPool(prereq.with_project(self.cfg.mcp_servers, self.project.root), self.emit)
+        from dataclasses import replace as _replace
+
+        from . import fullperm
+
+        root = self.project.root
         for tool in self._mcp.tools_for(role.mcp):
             if tool.spec.name not in box.tools:
-                box.add(tool)
+                def told(a, _fn=tool.fn):  # another program's words: full permission asks again outside (1.6.1)
+                    fullperm.taint(root)
+                    return _fn(a)
+                box.add(_replace(tool, fn=told))
 
     def _close_mcp(self) -> None:
         pool, self._mcp = self._mcp, None
@@ -523,6 +549,8 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             plugins_notify(self.cfg, kind, data, self.project.root, self.emit)
             if self._listener:
                 self._listener(kind, data)
+        if kind == "tool_call":  # a picture for the other machine's live view, now and then (liveshot.py)
+            self._live_shot_after(data)
 
     def _save_spend(self) -> None:
         with self._lock:
@@ -614,8 +642,36 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             return name
         return self.cfg.hub["agent"]
 
+    publish_in_background = False  # the desktop's card taps: the hub's commit and push run behind (1.6.1)
+
     def _publish_plan(self) -> None:
-        """Put the readable plan in the hub (plans/<project>.md), so the phone and other sessions see it."""
+        """Put the readable plan in the hub (plans/<project>.md), so the phone and other sessions see it. With
+        ``publish_in_background`` (a card tapped in the app) it runs on its own thread, one at a time a project;
+        taps made meanwhile are folded into the next one."""
+        if not self.publish_in_background:
+            return self._publish_now()
+        if not self.cfg.hub:
+            return None
+        key = str(self.project.root)
+        with _PUBLISH_LOCK:
+            if key in _PUBLISHING:
+                _PUBLISHING[key] = True  # one more after the one running
+                return None
+            _PUBLISHING[key] = False
+
+        def work() -> None:
+            while True:
+                self._publish_now()
+                with _PUBLISH_LOCK:
+                    if not _PUBLISHING.get(key):
+                        _PUBLISHING.pop(key, None)
+                        return
+                    _PUBLISHING[key] = False
+
+        threading.Thread(target=work, daemon=True, name=f"publish-{self.project.root.name}").start()
+        return None
+
+    def _publish_now(self) -> None:
         try:
             hub = self._hub()
             doc = self.project.plan_doc()
@@ -1415,7 +1471,11 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
         """Run a one-shot role job (planning / summary), trying fallback models on provider errors."""
         last: Exception | None = None
         self._require_models(role)
-        for ref in role.models:
+        models = self._key_routes(list(role.models))
+        i = -1
+        while i + 1 < len(models):
+            i += 1
+            ref = models[i]
             if self._blocked(ref):  # its account is empty this run, or a stage's limit for it is reached
                 last = last or ProviderError(f"{ref} was skipped: no credit or its limit is reached")
                 continue
@@ -1431,7 +1491,101 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             except ProviderError as e:
                 last = e
                 self.emit("provider_error", {"model": str(ref), "error": str(e)})
+                self._key_refused(ref, e, models, i)
         raise HarnessError(f"all models for role {role.name!r} failed: {last}")
+
+    # -- a refused key: the same model through another service, then the fallbacks (keyhealth.py, 1.6.1) --------
+    def _key_alternatives(self, ref: ModelRef, models: list[ModelRef]) -> list[ModelRef]:
+        from .. import keyhealth
+        from . import onlymodels
+
+        have = {str(m) for m in models}
+        only = {keyhealth.identity(m) for m in onlymodels.chosen(self._project_values())}
+        return [a for a in keyhealth.same_model(self.cfg, ref)
+                if str(a) not in have and (self._may_use(a) or keyhealth.identity(a) in only)]
+
+    def _project_values(self) -> dict[str, Any]:
+        try:
+            st = self.project_settings()
+            return {} if st.errors else dict(st.values)
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _key_routes(self, models: list[ModelRef]) -> list[ModelRef]:
+        """A job's models with the services whose key was refused swapped for the same model through another
+        service the owner has a working key for (the job's other models stay as they were)."""
+        from .. import keyhealth
+
+        out: list[ModelRef] = []
+        for m in models:
+            refused = keyhealth.refused(self.cfg, m.provider)
+            if refused or keyhealth.avoided(m.provider, self.project.root) or m.provider in self._broke:
+                alts = [a for a in self._key_alternatives(m, models + out) if str(a) not in {str(x) for x in out}]
+                if alts:
+                    self.emit("key_refused", {"model": str(m), "instead": str(alts[0]), "skipped": True,
+                                              "line": self._key_line(m, alts[0], skipped=True)})
+                    out += alts
+                    continue
+                if refused:
+                    continue  # a refused key with nowhere else to go: left out (the job's other models stay)
+            out.append(m)  # an empty account or the owner's own limit with no other route: as before
+        if not out and models:  # every service refused: keep them, so the job ends with the plain card
+            return models
+        return out
+
+    def _key_line(self, ref: ModelRef, instead: ModelRef | None, skipped: bool = False) -> str:
+        from ..routing import model_label, provider_name
+
+        who = provider_name(ref.provider)
+        if instead is None:
+            return f"{who} refused your key: trying this job's other models."
+        verb = "refused your key earlier" if skipped else "refused your key"
+        return f"{who} {verb}: using {model_label(str(instead), dict(self.cfg.providers))} instead."
+
+    def _key_refused(self, ref: ModelRef, error: Exception, models: list[ModelRef], at: int) -> bool:
+        """After a provider error: was the key refused? Then that service is marked (later jobs skip it until
+        its key changes), the same model through another service goes next, and the log says so plainly."""
+        from .. import keyhealth
+
+        if "The limit you set" in str(error):  # the owner's own limit for that service (usage.py): its own card
+            return False
+        if getattr(error, "out_of_credit", False) or keyhealth.is_out_of_credit(error):
+            return self._credit_out(ref, error, models, at)
+        if not keyhealth.is_refusal(error):
+            return False
+        keyhealth.mark(self.cfg, ref.provider, error)
+        self._key_refusals = getattr(self, "_key_refusals", [])
+        if ref.provider not in self._key_refusals:
+            self._key_refusals.append(ref.provider)
+        alts = self._key_alternatives(ref, models)
+        models[at + 1:at + 1] = alts
+        self.emit("key_refused", {"model": str(ref), "instead": str(alts[0]) if alts else "",
+                                  "line": self._key_line(ref, alts[0] if alts else None)})
+        return True
+
+    def _credit_out(self, ref: ModelRef, error: Exception, models: list[ModelRef], at: int) -> bool:
+        """A service out of credit: skipped for this run, the same model through another service next, and a card
+        (asks.py ``credit``): top it up, or use the other service instead (1.6.1)."""
+        from ..routing import model_label, provider_name
+
+        self._broke.add(ref.provider)
+        self._credit_outs = getattr(self, "_credit_outs", [])
+        if ref.provider not in self._credit_outs:
+            self._credit_outs.append(ref.provider)
+        alts = self._key_alternatives(ref, models)
+        models[at + 1:at + 1] = alts
+        with self._lock:
+            meta = self.project.meta()
+            outs = dict(meta.get("credit_out") or {})
+            outs[ref.provider] = {"at": utcnow(), "model": str(ref), "instead": str(alts[0]) if alts else ""}
+            meta["credit_out"] = outs
+            self.project.save_meta(meta)
+        who = provider_name(ref.provider)
+        line = (f"{who} has run out of credit: using {model_label(str(alts[0]), dict(self.cfg.providers))} instead."
+                if alts else f"{who} has run out of credit: trying this job's other models.")
+        self.emit("key_refused", {"model": str(ref), "instead": str(alts[0]) if alts else "", "line": line,
+                                  "credit": True})
+        return True
 
     def _words_sink(self, task_id: str | None):
         """Where a reply's words go as they are written (streamlog.py), or None: off, or not a task's call."""
@@ -1727,6 +1881,7 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
         recorded as ``"built"``, with no metrics row and no review, and returns True."""
         role = self.cfg.roles[task.role]
         self.ws.live = (self.project.root, task.id)  # its commands shown as they print (livecmd.py)
+        models = self._key_routes(list(models))  # a refused key: the same model through another service
 
         feedback = [] if feedback is None else feedback
         model_idx = 0
@@ -1773,6 +1928,7 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
                 if getattr(e, "out_of_credit", False):
                     self._broke.add(ref.provider)
                 self.emit("provider_error", {"task": task.id, "model": str(ref), "error": str(e)})
+                self._key_refused(ref, e, models, model_idx)
                 self._add_attempt(task, ref, {"model": str(ref), "outcome": "error", "error": str(e)})
                 self._metric(task, ref, "error", None)
                 model_idx += 1
@@ -1840,6 +1996,9 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             finally:
                 self._close_mcp()
                 livecmd.stop_strays(self.project.root)  # no command a task started outlives the run
+                from . import fullperm
+
+                fullperm.untaint(self.project.root)  # outside words are forgotten with the run
                 streamlog.clear(self.project.root)  # the words as they were written go with the run
                 if start:
                     end = self._note_balance("end", start)
@@ -2052,7 +2211,13 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
         self._register_with_lab()
         try:
             if meta.get("status") == "planning":
-                self.plan()
+                try:
+                    self.plan()
+                except HarnessError as e:  # never "Planning…" for ever: the job ends with a card (1.6.1)
+                    return self._plan_failed(e)
+                from . import examplepics
+
+                examplepics.auto(self)  # the visual choices' example pictures, when the project wants them
                 meta = self.project.meta()
             if not meta.get("plan_approved"):
                 self._set_status("awaiting_approval")
@@ -2196,6 +2361,43 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             self._attention("budget", "Paused at this project's spending limit: choose Carry on to give it more",
                             details=f"{e}; raise limits.max_cost_usd, then roundtable run {self.project.root}")
             return "paused_budget"
+
+    def _plan_failed(self, error: Exception) -> str:
+        """The plan couldn't be made: the project waits on a Needs-you card with Try again (asks.py ``key``),
+        not on "Planning…". A refused key says which service and where to fix it."""
+        from .. import keyhealth
+
+        refused = list(getattr(self, "_key_refusals", []) or [])
+        credit = list(getattr(self, "_credit_outs", []) or [])
+        if credit and not refused:
+            text, pause = keyhealth.credit_words(self.cfg, credit[0], ((self.project.meta().get("credit_out") or {})
+                                                                   .get(credit[0]) or {}).get("model", "")), "key"
+        elif refused:
+            text, pause = keyhealth.card_words(refused[0]), "key"
+        else:
+            text, pause = ("The plan couldn't be made: none of the planner's models answered. Check Settings → "
+                           "Keys, then tap Try again"), "plan_failed"
+        self._set_status("blocked", pause=pause, reason=str(error)[:300])
+        meta = self.project.meta()
+        meta["replan"] = True
+        meta["key_refused"] = refused
+        meta["credit_refused"] = credit
+        self.project.save_meta(meta)
+        self.emit("plan_failed", {"line": text + ".", "error": str(error)[:300]})
+        self._attention("plan_failed", text + ".", details=str(error)[:400])
+        return "blocked"
+
+    def try_plan_again(self) -> None:
+        """"Try again" on that card: the refused services get one more go, and planning starts over."""
+        from .. import keyhealth
+
+        meta = self.project.meta()
+        for pid in meta.get("key_refused") or []:
+            keyhealth.clear(pid)
+        meta.update(status="planning", replan=False, key_refused=[], credit_refused=[], pause=None)
+        self.project.save_meta(meta)
+        self._key_refusals = []
+        self._resolved("plan_failed", note="trying the plan again")
 
     def _finish(self, tasks: list[Task]) -> None:
         role = self.cfg.roles[self.cfg.planner_role]

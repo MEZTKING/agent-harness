@@ -6,6 +6,103 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – 1.6.1: pictures without Edge (the harness's own chrome-headless-shell)
+
+Asked (the owner): "Edge taking the pictures; dont use edge use something else".
+
+Done:
+- `harness/edgeshot.py` → `harness/pageshot.py` (imports fixed in `look.py`, `showit.py`, `tests/conftest.py`,
+  `tests/test_look.py`; no shim). `find_browser` now finds only the harness's own copy (`picmaker.shell_path`, which
+  must sit inside `<app home>/tools/picture-maker/`); `is_edge` refuses anything that looks like Microsoft Edge in
+  `find_browser` and `shoot`. No Windows places or PATH names any more: neither Edge nor the owner's own Chrome is
+  ever used, so their browser is never touched. `--headless` (chrome-headless-shell is the old headless mode), the
+  same host-resolver lock-down, throw-away profile and flags; `--no-sandbox` only on Linux as root (a container).
+- `harness/picmaker.py`: no Playwright or Node.js install any more. `platform_key` (win64, win32, linux64,
+  linux-arm64, mac-x64, mac-arm64; the list's shape checked against Google's real list, nothing downloaded), `find_download` (Google's `last-known-good-versions-with-downloads.json` Stable channel, else
+  the newest entry of `known-good-versions-with-downloads.json` that has the program), `_download` (only
+  `https://storage.googleapis.com/`, size checked against Content-Length and the MD5 against the storage's `x-goog-hash`, `MIN_BYTES` 10 MB; the real win64 zip is about 128 MB), `safe_extract` (every
+  entry checked first: no absolute path, drive letter, `..`, or link; the zip must open whole (`testzip`) and hold
+  `chrome-headless-shell-<platform>/chrome-headless-shell[.exe]`), into a staging folder renamed to `<version>/`;
+  older copies removed. The version, platform, address, size and path are kept in `picture-maker.json` (`shell`)
+  and `tools/picture-maker/installed.json` – nothing pinned silently. `install(home, opener, plat)`,
+  `begin(home, opener, wait)`; `env()` gone (`look._node_env` is the clean environment). `maker()` says
+  "picture-maker" instead of "edge". Order: Playwright if present → the harness's own copy → the install (switch on:
+  background and the notice; off: Install it; failure: the reason and Try again).
+- Wording: README and What's new ("the harness's own picture maker … your own browser is never touched"),
+  `look.NO_PICTURE_MAKER`, the note "pictures taken with the harness's picture maker"; `plans/gaps.md`.
+- Tests: `tests/test_pageshot.py` (Edge never chosen even when present, own copy only), `tests/test_picmaker.py`
+  (made-up list and zip: the install, the longer list, a bad, cut, small or program-less zip, only Google's storage,
+  zip-slip with `../`, `..\`, absolute and drive paths, a link entry, platforms).
+
+Decided: always the harness's own copy, never an installed Google Chrome, so the owner's browser is never touched.
+Left: `fullperm.py` still names Edge's profile folder among the places a command may not touch (a protection, kept);
+the desktop window itself is pywebview, which on Windows uses Edge WebView2 (not a picture maker; unchanged).
+Open: the real download and pictures on the owner's PC (plans/gaps.md).
+
+## 2026-11-28 – 1.6.1: the owner's first day with 1.6 (Opus not Haiku, stuck jobs, Fab and VoiceStudio, and more)
+
+Asked (the owner after installing 1.6.0, then more during the work): "why is claude haiku 5.5 used so much change it
+to opus 5.5 medium"; a new project sat on "Planning…" for ever after Openference's 401 (later: out of credit); "not
+option to check out fab or voicemod" (VoiceStudio); a card for the cloud-built Music Player tapped four times with no
+feedback; "make an option to allow full permission"; "can we see a live building of the UI itself too?"; example
+pictures on choices and the look card ("im not sure what these can look like"); Kenney with initials only and poor
+fits; "Willow &amp; Wick"; "when pressing a card there is a long pause"; VoiceStudio's "needs an NVIDIA card" on an
+AMD PC; the picture maker ("install it and give the user a notification").
+
+Done:
+- **Opus 5.5 medium, not Haiku**: `templates/harness.example.yaml` (planner `options: {effort: medium}` in every set,
+  Opus on OpenRouter as its first backup, every Haiku backup → Opus), `desktop.migrate_configs` (`NO_HAIKU`, 1.6.0's
+  template hash in `OLD_TEMPLATES`), `providers/openai_compat.py` (a Claude model's `effort` → OpenRouter
+  `extra_body.reasoning.effort`, elsewhere `reasoning_effort`; never sent to a backup that isn't Claude),
+  `onlymodels.settle` (Opus without an effort gets medium), `asks.models_ask` (one entry a model, the route with a
+  working key, direct first; Opus (medium) first, then dearest first). Kept cheap: `recall.answer_model`,
+  `translate.model_for` (cheapest the project allows: tiny jobs), compactor's summary (the job's last backup).
+- **A refused key never leaves a job stuck**: `keyhealth.py` (new: `is_refusal`, `is_out_of_credit`, `mark`/`refused`
+  by a key fingerprint in the app home, `same_model`, `avoid`/`avoided`, the card words); `Orchestrator._key_routes`,
+  `_key_refused`, `_credit_out`, `_plan_failed`, `try_plan_again` (planning that fails ends the job: status blocked,
+  a Needs-you card, never "Planning…"); `asks._key_ask`, `credit_asks` (Use OpenRouter instead for this project / all
+  projects / Try again); the plain log lines (`key_refused`, `plan_failed`).
+- **Fab and VoiceStudio easy to find**: Tools page cards (`assets.findAssetsCard`, `sounds.soundsToolCard`), `POST
+  /api/assets/search` and `/api/assets/look` (`ui/assetsapi.py`), the wizard's "Look for ready-made assets (Fab and
+  others)?" (`asks.wizard_asks`, `apply_wizard_kind`, `AssetStage._asset_suggest` / `_assets_find` honour the
+  project's answer and words), the project's Ready-made assets card always shows with Look for ready-made assets.
+  `finder.mismatch` drops clear misfits (a shooter for a cosy farm game); `previews.from_files` takes a downloaded
+  pack's own Preview.png (Kenney's site may not be read).
+- **The machine that's off** (`sync.builder_state`, `waiting_commands`, `when_words`; `UIApp.hub_command`,
+  `hub_plan`; Hall seats and needs carry `away` and the card `waiting`): "That computer (…) hasn't been on since …",
+  "Waiting for …", the same answer never sent twice.
+- **Full permission** (`harness/fullperm.py`, new; `Gate.check` lets through all but `hard_reasons`, logs to
+  `.harness/gate/ran-without-asking.jsonl` and the journal; `asks.command_ask`'s fourth button; `answer_ask(origin=)`
+  – the PC only, the phone with a second tap, never the hub; `ui/permsapi.full_*`; `perms.fullPermSwitch`,
+  `fullPermBadge`; web and MCP tools taint a run). Advice from the strongest model, noted in notes-for-owner.
+- **Live view on Watch** (`watch.liveView`; `harness/liveshot.py`, new: a picture after a step that changes what the
+  app shows, at most every 30 s, WebP ≤ 300 KB, to the hub only while another machine watches; `hall._hub_live_view`
+  passes only a real picture as data:).
+- **Example pictures** (`harness/examplepics.py`, new: `visual`, `wanted`, `make`, `decorate`, `auto`; `POST
+  /api/plan/examples`; `/api/plan/looks` carries them; `askCard` fetches them, Show example pictures / Show me the
+  looks with the price first; the phone's cards show them too: `PlanCards.rememberLooks`, `ProjectScreen`).
+- **Pictures without Playwright**: `harness/pageshot.py` (the harness's own chrome-headless-shell, other hosts made
+  not to resolve, a guarded copy of a look's page), used by `look.render_mockups` and `showit.render_pages`;
+  `harness/picmaker.py` (downloads it into `<app home>/tools/picture-maker` in the background when nothing can take
+  pictures, then the waiting looks, one notice; a card when the switch is off or it failed; `GET/POST
+  /api/picmaker`, Settings' "Install helper tools by myself"). See the entry above: Edge is never used.
+- **Card taps answer at once**: measured with a stand-in hub whose commit takes 0.5 s: **before 1.5 s** (the kinds'
+  YAML read five times, about 0.26 s each, plus the hub's commit in the tap), **after 0.15 s** (`kinds.model.load_folder`
+  kept until a file changes; `Orchestrator.publish_in_background` for the desktop's taps; `publish_idle`); the card
+  shows the choice, Saving…, Saved, or Try again (`asks.askCard`).
+- `plandoc.unescaped`: a planner's "&amp;" becomes "&" once, when stored. VoiceStudio's wording (voices on any card,
+  effects need NVIDIA) and `VoiceStudioProvider.generate` sends effects to the next service when `/api/sfx/status`
+  says there's no effects engine.
+- 1.6.1 in `pyproject.toml` and `__init__.py`; README What's new; whatsnew.md; notes-for-owner; gaps.md.
+
+Decided: the reviewer stays another maker's model (GPT) with Opus as its backup, so a check isn't by the builder's
+own maker; Sonnet stays where it was (the owner named Haiku). Full permission's grants live in the app home, never in
+the project. Example pictures are made by themselves only for wizard-made games and apps, and only while they cost
+at most $0.30 a plan.
+
+Open (plans/gaps.md): Edge, the picture maker's real install, effort on the real services and the live view need the
+owner's PC; moving a project to another machine (1.7).
+
 ## 2026-11-28 – CI: the Windows tests' time limit raised to 75 minutes
 
 - The 1.6.0 pull request's Windows job was stopped by its 45-minute limit at 92 % (2436 passed, none

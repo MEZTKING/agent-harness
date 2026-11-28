@@ -78,6 +78,8 @@ def open_asks(orch, answered: bool = False) -> list[dict[str, Any]]:
     from . import asktimer
 
     asks = command_asks(orch.project.root) + _money_asks(orch, meta) + _failed_asks(orch, meta, tasks)
+    if not meta.get("replan"):  # a service ran out of credit but the work went on through another (1.6.1)
+        asks += credit_asks(orch, meta)
     asks += [a for a in [donestage.not_finished_ask(orch, meta)] if a]  # the done gate stopped it
     from .harness import quiet
 
@@ -185,6 +187,14 @@ def command_ask(w: dict[str, Any]) -> dict[str, Any]:
             {"id": "always", "label": "Always allow in this project",
              "description": f"It runs now, and {remember} runs without asking in this project from now on."},
             {"id": "deny", "label": "Don't allow", "description": "It doesn't run. The builder is told and carries on without it."}]
+    if not w.get("hard") and not w.get("tool"):  # 1.6.1: never offered for a command on the always-asks list
+        opts.append({"id": "everything", "label": "Allow everything in this project",
+                     "description": "This and later commands run without asking in this project's folder, except "
+                                    "the ones that always ask (deleting outside it, keys, the computer's settings, "
+                                    "pushing to main, spending money). Turn it off on the project's page.",
+                     "confirm": "Builders then run most commands in this project without asking you. Deleting "
+                                "outside it, keys and passwords, the computer's settings, pushing to main, releases "
+                                "and spending money still ask. Turn it on?"})
     doing = str(w.get("doing") or "")  # a tool that waits (perms.py): what it wants to do, in plain words
     question = (f"{who} wants to {doing[:1].lower() + doing[1:]}. Allow it?" if doing
                 else f"{who} wants to run a command. Allow it?")
@@ -204,10 +214,16 @@ def _plan_asks(orch, doc: dict[str, Any], meta: dict[str, Any]) -> list[dict[str
     kind = _kind_ask(orch)
     if kind:
         asks.append(kind)  # first: "This looks like a website. Right?"
-    asks += [_decision_ask(d) for d in doc.get("decisions", [])]
-    asks += [_question_ask(q) for q in doc.get("questions", [])]
+    plain = [_decision_ask(d) for d in doc.get("decisions", [])] + [_question_ask(q) for q in doc.get("questions", [])]
     if (doc.get("look") or {}).get("directions"):
-        asks.append(_look_ask(doc["look"]))
+        plain.append(_look_ask(doc["look"]))
+    try:  # example pictures on the visual choices, and the look's own pictures (examplepics.py, 1.6.1)
+        from .harness import examplepics
+
+        plain = [examplepics.decorate(orch, a, doc) for a in plain]
+    except Exception:  # noqa: BLE001 - pictures are a help: the words still show
+        pass
+    asks += plain
     if doc.get("estimates") and meta.get("status") == "awaiting_approval":
         asks.append(_answered(profile_ask(orch.base_cfg, doc), [meta["profile"]] if meta.get("profile") else None))
     asks += [_with_asset(orch, _idea_ask(i), i) for i in doc.get("ideas", [])
@@ -359,6 +375,11 @@ def _approve_ask(doc: dict[str, Any], cheap_at: str | None = None, checking: str
 def _failed_asks(orch, meta: dict[str, Any], tasks) -> list[dict[str, Any]]:
     if meta.get("status") != "blocked":
         return []
+    if meta.get("pause") in ("key", "plan_failed") and meta.get("replan"):
+        if meta.get("credit_refused") and not meta.get("key_refused"):
+            return [a for a in credit_asks(orch, meta) if a["id"] == f"credit:{meta['credit_refused'][0]}"][:1] \
+                or [_key_ask(meta)]
+        return [_key_ask(meta)]
     from .harness import unstick
 
     card = unstick.stuck_ask(orch, tasks)  # worked out and parked: one card for them all
@@ -385,6 +406,75 @@ def _failed_asks(orch, meta: dict[str, Any], tasks) -> list[dict[str, Any]]:
                         source={"task": t.id, "attempts": len(t.attempts)},
                         **({"engine": eng} if (eng := _missing_engine(last)) else {})))
     return out
+
+
+def _key_ask(meta: dict[str, Any]) -> dict[str, Any]:
+    """The plan couldn't be made (a refused key, or no planner model answered): fix it, then Try again."""
+    from . import keyhealth
+
+    refused = list(meta.get("key_refused") or [])
+    question = (keyhealth.card_words(refused[0]) + "." if refused else
+                "The plan couldn't be made: none of the planner's models answered. Check Settings → Keys, then tap "
+                "Try again.")
+    a = _ask("plan_failed", "key", "Key", question, [
+        {"id": "retry", "label": "Try again", "description": "Makes the plan again with the keys you have now."},
+        {"id": "later", "label": "Leave it for now", "description": "Nothing is spent until you tap Try again."}],
+        recommended="retry", detail=str(meta.get("reason") or "")[:300], source={"key": refused})
+    a["allow_other"] = False
+    a["settings"] = "keys"  # the app shows "Open Settings → Keys" beside it
+    return a
+
+
+def credit_asks(orch, meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """A service ran out of credit (1.6.1): top it up, or use the same model through another service instead, for
+    this project or for every project."""
+    from . import keyhealth
+    from .routing import provider_name
+
+    out = []
+    for pid, info in (meta.get("credit_out") or {}).items():
+        other = keyhealth.instead_name(orch.cfg, pid, str((info or {}).get("model") or ""))
+        stuck = bool(meta.get("replan")) and pid in (meta.get("credit_refused") or [])
+        opts = [{"id": "project", "label": f"Use {other} instead for this project",
+                 "description": f"{provider_name(pid)} is skipped here; the same models go through {other}."},
+                {"id": "every", "label": f"Use {other} instead for all projects",
+                 "description": f"{provider_name(pid)} is skipped everywhere until you choose it again."},
+                {"id": "topped", "label": "I've topped it up" if not stuck else "Try again",
+                 "description": "It's tried again." + (" The plan is made again." if stuck else "")}]
+        a = _ask(f"credit:{pid}", "credit", "Credit", keyhealth.credit_words(orch.cfg, pid, str((info or {})
+                 .get("model") or "")) + ".", opts, recommended="project",
+                 detail="Nothing waits on it now: the same model went through another service." if not stuck else "",
+                 source={"credit": pid, "stuck": stuck})
+        a["allow_other"] = False
+        out.append(a)
+    return out
+
+
+def _apply_credit(orch, ask, picked, other):
+    from . import keyhealth
+
+    pid, choice = ask["source"]["credit"], (picked or ["project"])[0]
+    if choice in ("project", "every"):
+        keyhealth.avoid(pid, orch.project.root, every=choice == "every")
+    meta = orch.project.meta()
+    outs = dict(meta.get("credit_out") or {})
+    outs.pop(pid, None)
+    meta["credit_out"] = outs
+    orch.project.save_meta(meta)
+    words = {"project": "This project uses the other service from now on.",
+             "every": "Every project uses the other service from now on.", "topped": "It's tried again."}[choice]
+    if orch.project.meta().get("replan"):
+        orch.try_plan_again()
+        return {"reply": words + " Making the plan again.", "then": "run"}
+    return {"reply": words, "then": None}
+
+
+def _apply_key(orch, ask, picked, other):
+    if (picked or ["retry"])[0] == "later":
+        _dismiss(orch, ask)
+        return {"reply": "Left for now. Tap Try again once the key is fixed.", "then": None}
+    orch.try_plan_again()
+    return {"reply": "Trying again: the planner is drawing up the plan.", "then": "run"}
 
 
 def _missing_engine(attempt: dict[str, Any]) -> str:
@@ -462,7 +552,8 @@ def find_ask(orch, ask_id: str) -> dict[str, Any]:
 
 
 def answer_ask(orch, ask_id: str, chosen: list[str] | str | None = None, other: str = "",
-               confirmed: bool = False, stamp: str | None = None, skip: bool = False) -> dict[str, Any]:
+               confirmed: bool = False, stamp: str | None = None, skip: bool = False, origin: str = "hub",
+               phone_confirmed: bool = False) -> dict[str, Any]:
     """Apply the owner's answer. Returns {"reply": plain words, "then": None | "run" | "revise" | "looks",
     "text": what a long step needs}."""
     ask = find_ask(orch, ask_id)
@@ -480,6 +571,13 @@ def answer_ask(orch, ask_id: str, chosen: list[str] | str | None = None, other: 
     need = next((o["confirm"] for o in ask["options"] if o["id"] in picked and o.get("confirm")), None)
     if need and not confirmed:
         raise HarnessError(f"Are you sure? {need}")
+    if ask["kind"] == "command" and picked == ["everything"]:  # who may turn full permission on (fullperm.py)
+        from .harness import fullperm
+
+        try:
+            fullperm.grant(orch.project.root, origin=origin, confirmed=confirmed, phone_confirmed=phone_confirmed)
+        except fullperm.Refused as e:
+            raise HarnessError(str(e)) from None
     return APPLY[ask["kind"]](orch, ask, picked, other)
 
 
@@ -605,10 +703,11 @@ def _apply_money(orch, ask, picked, other):
 
 
 def _apply_command(orch, ask, picked, other):
-    from .harness.gate import ALLOW, ALWAYS, DENY, Gate
+    from .harness.gate import ALLOW, ALWAYS, DENY, EVERYTHING, Gate
 
     choice = picked[0] if picked else DENY  # typed words alone: don't allow, with a note for the builder
-    if not Gate(orch.project.root).answer(ask["source"]["command"], {"allow": ALLOW, "always": ALWAYS}.get(choice, DENY),
+    if not Gate(orch.project.root).answer(ask["source"]["command"],
+                                          {"allow": ALLOW, "always": ALWAYS, "everything": EVERYTHING}.get(choice, DENY),
                                           other):
         raise HarnessError("That command isn't waiting any more (it was answered, or it waited too long).")
     if choice == "always":
@@ -616,6 +715,9 @@ def _apply_command(orch, ask, picked, other):
                 "then": None}
     if choice == "allow":
         return {"reply": "Allowed: it runs now.", "then": None}
+    if choice == "everything":
+        return {"reply": "Allowed: it runs now, and everything else in this project runs without asking, except the "
+                         "things that always ask. Turn it off on the project's page.", "then": None}
     return {"reply": "Not allowed: it won't run. The builder carries on without it.", "then": None}
 
 
@@ -639,6 +741,7 @@ def _apply_kind(orch, ask, picked, other):
 
 APPLY = {"kind": _apply_kind, "command": _apply_command, "decision": _apply_decision, "question": _apply_question, "idea": _apply_idea, "look": _apply_look,
          "profile": _apply_profile, "approve": _apply_approve, "failed": _apply_failed, "money": _apply_money,
+         "key": _apply_key, "credit": _apply_credit,
          "not_finished": lambda *a: _lazy("donestage", "apply_not_finished")(*a),
          "stuck": lambda *a: _lazy("unstick", "apply_stuck")(*a),
          "quiet": lambda *a: _lazy("quiet", "apply_quiet")(*a), "ship_offer": _apply_ship_offer,
@@ -708,28 +811,57 @@ def wizard_asks(cfg) -> list[dict[str, Any]]:
         {"id": "yes", "label": "Yes, show me three looks", "description": "A designer draws three; you pick one."},
         {"id": "no", "label": "No", "description": "The builders choose a plain look."}], recommended="yes",
         other_hint="What should it look like?"))
+    asks.append(_ask("assets", "wizard", "Assets", "Look for ready-made assets (Fab and others)?", [
+        {"id": "yes", "label": "Yes, look for them",
+         "description": "Before the plan, free and paid art, models and sounds that fit are found. Nothing is "
+                        "added or bought until you tap."},
+        {"id": "no", "label": "No", "description": "Everything is made for this project."}], recommended="yes",
+        other_hint="What to look for, like “low-poly trees”",
+        detail="It looks in Fab, Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more. For Fab, its page "
+               "opens and you press Add to Project there."))
     return asks
 
 
+OWNER_DEFAULT = "claude opus 5.5"  # the owner, 28 November 2026: "change it to opus 5.5 medium"
+
+
 def models_ask(cfg) -> dict[str, Any] | None:
-    """"Use only one model for the whole project?" (onlymodels.py): any (recommended), or one of the cheapest few
-    chat models the harness knows. None when there's only one to choose."""
+    """"Use only one model for the whole project?" (onlymodels.py): any (recommended), or one model. One entry a
+    model, whichever services sell it: the route with a working key, a direct one first (keyhealth.py). Claude
+    Opus 5.5 (medium) comes first, then the strongest others (dearest first); prices are shown. None when there's
+    only one to choose."""
     try:
+        from . import keyhealth
         from .harness import onlymodels
+        from .routing import model_label, provider_name
 
         chat = [c for c in onlymodels.view(cfg)["choices"] if c["kind"] == "chat"]
+        best: dict[str, dict[str, Any]] = {}
+        for c in chat:
+            pid = c["ref"].split("/", 1)[0]
+            if not keyhealth.usable(cfg, pid):
+                continue  # no key, or the service refused it: not offered
+            ident = keyhealth.identity(c["ref"])
+            have = best.get(ident)
+            if have is None or keyhealth.route_rank(c["ref"]) < keyhealth.route_rank(have["ref"]):
+                best[ident] = {**c, "name": model_label(c["ref"]).rsplit(" (", 1)[0], "via": provider_name(pid)}
     except Exception:  # noqa: BLE001 - a help: the wizard goes on without it
         return None
-    if len(chat) < 2:
+    if len(best) < 2:
         return None
-    chat.sort(key=lambda c: (c["input_per_m"] is None, (c["input_per_m"] or 0) + (c["output_per_m"] or 0)))
+
+    def strength(c: dict[str, Any]) -> tuple:
+        price = (c["input_per_m"] or 0) + (c["output_per_m"] or 0)
+        return (keyhealth.identity(c["ref"]) != OWNER_DEFAULT, c["input_per_m"] is None, -price, c["name"])
+
     opts = [{"id": "any", "label": "No, any of my models",
              "description": "Each job gets the model that suits it best."}]
-    for c in chat[:5]:
+    for c in sorted(best.values(), key=strength)[:6]:
         price = (f"${c['input_per_m']:.2f} to read and ${c['output_per_m']:.2f} to write a million tokens "
                  "(about 750,000 words)"
                  if c["input_per_m"] is not None and c["output_per_m"] is not None else "Price not known yet")
-        opts.append({"id": c["ref"], "label": f"Only {c['label']}", "description": price})
+        medium = " (medium)" if keyhealth.identity(c["ref"]) == OWNER_DEFAULT else ""
+        opts.append({"id": c["ref"], "label": f"Only {c['name']}{medium}", "description": f"Through {c['via']}. {price}"})
     return _ask("models", "wizard", "Models", "Use only one AI model for the whole project?", opts,
                 recommended="any", other_hint="Type a model, like deepseek/deepseek-v4-flash",
                 detail="You can change this later in the project's Settings, under Which AI models.")
@@ -777,18 +909,28 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
     prof, prof_note = one("profile")
     look, look_note = one("look")
     models, models_note = one("models")
+    assets, assets_note = one("assets")
     only = [m for m in models if m != "any"] or ([models_note] if "/" in models_note else [])
     taken = {p.name for p in projects_dir.iterdir()} if projects_dir.is_dir() else set()
     return {"dir": projects_dir / slug(idea, taken), "goal": goal + (f"\nSetting note: {prof_note}" if prof_note else ""),
             "references": refs, "profile": prof[0] if prof else None,
             "look": (look != ["no"]) if (look or look_note) else None,
             "look_note": look_note, "kind": picked["kind"], "extras": picked["extras"], "kind_by": picked["by"],
-            "models": only[:1]}
+            "models": only[:1],
+            "assets": (assets != ["no"]) if (assets or assets_note) else None, "assets_note": assets_note}
 
 
 def apply_wizard_kind(orch, w: dict[str, Any]) -> None:
     """After ``start``: the kind the owner picked in the wizard (a guess from their words stays a guess), and the
     one model it keeps to, if the owner chose one ("Use only…")."""
+    if w.get("kind") or w.get("assets") is not None:  # games and apps: example pictures on visual choices (1.6.1)
+        meta = orch.project.meta()
+        meta.setdefault("example_pictures", True)
+        orch.project.save_meta(meta)
+    if w.get("assets") is not None:  # "Look for ready-made assets?" (1.6.1): this project's own answer
+        meta = orch.project.meta()
+        meta.update(assets_look=bool(w["assets"]), assets_words=w.get("assets_note") or "")
+        orch.project.save_meta(meta)
     if w.get("models"):
         from .harness import onlymodels
 

@@ -67,3 +67,20 @@ def _no_network_for_assets(monkeypatch):
         raise OSError("there's no network in the tests")
 
     monkeypatch.setattr(AssetStage, "asset_opener", staticmethod(offline))
+
+
+@pytest.fixture(autouse=True)
+def _no_browser_for_pictures(monkeypatch):
+    """No picture maker takes pictures in a test unless the test brings a stand-in (harness/pageshot.py): this
+    machine happening to have one installed must not change what a test sees."""
+    from roundtable.harness import pageshot
+
+    monkeypatch.setattr(pageshot, "browser", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def _no_picture_maker_install(monkeypatch):
+    """No test downloads the picture maker (harness/picmaker.py); a test about it brings a stand-in."""
+    from roundtable.harness import picmaker
+
+    monkeypatch.setattr(picmaker, "begin", lambda *a, **k: None)

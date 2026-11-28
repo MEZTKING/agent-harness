@@ -2,7 +2,8 @@
 OpenRouter, Groq, Together, Mistral, local Ollama / vLLM ...
 
 Role options understood here (all optional):
-    temperature, reasoning_effort, extra_body (dict passed through)
+    temperature, reasoning_effort, extra_body (dict passed through), effort (low | medium | high: sent as
+    OpenRouter's ``reasoning.effort``, elsewhere as ``reasoning_effort``)
 """
 
 from __future__ import annotations
@@ -189,6 +190,14 @@ class OpenAICompatProvider(Provider):
                 params[key] = options[key]
         if options.get("extra_body"):
             params["extra_body"] = options["extra_body"]
+        effort = options.get("effort")  # a role's "effort: medium" (Claude's thinking effort), the same on every route
+        if effort and "reasoning_effort" not in options and "claude" in str(model).lower():  # a backup model ignores it
+            if self.reports_cost:  # OpenRouter: its own reasoning setting, passed on to Anthropic as effort
+                body = dict(params.get("extra_body") or {})
+                body["reasoning"] = {"effort": str(effort), **(body.get("reasoning") or {})}
+                params["extra_body"] = body
+            else:  # Openference and other OpenAI-compatible services: the standard field
+                params["reasoning_effort"] = str(effort)
         if self.reports_cost:
             extra = {**params.get("extra_body", {}), "usage": {"include": True}}
             if self.routing and self.routing != "none":

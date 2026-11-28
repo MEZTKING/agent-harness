@@ -238,7 +238,7 @@ def test_a_money_pause_card(tmp_path):
 def test_wizard_cards_and_project(tmp_path):
     orch, *_ = make(tmp_path, raw=with_profiles())
     asks = asklib.wizard_asks(orch.base_cfg)
-    assert [a["id"] for a in asks] == ["kind", "idea", "like", "profile", "models", "look"]
+    assert [a["id"] for a in asks] == ["kind", "idea", "like", "profile", "models", "look", "assets"]
     assert asks[0]["options"][0]["label"] == "Web app" and asks[1]["required"] and asks[1]["options"] == []
     assert asks[3]["options"][0]["id"] == "balanced" and asks[5]["options"][0]["label"] == "Yes, show me three looks"
     assert asks[4]["options"][0]["id"] == "any" and asks[4]["recommended"] == "any"  # Use only…: any by default

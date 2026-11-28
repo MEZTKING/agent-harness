@@ -38,7 +38,9 @@ READY_TIMEOUT = 3.0
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 INSTALL = "Open VoiceStudio → Tools → Sound effects → Install, then make the sound again."
 START = "Start VoiceStudio on your PC, then try again."
-NVIDIA = "VoiceStudio makes sound effects only on a PC with an NVIDIA graphics card."
+NVIDIA = ("VoiceStudio makes sound effects only on a PC with an NVIDIA graphics card (its voices work on any card: "
+          "AMD and Intel through Vulkan, or on the processor).")
+STATUS_KEEP_S = 60.0  # how long the answer of /api/sfx/status is kept before asking again
 PC_ONLY = "VoiceStudio runs on your PC only, so it isn't used here."
 LICENCE_WORDS = ("Made on your own PC by VoiceStudio: what it makes is yours. Its sound effects come from "
                  "MOSS-SoundEffect v2.0 (Apache-2.0 weights).")
@@ -140,6 +142,17 @@ class VoiceStudioProvider(el.ElevenLabsSoundProvider):
             out.update(ok=False, why=why)
         return out
 
+    def _effects_kept(self) -> tuple[bool | None, str]:
+        """``_effects_status``, asked at most once a minute (1.6.1)."""
+        import time
+
+        kept = getattr(self, "_effects_cache", None)
+        if kept and time.monotonic() - kept[0] < STATUS_KEEP_S:
+            return kept[1]
+        got = self._effects_status()
+        self._effects_cache = (time.monotonic(), got)
+        return got
+
     def _effects_status(self) -> tuple[bool | None, str]:
         req = _status_request(self.root_url + "/api/sfx/status", self._key())
         try:
@@ -167,6 +180,10 @@ class VoiceStudioProvider(el.ElevenLabsSoundProvider):
             raise ProviderError(f"{self.name}: VoiceStudio makes no music, so ElevenLabs is tried next.")
         if self.pc_only():
             raise ProviderError(f"{self.name}: {PC_ONLY}")
+        if kind == "effect":  # no sound-effects engine here (an AMD or Intel card): the next service, not a failed job
+            effects, why = self._effects_kept()
+            if effects is False:
+                raise ProviderError(f"{self.name}: {why or NVIDIA} The next sound service is tried.")
         data, ext, usage = super().generate(model, prompt, {**(options or {}), "kind": kind})
         usage.cost_usd = 0.0
         return data, ext, usage

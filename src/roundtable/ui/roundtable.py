@@ -250,6 +250,7 @@ def build(app) -> dict[str, Any]:
             if seats[who]["kind"] == "remote":
                 seats[who]["brief"] = b
         # plans in the hub: Roundtable-built projects wherever they run
+        builder_cache: dict[str, Any] = {}
         for p in plans.values():
             sid = p["folder"]
             seat = seats.get(sid)
@@ -268,11 +269,14 @@ def build(app) -> dict[str, Any]:
                 words = "Building on another computer"
             seat.update(status=status, state=words, detail=p["summary"], shot=p["shot"],
                         last_activity=max(seat.get("last_activity") or "", p["at"] or ""), where="elsewhere")
+            away = _builder_away(app, p["name"], builder_cache)  # its computer is off (1.6.1)
+            if away:
+                seat["away"] = away
             if p["asks"]:
-                a0 = p["asks"][0]
+                a0 = _with_waiting(app, p, dict(p["asks"][0]), builder_cache)
                 needs.append({"kind": "ask", "project": sid, "name": seat["name"], "text": a0.get("question", ""),
                               "actions": [], "at": p["at"], "ask": a0, "asks": len(p["asks"]), "via": "hub",
-                              "hub_agent": seat["hub_agent"], "hub_name": p["name"]})
+                              "hub_agent": seat["hub_agent"], "hub_name": p["name"], "away": away})
             elif status == "waiting":
                 needs.append({"kind": "plan", "project": sid, "name": seat["name"], "via": "hub",
                               "text": "The plan is ready: look at it, then approve it to start building.",
@@ -409,6 +413,15 @@ def build(app) -> dict[str, Any]:
             m = _published_by(app, s["hub_name"])
             if m:
                 s["machine"], s["machine_name"] = m
+    try:  # the picture maker: installed by itself (a notice), or a card to install it / try again (1.6.1)
+        from ..harness import picmaker
+
+        pc = picmaker.card()
+        if pc:
+            needs.append({"kind": "picmaker", "project": "", "name": "Pictures", "text": pc["text"],
+                          "button": pc.get("button", ""), "state": pc["kind"], "actions": [], "at": ""})
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "machines": machines,
         "seats": seat_list, "needs_you": needs, "health": sorted(health, key=lambda h: h["model"]),
@@ -444,6 +457,40 @@ def _machines(app) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
             return machines(app.hub), read_claims(app.hub)
     except Exception:
         return [], {}
+
+
+def _builder_away(app, hub_name: str, cache: dict[str, Any]) -> str:
+    """"That computer hasn't been on since …" for a project another machine builds ("" when it's on)."""
+    try:
+        from ..sync import builder_state, machines
+
+        with app.hub_lock:
+            if "machines" not in cache:
+                cache["machines"] = machines(app.hub)
+            b = builder_state(app.hub, hub_name, cache["machines"])
+    except Exception:  # noqa: BLE001 - never breaks the table
+        return ""
+    return (b or {}).get("words", "")
+
+
+def _with_waiting(app, p: dict[str, Any], ask: dict[str, Any], cache: dict[str, Any]) -> dict[str, Any]:
+    """The card marked "Waiting for <computer>" when the owner's answer to it hasn't been picked up yet."""
+    try:
+        from ..sync import builder_state, waiting_commands, when_words
+
+        agent = p["agent"] or p["folder"]
+        with app.hub_lock:
+            if ("waiting", agent) not in cache:
+                cache[("waiting", agent)] = waiting_commands(app.hub, agent, app.agent or "")
+            got = cache[("waiting", agent)].get(f"answer:{ask.get('id')}")
+            if got:
+                b = builder_state(app.hub, p["name"], cache.get("machines"))
+                who = (b or {}).get("machine_name") or "that computer"
+                since = when_words(got["at"])
+                ask["waiting"] = f"Waiting for {who}" + (f" since {since}" if since else "")
+    except Exception:  # noqa: BLE001
+        pass
+    return ask
 
 
 def _blank_brief(agent: str) -> dict[str, Any]:

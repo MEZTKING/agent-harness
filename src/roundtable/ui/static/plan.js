@@ -225,10 +225,12 @@ async function hubPlan(seat) {
   const top = card(h("div", { class: "card-head" }, h("h2", { class: "plan-title" }, p.plan_title || p.goal || "The plan"), h("span", { class: "muted small" }, p.at ? wt("updated {v1}", { v1: ago(p.at) }) : "")),
     h("p", { class: "plan-state" }, h("i", { class: "sdot " + (finished ? "good" : waiting ? "wait" : "busy") }), state,
       h("span", { class: "muted small", title: "Your answers and approval go to that computer through the hub, and it carries on there" }, " · built on another computer")),
+    p.away ? h("p", { class: "plan-away", title: "Answers you give wait in the hub until that computer is on" }, p.away) : null,
     est ? h("p", { class: "muted small" }, est[0].toUpperCase() + est.slice(1)) : null,
     waiting ? h("div", { class: "row" }, h("button", { class: "primary", title: "Sends your approval to the computer that builds it",
       onclick: (ev) => act(ev.currentTarget, () => hubCommand(need, "approve"), null, () => refreshHall()) }, "Approve and start")) : null);
-  const asks = (p.asks || []).length && !finished ? h("div", { class: "asks" }, p.asks.map((a) => askCard(a, async (ans) => { await answerHub(need, a, ans); await refreshHall(); }))) : null;
+  const asks = (p.asks || []).length && !finished ? h("div", { class: "asks" }, p.asks.map((a) => askCard(a, async (ans) => { await answerHub(need, a, ans); await refreshHall(); },
+    { disabled: !!a.waiting, extra: a.waiting ? [h("span", { class: "pill wait", title: "Your answer is in the hub. That computer does it when it next checks; it isn't sent twice." }, a.waiting)] : null }))) : null;
   const done = md.tasks.filter((t) => t.status === "done").length;
   const tasks = md.tasks.length ? card(h("div", { class: "card-head" }, h("h2", {}, "Tasks"), h("span", { class: "muted small" }, wt("{done} of {length} done", { done, length: md.tasks.length }))), taskLines(md.tasks)) : null;
   const parts = [p.plan_summary ? null : md.intro.length ? ["What it will be", md.intro.join("\n\n")] : null, ...md.sections.map((x) => [x.title, x.body])].filter(Boolean);

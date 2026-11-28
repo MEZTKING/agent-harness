@@ -10,6 +10,10 @@ the PC: the phone may only read ``GET /api/perms`` (a preset is changed on the P
                                 takes the choice away. Free needs ``sure: true`` (else {needs_sure, words}, nothing
                                 saved).
     POST /api/perms/forget     {path, kind, value} -> GET (one "Always allow" taken back)
+    GET  /api/perms/full       ?path=? -> {every: {on, until, words}, project?: {on, project, every, words},
+                                ran: [{at, command, origin, task}]} (1.6.1, harness/fullperm.py)
+    POST /api/perms/full       {path?, on, confirmed?, second_confirm?} -> the same. Off: from anywhere. On: the PC
+                                with a confirm tap; the phone only paired and with a second tap; never the hub.
     GET  /api/builders         -> {values: {...}, fields: [{key, label, tip, kind, min, max, more}], not_applied}
     POST /api/builders         {key: value, ...} -> the same as GET (custom.yaml; harness.yaml is never rewritten)
 """
@@ -32,6 +36,8 @@ def routes(app) -> dict[tuple[str, str], Any]:
         ("POST", "/api/perms/forget"): lambda body: forget(app, body or {}),
         ("GET", "/api/builders"): lambda q: builders_view(app),
         ("POST", "/api/builders"): lambda body: builders_save(app, body or {}),
+        ("GET", "/api/perms/full"): lambda q: full_view(app, q or {}),
+        ("POST", "/api/perms/full"): lambda body: full_save(app, body or {}),
     }
 
 
@@ -323,3 +329,39 @@ def builders_save(app, body: dict[str, Any]) -> dict[str, Any]:
     got = _effective(cfg)
     not_applied = [BY_FIELD[k]["label"] for k, v in clean.items() if got.get(k) != v]
     return builders_view(app, not_applied)
+
+
+# -- full permission (1.6.1, harness/fullperm.py) -------------------------------------------------------------------
+def full_view(app, q: dict) -> dict[str, Any]:
+    from ..harness import fullperm
+
+    path = _first(q, "path")
+    out: dict[str, Any] = {"every": fullperm.global_status()}
+    if path:
+        root = Path(path).expanduser().resolve()
+        out["project"] = fullperm.status(root)
+        out["ran"] = fullperm.ran(root)
+    return out
+
+
+def full_save(app, body: dict[str, Any]) -> dict[str, Any]:
+    from ..harness import fullperm
+
+    origin = "phone" if body.get("_origin") == "phone" else "pc"
+    on, path = bool(body.get("on")), str(body.get("path") or "")
+    try:
+        if path:
+            root = Path(path).expanduser().resolve()
+            if not (root / ".harness" / "project.json").is_file():
+                raise _error("That isn't a project on this computer. Open it from Projects and try again.", 404)
+            if on:
+                fullperm.grant(root, origin=origin, confirmed=bool(body.get("confirmed")),
+                               phone_confirmed=bool(body.get("second_confirm")))
+            else:
+                fullperm.revoke(root)
+        else:
+            fullperm.set_global(on, origin=origin, confirmed=bool(body.get("confirmed")),
+                                phone_confirmed=bool(body.get("second_confirm")))
+    except fullperm.Refused as e:
+        raise _error(str(e), 403) from None
+    return full_view(app, {"path": [path]} if path else {})

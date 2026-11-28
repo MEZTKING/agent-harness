@@ -8,6 +8,35 @@ The harness's own model switches are in the hub journal as decisions ("Switched 
 … Why: …", each with its undo command; older ones say "Switched by Roundtable:").
 
 
+## 28 November 2026 – 1.6.1: Opus instead of Haiku, refused keys, and full permission
+
+**Claude Opus 5.5 at medium effort instead of Haiku (your words: "why is claude haiku 5.5 used so much change it to
+opus 5.5 medium").** Haiku was the reviewer's backup and the quality set's reviewer backup; it also came first in
+"Use only one AI model?" because that list was sorted cheapest first (and showed it twice, once per service). Now the
+planner is Opus 5.5 at medium effort in every set, every Haiku backup is Opus 5.5, your own harness.yaml was moved
+over at start-up (the old file is kept as `harness.yaml.before-<date>`), and "medium" reaches Claude on every service
+(Anthropic's own setting, OpenRouter's reasoning setting, Openference's standard one). **The cost, plainly:** Opus
+costs about 40 times what Haiku costs for the same words ($4 and $20 a million tokens to read and write, against
+$0.10 and $0.50). Haiku only stepped in when the main reviewer failed, so most projects won't notice; when Opus does
+step in, a check that cost a tenth of a cent costs about 4 cents. A plan's estimate now uses Opus's prices.
+Kept cheap on purpose (tiny jobs): the answer to a "search my notes" question and the app's own translations use
+the cheapest model the project allows; a long task's summary uses its job's last backup (DeepSeek Flash).
+
+**Full permission (your words: "make an option to allow full permission").** Asked the strongest model how to do
+it safely; its advice, followed in full: off by default; "Allow everything in this project" on a command card, tied
+to that folder (moved, it's off) with a badge to turn it off; "every project" in Settings for 24 hours or until the
+app restarts; a fixed list that always asks (deleting outside the project, keys and passwords, the computer's own
+settings, force-pushing or pushing to main, releases, spending money, downloading and running something, sending
+files away, changing these settings), read from the parsed command; only the PC turns it on (the phone needs a
+second tap; a hub request never can); after reading web pages or other agents' messages a run asks again for
+anything outside the project; every command it lets through is listed on the project's page ("What ran without
+asking") and in the journal; agents never run with administrator rights. It is not a sandbox, and the app never
+calls it safe.
+
+**Openference refused your key, then ran out of credit.** The harness now tries the same model through another
+service you have a key for (OpenRouter), then the job's backups; a refused key is skipped until you change it. A card
+offers "Use OpenRouter instead for this project / for all projects". Nothing was topped up or bought.
+
 ## 28 November 2026 – 1.6.0: what the stores' terms allow, VoiceStudio first, and the translation's real cost
 
 **The stores' terms (read while building the asset finder; nothing was bought, fetched or signed in to):**

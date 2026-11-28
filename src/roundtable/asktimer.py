@@ -214,7 +214,7 @@ def paused(root) -> dict[str, Any] | None:
 
 
 def answer(orch, ask_id: str, chosen=None, other: str = "", confirmed: bool = False, stamp_seen: str | None = None,
-           skip: bool = False) -> dict[str, Any]:
+           skip: bool = False, origin: str = "hub", phone_confirmed: bool = False) -> dict[str, Any]:
     """``asks.answer_ask``, aware of timers: an answer after the time ran out is still applied when the question
     hasn't changed; when it has, the reply says the moment passed and what was done instead. Answering lifts a
     pause the card put on the project."""
@@ -224,7 +224,8 @@ def answer(orch, ask_id: str, chosen=None, other: str = "", confirmed: bool = Fa
     root = orch.project.root
     t = _load(root).get(str(ask_id))
     try:
-        r = answer_ask(orch, ask_id, chosen, other, confirmed=confirmed, stamp=stamp_seen, skip=skip)
+        r = answer_ask(orch, ask_id, chosen, other, confirmed=confirmed, stamp=stamp_seen, skip=skip, origin=origin,
+                       phone_confirmed=phone_confirmed)
     except HarnessError:
         fired = (t or {}).get("fired")
         if fired and _current_stamp(orch, ask_id) != (stamp_seen or t.get("stamp")):

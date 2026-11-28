@@ -229,6 +229,11 @@ process.stdin.on('end', async () => {
 """
 
 
+def _node_env() -> dict[str, str]:
+    """The cleaned environment for the node renderer."""
+    return clean_env()
+
+
 def renderer() -> str | None:
     """'python' or 'node' when Playwright can be used to take the pictures, else None."""
     if importlib.util.find_spec("playwright") is not None:
@@ -237,7 +242,7 @@ def renderer() -> str | None:
     if node:
         try:
             ok = subprocess.run([node, "-e", "require.resolve('playwright')"], capture_output=True, timeout=20,
-                                env=clean_env())
+                                env=_node_env())
             if ok.returncode == 0:
                 return "node"
         except (OSError, subprocess.SubprocessError):
@@ -271,24 +276,46 @@ def _render_python(jobs: list[dict[str, Any]]) -> None:
 
 def _render_node(jobs: list[dict[str, Any]]) -> None:
     res = subprocess.run([shutil.which("node") or "node", "-e", _NODE_SCRIPT], input=json.dumps(jobs),
-                         capture_output=True, text=True, timeout=60 + 30 * len(jobs), env=clean_env())
+                         capture_output=True, text=True, timeout=60 + 30 * len(jobs), env=_node_env())
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
+
+
+NO_PICTURE_MAKER = ("No picture maker on this computer, so the looks have no pictures yet: tap Show me the looks to have "
+                    "them drawn.")
 
 
 def render_mockups(look_dir: Path, ids: list[str]) -> dict[str, Any]:
     """Take a desktop and a phone picture of each ``<id>.html``. Returns {"pictures": {id: [files]}, "note"}."""
     how = renderer()
-    if not how:
-        return {"pictures": {}, "note": "pictures skipped: Playwright isn't installed (the pages are still there)"}
+    from . import pageshot
+
+    if not how and pageshot.browser():  # no Playwright (the installed Windows app): the harness's own copy (1.6.1)
+        how = "picture-maker"
+    if not how:  # installed by itself in the background, or a card asks (picmaker.py): never skipped silently
+        from . import picmaker
+
+        return {"pictures": {}, "note": f"{NO_PICTURE_MAKER} {picmaker.needed(look_dir, ids)}"}
     jobs = [{"html": str((look_dir / f"{i}.html").resolve()), "png": str((look_dir / f"{i}{suffix}.png").resolve()),
              "width": w, "height": h} for i in ids for suffix, (w, h) in SIZES.items()]
     try:
-        (_render_python if how == "python" else _render_node)(jobs)
+        if how == "picture-maker":
+            for j in jobs:
+                page = pageshot.guarded_copy(Path(j["html"]))
+                try:
+                    pageshot.shoot(page.as_uri(), j["png"], j["width"], j["height"])
+                finally:
+                    page.unlink(missing_ok=True)
+        else:
+            (_render_python if how == "python" else _render_node)(jobs)
     except Exception as e:  # pictures are a help, never a reason to fail
         return {"pictures": {}, "note": f"pictures failed: {str(e)[:300]}"}
     pics = {i: [f"{i}{s}.png" for s in SIZES if (look_dir / f"{i}{s}.png").is_file()] for i in ids}
-    return {"pictures": {i: v for i, v in pics.items() if v}, "note": f"pictures taken with Playwright ({how})"}
+    got = {i: v for i, v in pics.items() if v}
+    if not got:
+        return {"pictures": {}, "note": NO_PICTURE_MAKER}
+    return {"pictures": got, "note": "pictures taken with the harness's picture maker" if how == "picture-maker"
+            else f"pictures taken with Playwright ({how})"}
 
 
 # -- the design file ---------------------------------------------------------------------------

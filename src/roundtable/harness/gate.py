@@ -49,6 +49,7 @@ FOLD_LINES = 12  # a longer command is folded on the card ("Show all")
 FOLD_CHARS = 1200
 
 ALLOW, ALWAYS, DENY = "allow", "always", "deny"
+EVERYTHING = "everything"  # "Allow everything in this project" (fullperm.py)
 EVERY = "you chose to see every command first"
 
 
@@ -579,6 +580,7 @@ class Gate:
         self.poll = poll
         self.timeout = timeout  # seconds; None: from the settings
         self.waited = 0.0  # seconds spent waiting for answers, for limits that count time
+        self.on_auto: Callable[[str], Any] | None = None  # told each command full permission let through
 
     @property
     def dir(self) -> Path:
@@ -669,9 +671,24 @@ class Gate:
             findings += [f for f in extra if not self._covered(f, whole, pats) and f not in findings]
         if not findings:
             return None
+        from . import fullperm  # "Allow everything" (1.6.1): only the hard list still asks
+
+        hard = fullperm.decide(command, self.root)
+        if hard is not None:
+            if not hard:
+                task = self._task()
+                fullperm.record(self.root, command, "full permission", task.get("id", ""))
+                if self.on_auto:
+                    try:
+                        self.on_auto(command)
+                    except Exception:  # noqa: BLE001 - the log is a help
+                        pass
+                return None
+            findings = [Finding(r, normalise(command), True, normalise(command)) for r in hard]
         cid = self._new_id()
         limit = self.wait_seconds()
         ask = self._card(cid, command, findings, mode, limit)
+        ask["hard"] = hard is not None or bool(fullperm.hard_reasons(command, self.root))
         if note:
             ask["box"] = note
         answer = self._wait_for(cid, ask, limit)
@@ -681,7 +698,7 @@ class Gate:
         if choice == ALWAYS:
             self.remember(findings)
             return None
-        if choice == ALLOW:
+        if choice in (ALLOW, EVERYTHING):  # EVERYTHING: the card's answer already turned it on (asks.py)
             return None
         return refusal_denied(note)
 
@@ -802,7 +819,7 @@ class Gate:
 
     def answer(self, cid: str, choice: str, note: str = "") -> bool:
         """Give the waiting command its answer (allow, always or deny); False when it's no longer waiting."""
-        if choice not in (ALLOW, ALWAYS, DENY):
+        if choice not in (ALLOW, ALWAYS, DENY, EVERYTHING):
             raise ValueError(f"unknown answer {choice!r}")
         if not re.fullmatch(r"[\w-]+", cid) or not (self.dir / f"{cid}.ask.json").is_file():
             return False

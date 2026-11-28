@@ -153,7 +153,7 @@ def test_without_playwright_it_says_so(tmp_path, monkeypatch):
     monkeypatch.setattr(look, "renderer", lambda: None)
     (tmp_path / "index.html").write_text(PAGE, encoding="utf-8")
     rec = showit.take_shots(tmp_path, "T1")
-    assert "Playwright isn't installed" in rec["note"] and rec["pictures"] == {}
+    assert "no picture maker" in rec["note"] and rec["pictures"] == {}
 
 
 def test_without_a_workspace_a_start_command_is_not_run_and_the_page_still_shown(tmp_path):

@@ -401,8 +401,36 @@ def own_dir(home: Path | str | None) -> Path | None:
     return Path(home) / "kinds" if home else None
 
 
+_FOLDER_CACHE: dict[tuple[str, str, bool], tuple[tuple, tuple[Any, list[str]]]] = {}
+
+
+def _signature(folder: Path) -> tuple:
+    """Every file in the folder with its size and time: a changed file reads the folder again."""
+    out = []
+    try:
+        for p in sorted(folder.rglob("*")):
+            if p.is_file():
+                st = p.stat()
+                out.append((str(p), st.st_size, st.st_mtime_ns))
+    except OSError:
+        return (("?", id(folder)),)
+    return tuple(out)
+
+
 def load_folder(folder: Path, source: str, is_extra: bool = False) -> tuple[Kind | None, list[str]]:
-    """One kind (or extra) from its folder; (None, problems) when the card is refused."""
+    """One kind (or extra) from its folder; (None, problems) when the card is refused. Kept in memory until a file
+    in the folder changes (1.6.1: a card tap read every kind five times, about a second on Windows)."""
+    key, sig = (str(folder), source, is_extra), _signature(folder)
+    hit = _FOLDER_CACHE.get(key)
+    if hit is not None and hit[0] == sig:
+        k, probs = hit[1]
+        return copy.deepcopy(k), list(probs)
+    got = _load_folder(folder, source, is_extra)
+    _FOLDER_CACHE[key] = (sig, got)
+    return copy.deepcopy(got[0]), list(got[1])
+
+
+def _load_folder(folder: Path, source: str, is_extra: bool = False) -> tuple[Kind | None, list[str]]:
     f = folder / ("extra.yaml" if is_extra else "kind.yaml")
     try:
         text = f.read_text(encoding="utf-8")

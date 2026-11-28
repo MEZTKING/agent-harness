@@ -425,8 +425,16 @@ class AssetStage:
             return finder.clean_settings({})
 
     def _asset_suggest(self) -> bool:
-        """Off with ``assets: {suggest: false}`` in harness.yaml or the app's custom.yaml."""
+        """Off with ``assets: {suggest: false}`` in harness.yaml or the app's custom.yaml. The project's own answer
+        in the new-project wizard ("Look for ready-made assets?", meta ``assets_look``) comes first (1.6.1)."""
         from .config import load_custom, section
+
+        try:
+            own = self.project.meta().get("assets_look") if self.project.exists else None
+        except Exception:  # noqa: BLE001
+            own = None
+        if isinstance(own, bool):
+            return own
 
         val = section(self.cfg, "assets").get("suggest", True)
         try:
@@ -473,18 +481,30 @@ class AssetStage:
             kind = self._kind()
         except Exception:  # noqa: BLE001
             kind = None
-        if kind is None or not hint_of(kind).get("needs"):
+        meta = self.project.meta()
+        asked = meta.get("assets_look") is True  # the owner said yes in the wizard (1.6.1)
+        if (kind is None or not hint_of(kind).get("needs")) and not asked:
             return []
         from ..assets import finder
+        from ..assets.model import Need
 
-        goal = (self.project.meta().get("goals") or [""])[-1]
+        goal = (meta.get("goals") or [""])[-1]
         s = self._asset_settings()
-        sources = self._asset_source_list(hint_of(kind))
+        sources = self._asset_source_list(hint_of(kind) if kind is not None else {})
         rows = read_offers(root)
         n = len(rows)
-        seen = {o["cand"].get("key") for o in rows}
+        seen = {o["cand"].get("key") for o in rows if o.get("state") != "set_aside"}  # set aside: may come back
         new = []
-        for need in needs_for(goal, kind, root):
+        needs = needs_for(goal, kind, root) if kind is not None else []
+        pa = project_assets(root)
+        own = " ".join(str(meta.get("assets_words") or "").split())[:200]
+        if own:  # what the owner typed: looked for first
+            needs.insert(0, Need(words=own, for_sale=pa["for_sale"], public_repo=pa["public_repo"]))
+        elif asked and not needs:  # a kind with no hints: the goal's own words
+            words = " ".join(goal_words(goal))
+            if words:
+                needs.append(Need(words=words, for_sale=pa["for_sale"], public_repo=pa["public_repo"]))
+        for need in needs[:MAX_NEEDS]:
             try:
                 from ..assets.sources import cards
                 from . import websearch

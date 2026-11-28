@@ -182,6 +182,10 @@ def harness_event_line(kind: str, d: dict[str, Any]) -> str | None:
         return f"Set-up command {'worked' if d['passed'] else 'FAILED'}: {d['command']}"
     if kind == "settings_warning":
         return f"   settings: {d['warning']}"
+    if kind == "key_refused":
+        return f"   {d['line']}"
+    if kind == "plan_failed":
+        return f"   {d['line']}"
     if kind == "provider_error":
         return f"   provider error ({d['model']}): {d['error'][:240]}"
     if kind == "status":
@@ -733,10 +737,14 @@ class UIApp:
         proj = self.project(cfg, body.get("path", ""))
         if self._busy(proj.root) and not str(body.get("id", "")).startswith(("command:", "quiet")):  # these wait on their own run
             raise ApiError("Wait for the job running on this project to finish (Activity → Background work), then try again.", 409)
+        orch = Orchestrator(cfg, proj.root)
+        orch.publish_in_background = True  # the hub's commit and push behind the tap (1.6.1)
         try:
-            r = asktimer.answer(Orchestrator(cfg, proj.root), str(body.get("id", "")), body.get("chosen"),
+            r = asktimer.answer(orch, str(body.get("id", "")), body.get("chosen"),
                                 str(body.get("other") or ""), confirmed=bool(body.get("confirmed")),
-                                stamp_seen=body.get("stamp") or None, skip=bool(body.get("skip")))
+                                stamp_seen=body.get("stamp") or None, skip=bool(body.get("skip")),
+                                origin="phone" if body.get("_origin") == "phone" else "pc",
+                                phone_confirmed=bool(body.get("second_confirm")))
         except HarnessError as e:
             raise ApiError(str(e))
         if not r.get("then"):
@@ -816,6 +824,7 @@ class UIApp:
                 meta = orch.project.meta()
                 meta.update(look_step=w["look"], look_brief=w["look_note"])
                 orch.project.save_meta(meta)
+
             return {"status": orch.run(), "path": str(path)}
 
         job = self.jobs.start("run", f"new project {path.name}", run, target=str(path)).view()
@@ -835,7 +844,70 @@ class UIApp:
                 if p.is_file():
                     kind = "phone" if name.endswith("-phone.png") else "desktop"
                     out.setdefault(iid, {})[kind] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+        for d in look.get("directions") or []:  # pictures the picture maker took later (picmaker.py)
+            iid = str(d.get("id") or "")
+            p = proj.dir / "look" / f"{iid}.png"
+            if iid and iid not in out and p.is_file():
+                out[iid] = {"desktop": "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()}
+        from ..harness import examplepics
+        from ..harness.orchestrator import Orchestrator
+
+        try:  # the choices' example pictures, and a stand-in for a look the designer drew no picture of (1.6.1)
+            for key, url in examplepics.pictures(Orchestrator(cfg, proj.root)).items():
+                out.setdefault(key, {}).setdefault("desktop", url)
+        except Exception:  # noqa: BLE001
+            pass
         return {"pictures": out}
+
+    def picmaker_get(self, q=None):
+        """The picture maker (picmaker.py): {maker, auto, status, why, card}."""
+        from ..harness import picmaker
+
+        st = picmaker.state()
+        return {"maker": picmaker.maker(), "auto": picmaker.auto_on(), "status": st.get("status", ""),
+                "why": st.get("why", ""), "card": picmaker.card()}
+
+    def picmaker_post(self, body):
+        """{action: install | seen | auto, on?}: Install it / Try again, the notice read, the Settings switch."""
+        from ..harness import picmaker
+
+        action = str(body.get("action") or "")
+        if action == "install":
+            picmaker._update(None, status="installing", why="")
+            picmaker.begin()
+        elif action == "seen":
+            picmaker.seen()
+        elif action == "auto":
+            picmaker.set_auto(bool(body.get("on")))
+        else:
+            raise ApiError("Say install, seen or auto.")
+        return self.picmaker_get()
+
+    def plan_examples(self, body):
+        """"Show example pictures" / "Show me the looks" on a card: {path, ask, confirmed} -> without confirmed
+        {confirm, question, usd}; with it the pictures are made (priced, counted in the spend): {made, usd, reply}."""
+        from ..harness import examplepics
+        from ..harness.orchestrator import Orchestrator
+
+        cfg = self.need_cfg()
+        proj = self.project(cfg, body.get("path", ""))
+        orch = Orchestrator(cfg, proj.root)
+        items = examplepics.missing(orch, ask=str(body.get("ask") or ""))
+        if not items:
+            return {"made": 0, "usd": 0.0, "reply": "They're all here already."}
+        usd = examplepics.price(orch, len(items))
+        if examplepics.image_ref(orch) is None:
+            raise ApiError("No picture model is set up. Add one in Models (Illustrator), then try again.")
+        if not body.get("confirmed"):
+            cost = f"about ${usd:.2f}" if usd is not None else "a price that can't be told first"
+            return {"confirm": True, "usd": usd, "question": f"Make {len(items)} example picture"
+                    f"{'s' if len(items) != 1 else ''} for {cost}? It counts in this project's spending."}
+        if self._busy(proj.root):
+            raise ApiError("Wait for the job running on this project to finish, then try again.", 409)
+        r = examplepics.make(orch, items)
+        if not r["made"]:
+            raise ApiError(r.get("why") or "The picture model didn't answer. Try again in a minute.")
+        return {**r, "reply": f"Made {r['made']} picture{'s' if r['made'] != 1 else ''} for ${r['usd']:.2f}."}
 
     # -- models & probes ------------------------------------------------------------------------
     def probes(self, q):
@@ -1227,8 +1299,22 @@ class UIApp:
         root = hall.hub_root(hub)
         md = (root / "plans" / f"{name}.md").read_text(encoding="utf-8")
         spec = hub.config.agents.get(p["folder"])
-        return {**p, "title": hall.friendly(p["folder"], spec), "markdown": md,
-                "here": p["folder"] in {x.name for x in self._lab_projects()}}
+        from .. import sync
+
+        try:  # whether its computer is on, and which of the owner's answers still wait for it (1.6.1)
+            with self.hub_lock:
+                builder = sync.builder_state(hub, name)
+                pending = sync.waiting_commands(hub, p["agent"] or p["folder"], self.agent or "",
+                                                p["folder"] if p["agent"] and p["agent"] != p["folder"] else "")
+        except Exception:  # noqa: BLE001
+            builder, pending = None, {}
+        who = (builder or {}).get("machine_name") or "that computer"
+        asks = [{**a, "waiting": f"Waiting for {who}" + (f" since {sync.when_words(pending['answer:' + a['id']]['at'])}"
+                                                         if pending["answer:" + a["id"]]["at"] else "")}
+                if f"answer:{a.get('id')}" in pending else a for a in p.get("asks") or []]
+        return {**p, "asks": asks, "title": hall.friendly(p["folder"], spec), "markdown": md,
+                "here": p["folder"] in {x.name for x in self._lab_projects()}, "builder": builder,
+                "away": (builder or {}).get("words", "")}
 
     def hub_live(self, q):
         """The newest pictures and steps a project on another computer published to the hub."""
@@ -1279,13 +1365,38 @@ class UIApp:
             cmd[FOLDER] = str(body["folder"])
         if body.get("machine"):  # only that machine does it (sync.py)
             cmd["machine"] = str(body["machine"])
+        from .. import sync
+
+        folder = str(body.get("folder") or "") if body.get("folder") and body["folder"] != agent else ""
+        key = f"{action}:{cmd['id']}" if cmd.get("id") else action
+        try:  # who builds it, and whether this very answer already waits for it (1.6.1)
+            from . import hall
+
+            with self.hub_lock:
+                names = [n for n, p in hall.hub_plans(hub).items()
+                         if p.get("folder") == (folder or agent) and (p.get("agent") or p.get("folder")) == agent]
+                builder = None
+                for name in [*names, folder or agent, agent]:
+                    builder = builder or sync.builder_state(hub, name)
+                waiting = sync.waiting_commands(hub, agent, self.agent, folder)
+        except Exception:  # noqa: BLE001 - the words are a help; sending still works
+            builder, waiting = None, {}
+        who = (builder or {}).get("machine_name") or "that computer"
+        if key in waiting:  # never the same answer twice while one waits
+            since = sync.when_words(waiting[key]["at"])
+            words = f"Waiting for {who}: your answer{' from ' + since if since else ''} is still there."
+            if builder and builder["away"]:
+                words += " " + builder["words"]
+            return {"reply": words, "waiting": True, "away": bool(builder and builder["away"]), "builder": builder}
         try:
             with self.hub_lock:
                 hub.send(self.agent, [agent], f"{PREFIX} {action}", json.dumps(cmd), kind="request")
         except (PermissionError, ValueError) as e:
             raise ApiError(f"The hub didn't take it: {e}. Check the hub's rules let you message this project.") from None
+        if builder and builder["away"]:
+            return {"reply": f"Sent. {builder['words']}", "waiting": True, "away": True, "builder": builder}
         return {"reply": "Sent: it starts when that computer next checks the hub. Its answer comes back in "
-                         "its chat."}
+                         "its chat.", "waiting": True, "away": False, "builder": builder}
 
     def activity(self, q):
         from .roundtable import activity
@@ -1485,6 +1596,9 @@ class UIApp:
             ("GET", "/api/plan"): R.plan_get,
             ("POST", "/api/plan"): R.plan_post,
             ("GET", "/api/plan/looks"): R.plan_looks,
+            ("POST", "/api/plan/examples"): R.plan_examples,
+            ("GET", "/api/picmaker"): R.picmaker_get,
+            ("POST", "/api/picmaker"): R.picmaker_post,
             ("GET", "/api/asks"): R.asks_get,
             ("POST", "/api/asks"): R.asks_post,
             ("GET", "/api/autopilot"): R.autopilot_get,

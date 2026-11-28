@@ -18,6 +18,14 @@
     POST /api/assets/settings {sources?: {id: bool}, resolution?, max_mb?, add_cc0_without_asking?, lfs?, suggest?}
                               -> the same as GET; kept in custom.yaml under ``assets`` (finder.settings reads it).
 
+    POST /api/assets/look     {path, words?} -> the listing, after looking for this project now (its Assets place,
+                              "Look for ready-made assets"; the plan's own search, kept in offers.json).
+    POST /api/assets/search   {words, what?} -> {words, searched: [names], notes, results: [{key, title, site,
+                              price, licence, why, free, access, link, open_words, open_tip, thumb, initials}]}: the
+                              Tools page's "Ready-made assets" (1.6.1): every ready source that suits the words, one
+                              request each, ranked; thumbnails fetched once into the app's home. A store's listing
+                              (Fab and others) only opens for the owner, who presses Add to Project there.
+
 The phone may read both lists and change the settings (narrowed, phone.PHONE_NARROW); fetching, removing and the
 project's switches stay on the PC. Keys (Sketchfab, Freesound) go through the app's own key form, never here.
 """
@@ -63,6 +71,8 @@ def routes(app) -> dict[tuple[str, str], Any]:
         ("POST", "/api/assets/project"): lambda b: set_project(app, b or {}),
         ("GET", "/api/assets/settings"): lambda q: get_settings(app),
         ("POST", "/api/assets/settings"): lambda b: set_settings(app, b or {}),
+        ("POST", "/api/assets/search"): lambda b: search(app, b or {}),
+        ("POST", "/api/assets/look"): lambda b: look(app, b or {}),
     }
 
 
@@ -284,3 +294,84 @@ def set_settings(app, body: dict[str, Any]) -> dict[str, Any]:
     custom["assets"] = mine
     save_custom(path, custom)
     return get_settings(app)
+
+
+# -- the Tools page: search everywhere, without a project (1.6.1) --------------------------------------------------
+WHAT = ("other", "texture", "model", "kit", "sound", "music", "font", "add-on", "sprite", "animation")
+FAB_WORDS = ("Opens its page on Fab. Press Add to Project there; Fab then puts it in your Unreal or other project. "
+             "Nothing is bought or added for you.")
+
+
+def _search_home(app) -> Path:
+    from ..desktop import app_home
+
+    home = getattr(app, "home", None)
+    return (Path(home) if isinstance(home, (str, Path)) else app_home()) / "asset-search"
+
+
+def search(app, body: dict[str, Any]) -> dict[str, Any]:
+    """The Tools page's search: free and paid ready-made assets from every source that suits the words."""
+    from ..assets import finder, previews
+    from ..assets.model import Need
+
+    words = " ".join(str(body.get("words") or "").split())[:200]
+    if not words:
+        raise _err("Say what you're looking for, like “low-poly trees” or “door creak”.")
+    what = str(body.get("what") or "other")
+    what = what if what in WHAT else "other"
+    cfg = app.cfg()
+    try:
+        s = finder.settings(cfg) if cfg else finder.clean_settings({})
+    except Exception:  # noqa: BLE001
+        s = finder.clean_settings({})
+    opener = getattr(app, "asset_opener", None)
+    if opener is None:
+        from ..harness import websearch
+
+        opener = websearch.default_opener
+    need = Need(words=words, what=what, max_price=None)
+    sl = finder.search(need, s, opener, sources=getattr(app, "asset_sources", None), n=8)
+    root = _search_home(app)
+    out = []
+    for c in sl.candidates:
+        card = finder.card(c, need)
+        try:
+            previews.fetch(root, c, opener, limit=1)
+            thumb = previews.thumb_url(root, c.key)
+        except Exception:  # noqa: BLE001 - a picture never stops the list: the placeholder shows
+            thumb = ""
+        site = card["more"]["source"]
+        out.append({"key": c.key, "title": c.title, "site": site, "price": card["price"], "licence": card["licence"],
+                    "why": card["why"], "free": bool(c.free), "access": c.access,
+                    "link": assetstage.allowed_link(c.url), "open_words": f"Open on {site}",
+                    "open_tip": FAB_WORDS if c.source == "fab" else
+                    "Opens its page in your browser: get it there, or add it to a project from the project's page",
+                    "thumb": thumb, "initials": previews.initials(c.title)})
+    from ..assets.sources import by_id
+
+    names = [getattr(by_id(x), "name", x) for x in sl.searched]
+    return {"words": words, "searched": names, "notes": list(sl.notes), "results": out}
+
+
+def look(app, body: dict[str, Any]) -> dict[str, Any]:
+    """A project's Assets place: look for ready-made assets for it now (the same search the plan makes)."""
+    orch, proj = _orch(app, str(body.get("path") or ""))
+    meta = proj.meta()
+    words = " ".join(str(body.get("words") or "").split())[:200]
+    meta.update(assets_look=True, **({"assets_words": words} if words else {}))
+    proj.save_meta(meta)
+    if getattr(app, "asset_sources", None) is not None:
+        orch.asset_sources = app.asset_sources
+    if getattr(app, "asset_opener", None) is not None:
+        orch.asset_opener = app.asset_opener
+    if words:  # new words: a new search even when this goal has options already
+        gi = orch._asset_goal_index()
+        rows = assetstage.read_offers(proj.root)
+        for o in rows:  # this goal's earlier options step aside (kept, so the ids stay unique)
+            if o.get("goal_index") == gi:
+                o["goal_index"] = -1
+                if o.get("state") == "found":
+                    o["state"] = "set_aside"
+        assetstage.save_offers(proj.root, rows)
+    orch._assets_find()
+    return listing(app, str(proj.root))

@@ -8,6 +8,22 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.6.1, what the owner's PC has to prove, and what was left** (28 November): the harness's own picture maker
+  (the owner: "dont use edge use something else"): Google's chrome-headless-shell from Chrome for Testing, downloaded
+  by `harness/picmaker.py` into `<app home>/tools/picture-maker/<version>/` (Google's list, the zip's size and MD5, the zip
+  whole, no path outside the folder) and run by `harness/pageshot.py` (`--headless
+  --screenshot`, the host rules that block every other site) – only tried with a made-up list and zip: the real
+  download (about 130 MB), the program starting on Windows (SmartScreen or antivirus may stop a new program in
+  AppData), the pictures it takes, and dark mode (`--force-dark-mode`) need a check on the owner's PC; "medium" effort reaching Openference (`reasoning_effort`) and
+  OpenRouter (`reasoning.effort`) is untried against the real services; the live view's pictures from a cloud machine
+  (`harness/liveshot.py`) need a real claimed run.
+  Left out: **moving a project to another machine** (the Music Player built on a cloud machine that never checks the
+  hub: the card now says so, but the work can't move until project folders live somewhere both machines reach;
+  release 1.7); the live view can't keep the page's scroll position when it reloads (the page is another origin);
+  the phone has no Tools screen, so the Tools page's two cards are desktop-only (the phone's project already shows
+  its assets and sounds); the wizard's assets question is asked for every kind, not only games and apps (every
+  kind it offers today is an app or a game); "Allow everything" lets commands through but a tool that asks on its own
+  (deleting a file through the delete tool) still asks.
 - **1.6.0, what the PC still has to prove** (28 November, the 1.6.0 integration; no PC folder was shared): the Fab
   route end to end on the owner's PC (Already have it opens Unreal and the Fab page, the owner presses Add to
   Project, Content/ is watched, Unreal MCP is asked, the ledger written); the Unreal MCP tool's real name

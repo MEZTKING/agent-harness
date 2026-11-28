@@ -490,6 +490,9 @@ class WebTools:
                 pass
 
     def web_search(self, a: dict[str, Any]) -> str:
+        from . import fullperm
+
+        fullperm.taint(self.root)  # outside words: full permission asks again outside the project (1.6.1)
         query = guard_query(a.get("query"))
         n = _int(a.get("max_results"), 5, 1, MAX_RESULTS)
         engines = order(self.s)
@@ -524,6 +527,9 @@ class WebTools:
                 + "\nRead a page with web_read {url} when a result looks useful.")
 
     def web_read(self, a: dict[str, Any]) -> str:
+        from . import fullperm
+
+        fullperm.taint(self.root)  # outside words: full permission asks again outside the project (1.6.1)
         url = str(a.get("url") or "").strip()
         start = _int(a.get("start"), 0, 0, 10_000_000)
         name = f"page-{_key('page', url)}"

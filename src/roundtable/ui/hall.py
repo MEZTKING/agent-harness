@@ -174,7 +174,29 @@ def hub_live(hub, name: str) -> dict[str, Any]:
         session = None
     pictures = {k: "/raw/hubshot?" + urlencode({"name": name, "file": f})
                 for k, f in ((rec or {}).get("pictures") or {}).items() if (d / str(f)).is_file()}
-    return {"name": name, "latest": rec, "pictures": pictures, "session": session}
+    return {"name": name, "latest": rec, "pictures": pictures, "session": session, "live": _hub_live_view(d)}
+
+
+def _hub_live_view(d: Path) -> dict[str, Any] | None:
+    """The other machine's live picture (liveshot.py) as a data: address, with when and after which step. Only a
+    WebP, PNG or JPEG picture small enough is passed on; nothing else from the other machine is used."""
+    import base64
+
+    try:
+        info = json.loads((d / "live.json").read_text(encoding="utf-8"))
+        name = str(info.get("picture") or "")
+        if not SAFE_NAME.match(name.replace(".", "-")):
+            return None
+        data = (d / name).read_bytes()
+    except (OSError, ValueError, AttributeError):
+        return None
+    kind = ("webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else "png" if data[:8] == b"\x89PNG\r\n\x1a\n"
+            else "jpeg" if data[:3] == b"\xff\xd8\xff" else "")
+    if not kind or len(data) > 400_000:
+        return None
+    return {"picture": f"data:image/{kind};base64," + base64.b64encode(data).decode("ascii"),
+            "at": str(info.get("at") or ""), "machine_name": str(info.get("machine_name") or ""),
+            "step": str(info.get("step") or "")}
 
 
 NOTE_NAME = re.compile(r"^[A-Za-z0-9][\w .-]{0,80}\.md$")

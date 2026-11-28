@@ -40,6 +40,7 @@ MAX_WAIT_S = 30
 
 # (method, path) -> allowed for paired phones. Parametrised routes are matched by prefix below.
 PHONE_ROUTES = {
+    ("GET", "/api/perms/full"), ("POST", "/api/perms/full"),  # off from the phone; on only with a second tap (1.6.1)
     ("GET", "/api/tools"), ("GET", "/api/notifications"), ("GET", "/api/automations"), ("POST", "/api/automations"),
     ("GET", "/api/roundtable"), ("GET", "/api/activity"), ("GET", "/api/chat"), ("POST", "/api/chat"),
     ("GET", "/api/projects"), ("GET", "/api/project"), ("POST", "/api/projects"), ("POST", "/api/project"),
@@ -583,6 +584,9 @@ def make_phone_handler(phone: PhoneAccess):
                         body = narrow(body)
                     except NarrowRefused as e:
                         return self._json(403, {"error": str(e)})
+                if isinstance(body, dict) and path in ("/api/asks", "/api/perms/full"):  # the phone says where it came from (fullperm.py)
+                    body = {k: v for k, v in body.items() if k != "_origin"}
+                    body["_origin"] = "phone"
                 data = app.dispatch(method, path, q, body)
                 if (method, path) == ("GET", "/api/asks") and isinstance(data, dict):  # PC-only cards stay there
                     data = {**data, "asks": [a for a in data.get("asks") or [] if not a.get("pc_only")]}

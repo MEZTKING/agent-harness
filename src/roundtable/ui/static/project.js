@@ -21,7 +21,7 @@ import { seenList } from "./usage.js";
 import { boardTab } from "./board.js";
 import { worktreesPanel } from "./worktrees.js";
 import { chatIdOf, chatView } from "./chat.js";
-import { projectPermsBox } from "./perms.js";
+import { projectPermsBox, fullPermBadge } from "./perms.js";
 import { ciChip } from "./ci.js";
 import { soundsCard } from "./sounds.js";
 import { assetsCard } from "./assets.js";
@@ -116,9 +116,11 @@ async function overview(seat, now) {
   const waits = h("div", { class: "stack" }), tasksBox = h("div"), money_ = h("div"), chat = h("div"), report = h("div"), brief = h("div");
   const history = h("div");  // what each task changed, Undo and Try another way (rewind.js)
   const doneBox = h("div"), stagesBox = h("div");  // the done list's one line, the stages' strip
+  const fullBox = h("div");  // "Allow everything" on this project and what ran without asking (perms.js)
   const grid = h("div", { class: "overview" },
     h("div", { class: "ov-main" }, waits, chat, doneBox, stagesBox, tasksBox, history, report, brief),
-    h("div", { class: "ov-side" }, money_, seat.path ? soundsCard(seat.path) : null, seat.path ? assetsCard(seat.path) : null));
+    h("div", { class: "ov-side" }, money_, seat.path ? fullBox : null, seat.path ? soundsCard(seat.path) : null, seat.path ? assetsCard(seat.path) : null));
+  if (seat.path) fullPermBadge(seat.path).then((el) => fill(fullBox, el)).catch(() => {});  // "Allow everything" (1.6.1)
   // the project's chat (chat.js), its id by the one rule everywhere: chatstore.chat_id of its hub name
   const chatOf = () => chatView(seat.chat || chatIdOf(seat.hub_name || seat.id), { project: seat.path || "", name: seat.name });
   if (!seat.path) {  // another computer's project, or a hub project: what the hub knows
@@ -129,7 +131,8 @@ async function overview(seat, now) {
     fill(brief, briefCard(seat));
     fill(chat, chatOf());
     const heard = listeningLine(seat);  // whether the computer that builds it is listening (hubseat.js)
-    fill(money_, seat.spent_usd || seat.detail || heard ? card("Where it stands", seat.detail ? h("p", {}, seat.detail) : null, heard, seat.spent_usd ? h("p", {}, wt("{v1} spent so far", { v1: money(seat.spent_usd) })) : null) : null);
+    const away = seat.away ? h("p", { class: "plan-away", title: "Your answers wait in the hub until that computer is on" }, seat.away) : null;  // 1.6.1
+    fill(money_, seat.spent_usd || seat.detail || heard || away ? card("Where it stands", away, seat.detail ? h("p", {}, seat.detail) : null, heard, seat.spent_usd ? h("p", {}, wt("{v1} spent so far", { v1: money(seat.spent_usd) })) : null) : null);
     return grid;
   }
   const path = seat.path, qp = q({ path });

@@ -265,7 +265,7 @@ def _render_python(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _render_node(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     res = subprocess.run([shutil.which("node") or "node", "-e", _NODE_SCRIPT], input=json.dumps(jobs),
-                         capture_output=True, text=True, timeout=90 + 30 * len(jobs), env=clean_env())
+                         capture_output=True, text=True, timeout=90 + 30 * len(jobs), env=looklib._node_env())
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
     return json.loads(res.stdout or "[]")
@@ -275,8 +275,18 @@ def render_pages(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Take each job's picture (png and a smaller jpg); returns [{kind, errors, title}]."""
     how = looklib.renderer()
     if not how:
+        from . import pageshot
+
+        if pageshot.browser():  # no Playwright (the installed Windows app): the harness's own copy (1.6.1)
+            return pageshot.render_jobs(jobs)
         raise NoRenderer("Playwright isn't installed")
     return (_render_python if how == "python" else _render_node)(jobs)
+
+
+def _no_maker_note() -> str:
+    from . import picmaker
+
+    return f"no pictures yet: this computer has no picture maker. {picmaker.needed()}"
 
 
 # -- the step ---------------------------------------------------------------------------------
@@ -426,7 +436,7 @@ def take_shots(project_root: Path, task_id: str, render: Callable | None = None,
                      "dark": KINDS[k][2]} for k in kinds]
             results = (render or render_pages)(jobs)
     except NoRenderer:
-        record["note"] = "pictures skipped: Playwright isn't installed on this computer"
+        record["note"] = _no_maker_note()
         results = []
     except Exception as e:  # pictures are a help, never a reason to fail
         record["failed"] = f"the pictures couldn't be taken: {str(e)[:300]}"
@@ -461,7 +471,7 @@ def _started_shots(root: Path, recipe: dict[str, Any], out_dir: Path, record: di
                          "dark": KINDS[k][2]} for k in kinds]
                 results = (render or render_pages)(jobs)
     except NoRenderer:
-        record["note"] = "pictures skipped: Playwright isn't installed on this computer"
+        record["note"] = _no_maker_note()
         results = []
     except Exception as e:  # pictures are a help, never a reason to fail
         record["failed"] = f"the pictures couldn't be taken: {str(e)[:300]}"
@@ -506,7 +516,7 @@ def _next_seq(project_root: Path) -> int:
 # -- the hub ----------------------------------------------------------------------------------
 def hub_picture(out_dir: Path, kind: str) -> tuple[str, bytes] | None:
     """The small version of a picture for the hub (jpg; the png only when it is small enough)."""
-    for ext in (".jpg", ".png"):
+    for ext in (".webp", ".jpg", ".png"):  # .webp: the live view's small picture (liveshot.py)
         p = out_dir / f"{kind}{ext}"
         if p.is_file() and p.stat().st_size <= HUB_MAX_BYTES:
             return ext, p.read_bytes()
@@ -528,7 +538,7 @@ def hub_files(project_root: Path, record: dict[str, Any], previous: dict[str, An
             name = f"latest-{kind}{got[0]}"
             files[f"{base}/{name}"] = BinaryFile(got[1])
             pictures[kind] = name
-    for ext in (".jpg", ".png"):  # a kind (or a format) the latest set no longer has
+    for ext in (".webp", ".jpg", ".png"):  # a kind (or a format) the latest set no longer has
         for kind in dict.fromkeys([*KINDS, *GAME_KINDS]):
             name = f"latest-{kind}{ext}"
             if pictures.get(kind) != name and name in ((previous or {}).get("pictures") or {}).values():
