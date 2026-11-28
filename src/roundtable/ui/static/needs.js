@@ -95,6 +95,12 @@ export function needCard(it, done, opts = {}) {
       h("button", { title: "Take it off the list without doing it", onclick: (ev) => act(ev.currentTarget,
         () => post(`/api/journal/${encodeURIComponent(n.agent || n.project)}/${encodeURIComponent(n.id)}/close`, { dropped: true }), "Taken off your list", () => after(done)) }, "Not needed"));
   }
+  if (it.kind === "picmaker") {  // the picture maker (1.6.1): a notice, or Install it / Try again
+    const go = n.button ? h("button", { class: "primary", title: "Installs Playwright's browser into the app's own folder (about 150 MB, no administrator rights)",
+      onclick: (ev) => act(ev.currentTarget, () => post("/api/picmaker", { action: "install" }), "Installing the picture maker: the pictures come by themselves", () => after(done)) }, n.button) : null;
+    const ok = h("button", { title: "Take this off the list", onclick: (ev) => act(ev.currentTarget, () => post("/api/picmaker", { action: "seen" }), null, () => after(done)) }, "Got it");
+    return box(n.state === "failed" ? "Didn't install" : "Pictures", n.text, go, n.state === "notice" ? ok : null);
+  }
   if (it.kind === "messages") return wroteCard(n);  // "<project> wrote to you", opening its chat (chat.js)
   return box("Waiting", n.text);
 }

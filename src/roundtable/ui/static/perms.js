@@ -70,8 +70,9 @@ export async function permsDefaultBox() {
     }));
   permsStyles();
   const full = await fullPermSwitch().catch(() => null);
+  const helpers = await helperSwitch().catch(() => null);
   return h("div", { class: "perms-box" },
-    full,
+    full, helpers,
     h("h3", {}, "What jobs may do"),
     h("p", { class: "small" }, "Before a job runs a command or changes a file, does it wait for your tap?"),
     h("label", { class: "small row" }, "Every job: ", sel),
@@ -162,4 +163,17 @@ export async function fullPermBadge(path) {
   };
   try { draw(await get(`/api/perms/full?${q({ path })}`)); } catch { return null; }
   return box;
+}
+
+// Settings: "Install helper tools by myself" (1.6.1, harness/picmaker.py): on by default.
+export async function helperSwitch() {
+  if (!(await has("/api/picmaker"))) return null;
+  const v = await get("/api/picmaker");
+  const box = h("label", { class: "small row", title: "When a picture needs a tool this computer hasn't got (the picture maker), the harness installs it by itself into its own folder and tells you. Off: a card asks first." },
+    h("input", { type: "checkbox", checked: !!v.auto }), " Install helper tools by myself");
+  box.querySelector("input").addEventListener("change", async (e) => {
+    try { await post("/api/picmaker", { action: "auto", on: e.target.checked }); toast(e.target.checked ? "On: helper tools are installed by themselves." : "Off: a card asks before installing."); }
+    catch (err) { toast(String(err.message || err), true); }
+  });
+  return h("div", { class: "perms-full" }, h("h3", {}, "Helper tools"), box);
 }

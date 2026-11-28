@@ -413,6 +413,15 @@ def build(app) -> dict[str, Any]:
             m = _published_by(app, s["hub_name"])
             if m:
                 s["machine"], s["machine_name"] = m
+    try:  # the picture maker: installed by itself (a notice), or a card to install it / try again (1.6.1)
+        from ..harness import picmaker
+
+        pc = picmaker.card()
+        if pc:
+            needs.append({"kind": "picmaker", "project": "", "name": "Pictures", "text": pc["text"],
+                          "button": pc.get("button", ""), "state": pc["kind"], "actions": [], "at": ""})
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "machines": machines,
         "seats": seat_list, "needs_you": needs, "health": sorted(health, key=lambda h: h["model"]),

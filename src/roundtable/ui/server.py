@@ -844,6 +844,11 @@ class UIApp:
                 if p.is_file():
                     kind = "phone" if name.endswith("-phone.png") else "desktop"
                     out.setdefault(iid, {})[kind] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+        for d in look.get("directions") or []:  # pictures the picture maker took later (picmaker.py)
+            iid = str(d.get("id") or "")
+            p = proj.dir / "look" / f"{iid}.png"
+            if iid and iid not in out and p.is_file():
+                out[iid] = {"desktop": "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()}
         from ..harness import examplepics
         from ..harness.orchestrator import Orchestrator
 
@@ -853,6 +858,30 @@ class UIApp:
         except Exception:  # noqa: BLE001
             pass
         return {"pictures": out}
+
+    def picmaker_get(self, q=None):
+        """The picture maker (picmaker.py): {maker, auto, status, why, card}."""
+        from ..harness import picmaker
+
+        st = picmaker.state()
+        return {"maker": picmaker.maker(), "auto": picmaker.auto_on(), "status": st.get("status", ""),
+                "why": st.get("why", ""), "card": picmaker.card()}
+
+    def picmaker_post(self, body):
+        """{action: install | seen | auto, on?}: Install it / Try again, the notice read, the Settings switch."""
+        from ..harness import picmaker
+
+        action = str(body.get("action") or "")
+        if action == "install":
+            picmaker._update(None, status="installing", why="")
+            picmaker.begin()
+        elif action == "seen":
+            picmaker.seen()
+        elif action == "auto":
+            picmaker.set_auto(bool(body.get("on")))
+        else:
+            raise ApiError("Say install, seen or auto.")
+        return self.picmaker_get()
 
     def plan_examples(self, body):
         """"Show example pictures" / "Show me the looks" on a card: {path, ask, confirmed} -> without confirmed
@@ -1568,6 +1597,8 @@ class UIApp:
             ("POST", "/api/plan"): R.plan_post,
             ("GET", "/api/plan/looks"): R.plan_looks,
             ("POST", "/api/plan/examples"): R.plan_examples,
+            ("GET", "/api/picmaker"): R.picmaker_get,
+            ("POST", "/api/picmaker"): R.picmaker_post,
             ("GET", "/api/asks"): R.asks_get,
             ("POST", "/api/asks"): R.asks_post,
             ("GET", "/api/autopilot"): R.autopilot_get,

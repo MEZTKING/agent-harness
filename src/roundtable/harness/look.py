@@ -229,6 +229,13 @@ process.stdin.on('end', async () => {
 """
 
 
+def _node_env() -> dict[str, str]:
+    """The cleaned environment, plus where the picture maker installed Playwright here (picmaker.py)."""
+    from . import picmaker
+
+    return {**clean_env(), **picmaker.env()}
+
+
 def renderer() -> str | None:
     """'python' or 'node' when Playwright can be used to take the pictures, else None."""
     if importlib.util.find_spec("playwright") is not None:
@@ -237,7 +244,7 @@ def renderer() -> str | None:
     if node:
         try:
             ok = subprocess.run([node, "-e", "require.resolve('playwright')"], capture_output=True, timeout=20,
-                                env=clean_env())
+                                env=_node_env())
             if ok.returncode == 0:
                 return "node"
         except (OSError, subprocess.SubprocessError):
@@ -271,7 +278,7 @@ def _render_python(jobs: list[dict[str, Any]]) -> None:
 
 def _render_node(jobs: list[dict[str, Any]]) -> None:
     res = subprocess.run([shutil.which("node") or "node", "-e", _NODE_SCRIPT], input=json.dumps(jobs),
-                         capture_output=True, text=True, timeout=60 + 30 * len(jobs), env=clean_env())
+                         capture_output=True, text=True, timeout=60 + 30 * len(jobs), env=_node_env())
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
 
@@ -287,8 +294,10 @@ def render_mockups(look_dir: Path, ids: list[str]) -> dict[str, Any]:
 
     if not how and edgeshot.browser():  # no Playwright (the installed Windows app): Edge takes them (1.6.1)
         how = "edge"
-    if not how:
-        return {"pictures": {}, "note": NO_PICTURE_MAKER}
+    if not how:  # installed by itself in the background, or a card asks (picmaker.py): never skipped silently
+        from . import picmaker
+
+        return {"pictures": {}, "note": f"{NO_PICTURE_MAKER} {picmaker.needed(look_dir, ids)}"}
     jobs = [{"html": str((look_dir / f"{i}.html").resolve()), "png": str((look_dir / f"{i}{suffix}.png").resolve()),
              "width": w, "height": h} for i in ids for suffix, (w, h) in SIZES.items()]
     try:

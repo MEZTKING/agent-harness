@@ -272,7 +272,7 @@ def test_pictures_are_skipped_cleanly_without_playwright(tmp_path, monkeypatch):
     assert looklib.renderer() is None
     (tmp_path / "A.html").write_text("<html><body>hi</body></html>", encoding="utf-8")
     r = looklib.render_mockups(tmp_path, ["A"])
-    assert r["pictures"] == {} and "No picture maker on this computer" in r["note"] and "Show me the looks" in r["note"]
+    assert r["pictures"] == {} and "No picture maker on this computer" in r["note"]
     monkeypatch.setattr(looklib, "renderer", lambda: "node")
     monkeypatch.setattr(looklib, "_render_node", lambda jobs: (_ for _ in ()).throw(RuntimeError("no browser")))
     r = looklib.render_mockups(tmp_path, ["A"])

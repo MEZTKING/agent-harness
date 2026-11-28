@@ -265,7 +265,7 @@ def _render_python(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _render_node(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     res = subprocess.run([shutil.which("node") or "node", "-e", _NODE_SCRIPT], input=json.dumps(jobs),
-                         capture_output=True, text=True, timeout=90 + 30 * len(jobs), env=clean_env())
+                         capture_output=True, text=True, timeout=90 + 30 * len(jobs), env=looklib._node_env())
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
     return json.loads(res.stdout or "[]")
@@ -281,6 +281,12 @@ def render_pages(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             return edgeshot.render_jobs(jobs)
         raise NoRenderer("Playwright isn't installed")
     return (_render_python if how == "python" else _render_node)(jobs)
+
+
+def _no_maker_note() -> str:
+    from . import picmaker
+
+    return f"no pictures yet: this computer has no picture maker. {picmaker.needed()}"
 
 
 # -- the step ---------------------------------------------------------------------------------
@@ -430,8 +436,7 @@ def take_shots(project_root: Path, task_id: str, render: Callable | None = None,
                      "dark": KINDS[k][2]} for k in kinds]
             results = (render or render_pages)(jobs)
     except NoRenderer:
-        record["note"] = ("no pictures: this computer has no picture maker (install Microsoft Edge or Chrome, "
-                          "then tap Take pictures now)")
+        record["note"] = _no_maker_note()
         results = []
     except Exception as e:  # pictures are a help, never a reason to fail
         record["failed"] = f"the pictures couldn't be taken: {str(e)[:300]}"
@@ -466,8 +471,7 @@ def _started_shots(root: Path, recipe: dict[str, Any], out_dir: Path, record: di
                          "dark": KINDS[k][2]} for k in kinds]
                 results = (render or render_pages)(jobs)
     except NoRenderer:
-        record["note"] = ("no pictures: this computer has no picture maker (install Microsoft Edge or Chrome, "
-                          "then tap Take pictures now)")
+        record["note"] = _no_maker_note()
         results = []
     except Exception as e:  # pictures are a help, never a reason to fail
         record["failed"] = f"the pictures couldn't be taken: {str(e)[:300]}"

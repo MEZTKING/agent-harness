@@ -76,3 +76,11 @@ def _no_browser_for_pictures(monkeypatch):
     from roundtable.harness import edgeshot
 
     monkeypatch.setattr(edgeshot, "browser", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def _no_picture_maker_install(monkeypatch):
+    """No test downloads the picture maker (harness/picmaker.py); a test about it brings a stand-in."""
+    from roundtable.harness import picmaker
+
+    monkeypatch.setattr(picmaker, "begin", lambda *a, **k: None)
