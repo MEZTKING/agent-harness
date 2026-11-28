@@ -82,3 +82,37 @@ def test_the_projects_own_answer_comes_before_the_setting(world):
     meta["assets_look"] = True
     orch.project.save_meta(meta)
     assert orch._asset_suggest() is True
+
+
+def test_a_cosy_farm_game_isnt_offered_a_shooter():
+    from roundtable.assets import finder
+    from roundtable.assets.model import Candidate, Need
+
+    need = Need(words="cozy farm adventure sprites", what="sprites")
+
+    def c(title, *tags):
+        return Candidate(source="kenney", id=title.lower().replace(" ", "-"), title=title, url="https://kenney.nl/x",
+                         licence="cc0", tags=tags)
+
+    assert finder.mismatch(c("Top-down Shooter", "shooter", "top-down"), need)
+    assert finder.mismatch(c("Abstract Platformer", "platformer", "2d"), need)
+    assert finder.mismatch(c("Digital Audio", "sounds", "digital"), need)
+    assert not finder.mismatch(c("Farm Pack", "farm", "crops", "2d"), need)
+    assert not finder.mismatch(c("Pixel Platformer", "platformer"), Need(words="a platformer in a forest"))
+
+
+def test_a_downloaded_pack_gets_its_own_preview_picture(tmp_path):
+    import io
+
+    from PIL import Image
+
+    from roundtable.assets import previews
+
+    folder = tmp_path / "assets" / "third_party" / "kenney" / "farm"
+    folder.mkdir(parents=True)
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 48), (90, 160, 60)).save(buf, "PNG")
+    (folder / "Preview.png").write_bytes(buf.getvalue())
+    (folder / "tile_01.png").write_bytes(buf.getvalue())
+    used = previews.from_files(tmp_path, "kenney:farm", "assets/third_party/kenney/farm")
+    assert used.endswith("Preview.png") and previews.thumb_url(tmp_path, "kenney:farm").startswith("data:image/webp")

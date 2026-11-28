@@ -191,3 +191,32 @@ def details(cand: Candidate, card: dict[str, Any]) -> list[dict[str, str]]:
 def see_on(cand: Candidate, site: str) -> str:
     """For a store whose pictures the harness doesn't fetch: where to look."""
     return "" if trusted(cand) else f"See pictures on {site}"
+
+
+PREVIEW_NAMES = ("preview", "sample", "screenshot", "thumbnail", "cover", "example")
+
+
+def from_files(root: Path | str, key: str, folder: Path | str, files: Iterable[Any] = ()) -> str:
+    """The thumbnail from the asset's own download (Kenney packs carry ``Preview.png`` or ``Sample.png``; 1.6.1:
+    their site may not be read by the harness, so the picture comes from the files the owner saved). Returns the
+    file name used, or "" (the card keeps its placeholder). Never fetches anything."""
+    base = Path(root) / folder
+    names = [str(getattr(f, "path", f)) for f in files] or [str(p.relative_to(base)) for p in base.rglob("*") if p.is_file()]
+    pics = [n for n in names if n.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".gif"))]
+    ranked = sorted((n for n in pics if any(w in Path(n).stem.lower() for w in PREVIEW_NAMES)),
+                    key=lambda n: (n.count("/"), [w in Path(n).stem.lower() for w in PREVIEW_NAMES].index(True), n))
+    for name in ranked[:3]:
+        p = Path(root) / name if (Path(root) / name).is_file() else base / name
+        try:
+            big, small = clean(p.read_bytes()[: MAX_BYTES * 20])
+        except (SourceError, OSError):
+            continue
+        d = _dir(root, key)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "1.webp").write_bytes(big)
+        (d / "thumb.webp").write_bytes(small)
+        (d / "index.json").write_text(json.dumps({"key": key, "files": ["1.webp"], "tried": [], "notes": [],
+                                                  "full": False, "from": "its download", "at": int(time.time())}),
+                                      encoding="utf-8")
+        return name
+    return ""

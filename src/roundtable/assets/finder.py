@@ -128,6 +128,36 @@ def verdict(cand: Candidate, need: Need) -> tuple[str, str]:
                           code=cand.what in ("add-on", "tool"))
 
 
+# genres and moods an asset can be made for; one the idea doesn't name is a clear mismatch (1.6.1: a cosy farm game
+# was offered a top-down shooter, an abstract platformer and digital sounds)
+GENRES = {"shooter", "shoot", "gun", "guns", "weapon", "weapons", "war", "military", "zombie", "zombies", "horror",
+          "space", "spaceship", "sci", "scifi", "cyberpunk", "racing", "car", "cars", "platformer", "abstract",
+          "digital", "robot", "robots", "tank", "tanks", "pirate", "pirates", "dungeon", "medieval", "ninja",
+          "casino", "sports", "football", "golf", "puzzle", "tower", "defense", "city", "modern", "industrial"}
+KIN = {"shoot": "shooter", "gun": "shooter", "guns": "shooter", "weapon": "shooter", "weapons": "shooter",
+       "spaceship": "space", "sci": "space", "scifi": "space", "car": "racing", "cars": "racing",
+       "zombies": "zombie", "robots": "robot", "tanks": "tank", "pirates": "pirate", "defense": "tower"}
+GENERIC = {"2d", "3d", "game", "games", "pack", "kit", "asset", "assets", "sprites", "sprite", "tiles", "tile",
+           "sounds", "sound", "effects", "music", "ui", "art", "pixel", "low", "poly", "free", "top", "down"}
+
+
+def _genres(words: Iterable[str]) -> set[str]:
+    return {KIN.get(w, w) for w in words if w in GENRES}
+
+
+def mismatch(cand: Candidate, need: Need) -> bool:
+    """A clear mismatch: the asset is for a genre or mood the idea doesn't name, or it shares only generic words
+    with the idea ("2d", "sprites", "pack")."""
+    idea = set(words_of(f"{need.words} {need.style}"))
+    mine = _genres(words_of(" ".join([cand.title, *cand.tags])))
+    if mine and not (mine & _genres(idea)):
+        return True
+    specific = {w for w in idea if w not in GENERIC}
+    if specific and cand.source in ("kenney",) and not overlap(specific, cand.title, cand.tags):
+        return True
+    return False
+
+
 def score(cand: Candidate, need: Need) -> float:
     lic = licences.find(cand.licence)
     v, _ = verdict(cand, need)
@@ -171,6 +201,8 @@ def search(need: Need, s: Mapping[str, Any] | None = None, opener: Opener | None
             continue
         for c in got:
             if need.max_price is not None and c.price and c.price > need.max_price:
+                continue
+            if mismatch(c, need):  # a shooter for a cosy farm game: not offered (1.6.1)
                 continue
             if verdict(c, need)[0] == "refuse":
                 out.refused += 1
@@ -297,4 +329,11 @@ def take_in_owner_file(root: Path | str, cand: Candidate, need: Need, local: Pat
 
     got = Fetched(candidate=cand, folder=rel, files=files, licence=lic, licence_file=licence_file,
                   author=cand.author)
-    return ledger.add(root, ledger.from_fetched(got, got_by=got_by))
+    entry = ledger.add(root, ledger.from_fetched(got, got_by=got_by))
+    try:  # its own preview picture from the download, for its card (previews.from_files)
+        from . import previews
+
+        previews.from_files(root, entry.id, rel, files)
+    except Exception:  # noqa: BLE001 - a picture never stops taking it in
+        pass
+    return entry
