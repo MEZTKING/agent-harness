@@ -191,9 +191,10 @@ def test_the_other_stubs_have_their_frozen_signatures_and_do_nothing(tmp_path):
 
 # -- the words stay British English -----------------------------------------------------------------------------
 def test_words_are_english_until_a_table_is_filled():
-    assert words.t("x") == "x" and words.t("Approve the plan", "ar") == "Approve the plan"
+    # "xx" has no table (the shipped ones, Arabic and others, are machine-translated and checked elsewhere)
+    assert words.t("x") == "x" and words.t("Approve the plan", "xx") == "Approve the plan"
     assert words.t("{n} for you", n=3) == "3 for you" and words.t("{n} of {total}", n=1) == "1 of {total}"
-    assert words.language(None) == "en-GB" and words.catalogue("ar") == {}
+    assert words.language(None) == "en-GB" and words.catalogue("xx") == {}
     assert words.rtl("ar") and words.rtl("he") and not words.rtl("en-GB") and not words.rtl("ja")
     assert all({"name", "own_name", "rtl"} <= set(v) for v in words.LANGS.values())
     assert _sig(words.t) == "(text: str, lang: str | None = None, **vals) -> str"
@@ -226,7 +227,8 @@ def test_the_phones_words_seam():
 def test_the_phone_narrowing_is_in_place():
     assert set(phone.PHONE_NARROW) == {("POST", "/api/asktimer"), ("POST", "/api/board/answer-several"),
                                        ("POST", "/api/agents"), ("POST", "/api/chat/talk"),
-                                       ("POST", "/api/chats/tap")}  # 1.5.0's chat (tests/test_chat_seam.py)
+                                       ("POST", "/api/chats/tap"),  # 1.5.0's chat (tests/test_chat_seam.py)
+                                       ("POST", "/api/assets/settings")}  # 1.6: Settings → Assets
     kt = (KT / "net/Api.kt").read_text(encoding="utf-8")
     for p in ("/api/asktimer", "/api/board/answer-several", "/api/plan/looks", "/api/documents", "/api/agents",
               "/api/chat/talk"):

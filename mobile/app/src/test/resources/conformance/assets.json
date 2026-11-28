@@ -1,0 +1,58 @@
+{
+ "assets": [],
+ "check": null,
+ "headline": "No ready-made assets yet",
+ "line": "1 waiting for you to choose.",
+ "offers": [
+  {
+   "access": "fetch",
+   "buttons": [
+    {
+     "id": "use",
+     "primary": true,
+     "words": "Use it"
+    },
+    {
+     "id": "not_this",
+     "words": "Not this one"
+    }
+   ],
+   "confirm": "",
+   "details": [
+    {
+     "label": "Price",
+     "text": "Free"
+    },
+    {
+     "label": "Licence",
+     "text": "Free to use, no credit needed"
+    },
+    {
+     "label": "Why it fits",
+     "text": "It matches “bread”; free, free to use, no credit needed."
+    },
+    {
+     "label": "Size",
+     "text": "1.9 MB"
+    }
+   ],
+   "free": true,
+   "id": "A1",
+   "initials": "MB",
+   "licence": "Free to use, no credit needed",
+   "link": "https://polyhaven.com/a/x",
+   "price": "Free",
+   "saving": "",
+   "see_on": "",
+   "state": "found",
+   "thumb": "",
+   "title": "Made-up Bread",
+   "why": "It matches “bread”; free, free to use, no credit needed."
+  }
+ ],
+ "project": {
+  "for_sale": true,
+  "lfs_ok": false,
+  "public_repo": null
+ }
+}

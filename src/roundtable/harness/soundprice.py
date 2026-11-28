@@ -24,7 +24,8 @@ from typing import Any, Iterable, Iterator
 
 CAP_DEFAULT = 2.0
 SPEND_FILE = Path(".harness") / "sound-spend.jsonl"
-DEFAULT_SECONDS = {"effect": 2.0, "music": 30.0}  # the length a sound is priced and made at when none is asked
+DEFAULT_SECONDS = {"effect": 2.0, "music": 30.0, "voice": 3.0}  # the length a sound is priced and made at when none
+# is asked (a spoken line: as long as its words, 1.5.1)
 
 _LOCK = threading.Lock()
 

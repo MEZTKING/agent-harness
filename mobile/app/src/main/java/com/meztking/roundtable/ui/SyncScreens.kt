@@ -242,6 +242,7 @@ fun ProjectSettingsContent(id: String, load: Load<ProjectSettingsView>, saving: 
         // the money and the checking first; the rest behind More (short first, details on request)
         val (first, rest) = remember(v) { ProjectSettings.split(v) }
         first.forEach { s -> SettingField(s, drafts[s.key].orEmpty()) { drafts[s.key] = it } }
+        if (v.items.any { it.key == "models_allowed" }) ModelsPanel(v.models, drafts["models_allowed"].orEmpty()) { drafts["models_allowed"] = it }
         if (rest.isNotEmpty()) Fold(com.meztking.roundtable.data.Words.t("More ({n})", "n" to rest.size)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 rest.forEach { s -> SettingField(s, drafts[s.key].orEmpty()) { drafts[s.key] = it } }
@@ -253,6 +254,39 @@ fun ProjectSettingsContent(id: String, load: Load<ProjectSettingsView>, saving: 
         }
         v.warnings.forEach { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** "Which AI models": one sentence, then one tap keeps the whole project to one model (saved with Save). */
+@Composable
+private fun ModelsPanel(m: com.meztking.roundtable.data.ProjectModels, draft: String, onPick: (String) -> Unit) {
+    val W = com.meztking.roundtable.data.Words
+    val picked = draft.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    Panel(Modifier.fillMaxWidth()) {
+        Text(W.t("Which AI models"), style = MaterialTheme.typography.titleSmall, color = Hall.text)
+        Text(when {
+            picked.isEmpty() -> W.t("Any model may work on it.")
+            picked.size == 1 -> W.t("Only {model} works on it.", "model" to picked[0])
+            else -> W.t("Only these {n} models work on it.", "n" to picked.size)
+        }, style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+        Spacer(Modifier.height(6.dp))
+        val chat = m.choices.filter { it.kind == "chat" }
+        if (chat.isNotEmpty()) {
+            Text(W.t("Tap one to use only it for the whole project, then Save. Pictures and sound ask you first."),
+                style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(picked.isEmpty(), { onPick("") }, label = { Text(W.t("Any model")) })
+                chat.forEach { c ->
+                    FilterChip(picked.size == 1 && picked[0].equals(c.ref, ignoreCase = true), { onPick(c.ref) },
+                        label = {
+                            Column {
+                                Text(c.label)
+                                Text(c.price, style = MaterialTheme.typography.labelSmall, color = Hall.muted)
+                            }
+                        })
+                }
+            }
+        }
     }
 }
 

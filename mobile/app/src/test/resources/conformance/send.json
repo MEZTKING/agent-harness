@@ -1,14 +1,14 @@
 [
  {
   "body": "a made-up message",
-  "created_at": "2026-11-28T11:14:22Z",
+  "created_at": "2026-11-28T15:53:26Z",
   "hops": 0,
-  "id": "20261128T111422078341Z-c12dbf",
+  "id": "20261128T155326230871Z-5b23d6",
   "in_reply_to": null,
   "kind": "ask",
   "recipient": "frontend",
   "sender": "proj",
   "subject": "hello",
-  "thread_id": "20261128T111422078341Z-c12dbf"
+  "thread_id": "20261128T155326230871Z-5b23d6"
  }
 ]

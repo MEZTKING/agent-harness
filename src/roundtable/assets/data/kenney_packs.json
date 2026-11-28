@@ -1,0 +1,428 @@
+{
+  "checked": "28 November 2026",
+  "note": "Kept by hand. kenney.nl asks automated readers to stay away from its asset pages and downloads (robots.txt, read 28 November 2026), so the harness never reads or downloads from it: the owner opens the page with one tap and saves the zip; it is then taken in from Downloads. Names and links: verify by hand when this list is refreshed.",
+  "licence": "cc0",
+  "packs": [
+    {
+      "id": "platformer-pack-redux",
+      "name": "Platformer Pack Redux",
+      "what": "sprites",
+      "tags": [
+        "platformer",
+        "2d",
+        "characters",
+        "tiles",
+        "enemies",
+        "items"
+      ],
+      "url": "https://kenney.nl/assets/platformer-pack-redux"
+    },
+    {
+      "id": "pixel-platformer",
+      "name": "Pixel Platformer",
+      "what": "sprites",
+      "tags": [
+        "platformer",
+        "pixel",
+        "2d",
+        "tiles",
+        "characters"
+      ],
+      "url": "https://kenney.nl/assets/pixel-platformer"
+    },
+    {
+      "id": "abstract-platformer",
+      "name": "Abstract Platformer",
+      "what": "sprites",
+      "tags": [
+        "platformer",
+        "2d",
+        "tiles",
+        "abstract"
+      ],
+      "url": "https://kenney.nl/assets/abstract-platformer"
+    },
+    {
+      "id": "tiny-dungeon",
+      "name": "Tiny Dungeon",
+      "what": "sprites",
+      "tags": [
+        "dungeon",
+        "pixel",
+        "2d",
+        "rpg",
+        "tiles",
+        "characters",
+        "monsters"
+      ],
+      "url": "https://kenney.nl/assets/tiny-dungeon"
+    },
+    {
+      "id": "tiny-town",
+      "name": "Tiny Town",
+      "what": "sprites",
+      "tags": [
+        "town",
+        "village",
+        "pixel",
+        "2d",
+        "rpg",
+        "tiles"
+      ],
+      "url": "https://kenney.nl/assets/tiny-town"
+    },
+    {
+      "id": "1-bit-pack",
+      "name": "1-Bit Pack",
+      "what": "sprites",
+      "tags": [
+        "pixel",
+        "1-bit",
+        "2d",
+        "roguelike",
+        "tiles",
+        "characters"
+      ],
+      "url": "https://kenney.nl/assets/1-bit-pack"
+    },
+    {
+      "id": "roguelike-rpg-pack",
+      "name": "Roguelike/RPG Pack",
+      "what": "sprites",
+      "tags": [
+        "roguelike",
+        "rpg",
+        "2d",
+        "tiles",
+        "dungeon"
+      ],
+      "url": "https://kenney.nl/assets/roguelike-rpg-pack"
+    },
+    {
+      "id": "top-down-shooter",
+      "name": "Top-down Shooter",
+      "what": "sprites",
+      "tags": [
+        "top-down",
+        "shooter",
+        "2d",
+        "characters",
+        "weapons"
+      ],
+      "url": "https://kenney.nl/assets/top-down-shooter"
+    },
+    {
+      "id": "space-shooter-redux",
+      "name": "Space Shooter Redux",
+      "what": "sprites",
+      "tags": [
+        "space",
+        "shooter",
+        "2d",
+        "ships",
+        "lasers"
+      ],
+      "url": "https://kenney.nl/assets/space-shooter-redux"
+    },
+    {
+      "id": "puzzle-pack",
+      "name": "Puzzle Pack",
+      "what": "sprites",
+      "tags": [
+        "puzzle",
+        "2d",
+        "blocks",
+        "balls"
+      ],
+      "url": "https://kenney.nl/assets/puzzle-pack"
+    },
+    {
+      "id": "animal-pack-redux",
+      "name": "Animal Pack Redux",
+      "what": "sprites",
+      "tags": [
+        "animals",
+        "2d",
+        "cute"
+      ],
+      "url": "https://kenney.nl/assets/animal-pack-redux"
+    },
+    {
+      "id": "toon-characters-1",
+      "name": "Toon Characters 1",
+      "what": "sprites",
+      "tags": [
+        "characters",
+        "2d",
+        "toon",
+        "people"
+      ],
+      "url": "https://kenney.nl/assets/toon-characters-1"
+    },
+    {
+      "id": "ui-pack",
+      "name": "UI Pack",
+      "what": "sprites",
+      "tags": [
+        "ui",
+        "interface",
+        "buttons",
+        "menus",
+        "2d"
+      ],
+      "url": "https://kenney.nl/assets/ui-pack"
+    },
+    {
+      "id": "game-icons",
+      "name": "Game Icons",
+      "what": "sprites",
+      "tags": [
+        "icons",
+        "ui",
+        "interface",
+        "buttons"
+      ],
+      "url": "https://kenney.nl/assets/game-icons"
+    },
+    {
+      "id": "input-prompts",
+      "name": "Input Prompts",
+      "what": "sprites",
+      "tags": [
+        "ui",
+        "controller",
+        "keyboard",
+        "prompts",
+        "icons"
+      ],
+      "url": "https://kenney.nl/assets/input-prompts"
+    },
+    {
+      "id": "particle-pack",
+      "name": "Particle Pack",
+      "what": "sprites",
+      "tags": [
+        "particles",
+        "effects",
+        "fire",
+        "smoke",
+        "magic"
+      ],
+      "url": "https://kenney.nl/assets/particle-pack"
+    },
+    {
+      "id": "nature-kit",
+      "name": "Nature Kit",
+      "what": "model",
+      "tags": [
+        "nature",
+        "trees",
+        "forest",
+        "rocks",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/nature-kit"
+    },
+    {
+      "id": "castle-kit",
+      "name": "Castle Kit",
+      "what": "model",
+      "tags": [
+        "castle",
+        "medieval",
+        "walls",
+        "towers",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/castle-kit"
+    },
+    {
+      "id": "fantasy-town-kit",
+      "name": "Fantasy Town Kit",
+      "what": "model",
+      "tags": [
+        "town",
+        "medieval",
+        "houses",
+        "fantasy",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/fantasy-town-kit"
+    },
+    {
+      "id": "space-kit",
+      "name": "Space Kit",
+      "what": "model",
+      "tags": [
+        "space",
+        "sci-fi",
+        "station",
+        "rockets",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/space-kit"
+    },
+    {
+      "id": "racing-kit",
+      "name": "Racing Kit",
+      "what": "model",
+      "tags": [
+        "racing",
+        "cars",
+        "road",
+        "track",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/racing-kit"
+    },
+    {
+      "id": "city-kit-roads",
+      "name": "City Kit (Roads)",
+      "what": "model",
+      "tags": [
+        "city",
+        "roads",
+        "streets",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/city-kit-roads"
+    },
+    {
+      "id": "tower-defense-kit",
+      "name": "Tower Defense Kit",
+      "what": "model",
+      "tags": [
+        "tower defence",
+        "tower",
+        "towers",
+        "enemies",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/tower-defense-kit"
+    },
+    {
+      "id": "food-kit",
+      "name": "Food Kit",
+      "what": "model",
+      "tags": [
+        "food",
+        "fruit",
+        "kitchen",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/food-kit"
+    },
+    {
+      "id": "furniture-kit",
+      "name": "Furniture Kit",
+      "what": "model",
+      "tags": [
+        "furniture",
+        "house",
+        "interior",
+        "rooms",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/furniture-kit"
+    },
+    {
+      "id": "blaster-kit",
+      "name": "Blaster Kit",
+      "what": "model",
+      "tags": [
+        "weapons",
+        "guns",
+        "blasters",
+        "sci-fi",
+        "3d",
+        "low-poly"
+      ],
+      "url": "https://kenney.nl/assets/blaster-kit"
+    },
+    {
+      "id": "mini-dungeon",
+      "name": "Mini Dungeon",
+      "what": "model",
+      "tags": [
+        "dungeon",
+        "3d",
+        "low-poly",
+        "rpg"
+      ],
+      "url": "https://kenney.nl/assets/mini-dungeon"
+    },
+    {
+      "id": "interface-sounds",
+      "name": "Interface Sounds",
+      "what": "sound",
+      "tags": [
+        "ui",
+        "clicks",
+        "interface",
+        "menu",
+        "sounds"
+      ],
+      "url": "https://kenney.nl/assets/interface-sounds"
+    },
+    {
+      "id": "impact-sounds",
+      "name": "Impact Sounds",
+      "what": "sound",
+      "tags": [
+        "impacts",
+        "hits",
+        "footsteps",
+        "sounds"
+      ],
+      "url": "https://kenney.nl/assets/impact-sounds"
+    },
+    {
+      "id": "digital-audio",
+      "name": "Digital Audio",
+      "what": "sound",
+      "tags": [
+        "retro",
+        "digital",
+        "lasers",
+        "power-ups",
+        "sounds"
+      ],
+      "url": "https://kenney.nl/assets/digital-audio"
+    },
+    {
+      "id": "rpg-audio",
+      "name": "RPG Audio",
+      "what": "sound",
+      "tags": [
+        "rpg",
+        "fantasy",
+        "coins",
+        "doors",
+        "sounds"
+      ],
+      "url": "https://kenney.nl/assets/rpg-audio"
+    },
+    {
+      "id": "music-jingles",
+      "name": "Music Jingles",
+      "what": "music",
+      "tags": [
+        "music",
+        "jingles",
+        "short",
+        "win",
+        "lose"
+      ],
+      "url": "https://kenney.nl/assets/music-jingles"
+    }
+  ]
+}

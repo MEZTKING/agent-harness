@@ -8,6 +8,33 @@ The harness's own model switches are in the hub journal as decisions ("Switched 
 … Why: …", each with its undo command; older ones say "Switched by Roundtable:").
 
 
+## 28 November 2026 – 1.6.0: what the stores' terms allow, VoiceStudio first, and the translation's real cost
+
+**The stores' terms (read while building the asset finder; nothing was bought, fetched or signed in to):**
+- **Fab**: the harness never opens fab.com itself. It finds Fab assets only through a web search and from your own
+  library on your PC; for an Unreal project the app opens the page and Unreal, and **you** press Add to Project.
+  Fab's licence: never in a public repository, never sent to a model.
+- **Mixamo**: Adobe's extra terms forbid using its files for AI or machine learning, so a Mixamo file is never
+  sent to a model (the release check and the attaching tools both refuse it). You download it yourself.
+- **OpenGameArt** blocks AI crawlers in its robots.txt, so it is a card with a link only: you download, the
+  harness takes it from your Downloads.
+- **Kenney**: its robots.txt disallows `/assets/` and `/downloads/` and blocks the crawler the harness would use, so
+  the harness never fetches from kenney.nl. It keeps a hand-made list of Kenney's packs (CC0) and you tap to get one.
+- **Poly Pizza** and **Blender Extensions** stay off until someone reads their terms; the **Unity Asset Store** is
+  off (not built). **BlenderKit** is now called Blendkit (blendkit.com); its assets are royalty free, used through
+  its own Blender add-on on your PC.
+- **Poly Haven** asks (as a courtesy, not a rule) for "Powered by Poly Haven"; the credits file says it.
+
+**VoiceStudio:** you said "you can use this". It is now the first sound service when it answers on your PC (free
+effects and spoken lines), with ElevenLabs as the paid choice behind it. If you had picked your own services
+other than ElevenLabs alone, your pick is kept. Undo: Settings → Services → Sound and music.
+
+**The translation's real cost:** the eleven tables cost **95 cents** off the DeepSeek balance against the **92
+cents** you approved: 3 cents over, inside what the run could stop at, so nothing was asked. The price shown
+before a run was about half the real cost; that is fixed (the price now counts what each call really sends), and
+running a language again now sends only the sentences still missing. The newest sentences (the asset finder,
+VoiceStudio, the model picker) stay in English in the eleven other languages until a priced top-up.
+
 ## 28 November 2026 – a chat in place of Letters, the DeepSeek key on the phone, and six letters already read
 
 **The chat (your answers):** yes, build it. Each project gets a chat, and the Hall one for everything, on the PC

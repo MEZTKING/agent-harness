@@ -14,6 +14,7 @@ import com.meztking.roundtable.data.HallState
 import com.meztking.roundtable.data.LiveView
 import com.meztking.roundtable.data.Mode
 import com.meztking.roundtable.data.NeedView
+import com.meztking.roundtable.data.ProjectModels
 import com.meztking.roundtable.data.ProjectSettings
 import com.meztking.roundtable.data.SeatView
 import com.meztking.roundtable.data.Selves
@@ -151,6 +152,23 @@ class SyncScreensTest {
             {"key":"show_it","value":"auto","source":"default","description":"Take pictures of the app's screens after each task. auto: when it has screens Roundtable can open.","type":"choice","choices":["auto","on","off"]},
             {"key":"notes","value":"","source":"default","description":"Anything the planner should know about this project, in your own words.","type":"text","choices":[]}
         ],"warnings":[],"errors":[]}""")
+        ProjectSettingsContent("lantern-app", Load(v), false, {}, {}, {})
+    }
+
+    @Config(qualifiers = "w400dp-h1600dp-xhdpi")
+    @Test fun projectSettingsOnlyOneModel() = shot("34b-project-settings-models") {
+        val v = ProjectSettings.parse("""{"path":"C:/lab/lantern-app","settings":[
+            {"key":"limits","value":{},"source":"default","description":"Money and effort limits for this project only.","type":"number-map","choices":[],"keys":["max_cost_usd"]},
+            {"key":"models_allowed","value":["deepseek/deepseek-v4-flash"],"source":".harness/project.yaml","description":"Only these AI models do this project's work.","type":"lines","choices":[]}
+        ],"warnings":[],"errors":[],"models":{"words":"Only deepseek/deepseek-v4-flash works on it.","chosen":["deepseek/deepseek-v4-flash"],
+            "choices":[{"ref":"deepseek/deepseek-v4-flash","label":"Deepseek V4 Flash (DeepSeek)","kind":"chat","input_per_m":0.14,"output_per_m":0.28},
+                       {"ref":"anthropic/claude-x","label":"Claude X (Anthropic)","kind":"chat","input_per_m":null,"output_per_m":null},
+                       {"ref":"img/pic","label":"Pic","kind":"image","input_per_m":null,"output_per_m":null}]}}""")
+        org.junit.Assert.assertEquals(listOf("deepseek/deepseek-v4-flash"), v.models.chosen)
+        org.junit.Assert.assertEquals("$0.14 to read, $0.28 to write a million tokens", v.models.choices[0].price)
+        org.junit.Assert.assertEquals("price not known yet", v.models.choices[1].price)
+        org.junit.Assert.assertEquals("image", v.models.choices[2].kind)
+        org.junit.Assert.assertEquals(ProjectModels(), ProjectSettings.models(null))
         ProjectSettingsContent("lantern-app", Load(v), false, {}, {}, {})
     }
 

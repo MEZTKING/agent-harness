@@ -1,14 +1,25 @@
 [
  {
-  "at": "2026-11-28T11:14:20Z",
+  "at": "2026-11-28T15:53:25Z",
   "kind": "journal:todo",
   "project": "proj",
-  "seq": 1795864460.719854,
+  "seq": 1795881205.0384808,
   "text": "check the logo colours",
   "who": "to do"
  },
  {
-  "at": "2026-11-28T11:14:20Z",
+  "at": "2026-11-28T15:53:25Z",
+  "kind": "status",
+  "model": "a/planner",
+  "project": "proj",
+  "role": "orchestrator",
+  "seq": 10,
+  "task": "",
+  "text": "[status: awaiting_approval]",
+  "who": "orchestrator"
+ },
+ {
+  "at": "2026-11-28T15:53:25Z",
   "kind": "status",
   "model": "a/planner",
   "project": "proj",
@@ -19,51 +30,40 @@
   "who": "orchestrator"
  },
  {
-  "at": "2026-11-28T11:14:20Z",
-  "kind": "status",
+  "at": "2026-11-28T15:53:25Z",
+  "kind": "plan",
   "model": "a/planner",
   "project": "proj",
   "role": "orchestrator",
   "seq": 8,
   "task": "",
-  "text": "[status: awaiting_approval]",
-  "who": "orchestrator"
- },
- {
-  "at": "2026-11-28T11:14:20Z",
-  "kind": "plan",
-  "model": "a/planner",
-  "project": "proj",
-  "role": "orchestrator",
-  "seq": 7,
-  "task": "",
   "text": "Plan:",
   "who": "orchestrator"
  },
  {
-  "at": "2026-11-28T11:14:20Z",
+  "at": "2026-11-28T15:53:24Z",
   "kind": "tool_call",
   "model": "a/planner",
   "project": "proj",
   "role": "orchestrator",
-  "seq": 5,
+  "seq": 6,
   "task": "",
   "text": "submit_plan",
   "who": "orchestrator (planner)"
  },
  {
-  "at": "2026-11-28T11:14:20Z",
+  "at": "2026-11-28T15:53:24Z",
   "kind": "planning",
   "model": "a/planner",
   "project": "proj",
   "role": "orchestrator",
-  "seq": 3,
+  "seq": 4,
   "task": "",
   "text": "Planning with a/planner...",
   "who": "orchestrator (planner)"
  },
  {
-  "at": "2026-11-28T11:14:19Z",
+  "at": "2026-11-28T15:53:24Z",
   "kind": "goal",
   "model": "",
   "project": "proj",

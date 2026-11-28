@@ -29,3 +29,9 @@ proof:
   - {id: starts, how: play, seconds: 20, words: "It starts and can be played"}
   - {id: plays, how: play, seconds: 60, words: "Played for a minute"}
 estimate: {tasks: [8, 16], usd: [2.0, 6.0], minutes: [40, 120]}
+assets:
+  sources: [kenney, godotlib, polyhaven, ambientcg, googlefonts, polypizza, fab, sketchfab, freesound, cards]
+  needs:
+    - {words: "sprites tiles", what: sprites}
+    - {words: "sound effects", what: sound}
+    - {words: "font", what: font}

@@ -82,13 +82,15 @@ def _kept_out(proj: Path, role: str, cfgs: tuple[HarnessConfig, ...]) -> bool:
                 if spec is not None and any(makers.maker(m) not in seen for m in spec.models):
                     return True
     values = ps.load(proj).values
-    if not (values.get("providers_allowed") or values.get("makers_allowed")):
+    if not makers.kept(values):
         return False
     for c in cfgs:
         for name in {role, c.reviewer_role} - {None, ""}:
             spec = c.roles.get(name)
             if spec is None or not any(makers.allowed(values, m) for m in spec.models):
                 return True
+            if makers.models(values) and not all(makers.allowed(values, m) for m in spec.models):
+                return True  # kept to some models: a replay never tries one off its list
     return False
 
 

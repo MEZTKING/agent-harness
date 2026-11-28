@@ -13,6 +13,7 @@ import { permsDefaultBox } from "./perms.js";
 import { dataMoveCard } from "./datamove.js";
 import { languageCard } from "./language.js";
 import { soundServiceCard } from "./sounds.js";
+import { assetSettingsCard } from "./assets.js";
 import { countsCard } from "./counts.js";
 import { tracesCard } from "./traces.js";
 import { webPhoneCard } from "./webphonecard.js";
@@ -121,7 +122,7 @@ async function servicesPart(st) {
       h("div", { class: "row" }, preset, docs), h("div", { class: "row" }, name, url), h("div", { class: "row" }, key),
       h("details", {}, h("summary", { class: "small" }, "For unusual services (Azure and gateways)"), h("div", { class: "row" }, hdr, qry)),
       h("div", { class: "row" }, add)),
-    soundServiceCard()];
+    soundServiceCard(), assetSettingsCard()];
 }
 
 // ---------- recommended setup ----------

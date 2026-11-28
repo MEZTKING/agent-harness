@@ -18,9 +18,13 @@ code, for builders.
 
 | Project | Features | Have | Partly | Missing | Planned (was Not wanted) | Not wanted |
 |---|---|---|---|---|---|---|
-| Munder Difflin | 93 | 89 | 2 | 0 | 0 | 2 |
+| Munder Difflin | 93 | 90 | 1 | 0 | 0 | 2 |
 | DSH Mobile + the DeepSeek Harness | 83 | 79 | 3 | 0 | 0 | 1 |
-| **Both** | **176** | **168** | **5** | **0** | **0** | **3** |
+| **Both** | **176** | **169** | **4** | **0** | **0** | **3** |
+
+*1.6.0 (28 November 2026): MD-90 to Have (the eleven tables are made). DS-73 stays Partly (the phone's own tables).
+New in 1.6.0 beyond both projects: the asset finder (ready-made art, models, sounds and fonts, with thumbnails),
+VoiceStudio sound and voices, and a project kept to the models the owner chooses.*
 
 *Wave 9 (1.5.0, 28 November 2026): every Planned row is built. To Have: MD-64, MD-91, DS-06 (not needed: This
 phone does it), DS-38, DS-44 and DS-46. Partly: MD-29 (the office waits for its pictures, the coordinator's paid
@@ -197,7 +201,7 @@ it's first in the ranking below.
 |---|---|---|---|---|
 | MD-88 | Talk to the orchestrator by voice | A spoken conversation that reads the floor and acts after you confirm | `src/renderer/src/realtime/`, `src/main/realtime*.ts` | **Have** (1.4.0, wave 8): Talk: say a question and hear the answer, through the computer's own speech (`ui/static/voice.js` `talkButton`, `POST /api/chat/talk`); a maker's paid live voice model is left off (owner, 27 November 2026) |
 | MD-89 | Light and dark | Follows the computer | `DESIGN.md`, `src/shared/grokTheme.ts` | **Have**: `ui/static/theme.js`, Candlelit Oak light and dark |
-| MD-90 | Chinese and Arabic | The whole app in other languages, right to left | `src/renderer/src/i18n` | **Partly: built, the tables not made yet** (1.5.0, wave 9, w9-words): one table per language keyed by the British English sentence (`words.py`, `ui/static/lang/`, `static/words.js`, `static/language.js` Settings → Language, `static/rtl.css`, `tools/words_extract.py`, `tools/words_sweep.py`); the eleven tables are made by the coordinator's paid translation run (about $0.92), labelled as a model's translation |
+| MD-90 | Chinese and Arabic | The whole app in other languages, right to left | `src/renderer/src/i18n` | **Have** (1.6.0): one table per language keyed by the British English sentence (`words.py`, `ui/static/lang/`, `static/words.js`, `static/language.js` Settings → Language, `static/rtl.css`, `tools/words_extract.py`, `tools/words_sweep.py`); the eleven tables made by the paid run of 28 November 2026 (95 cents), labelled as a model's translation; a top-up sends only the sentences still missing (`translate.missing`) |
 | MD-91 | Anonymous usage counts | The makers learn what's used | `src/main/analytics.ts`, `TELEMETRY.md` | **Have** (1.5.0, wave 9, w9-local): what you use most, counted on this computer only and shown to the owner, never sent anywhere; no names or free text kept (`localcounts.py`, `ui/countsapi.py`, `static/counts.js` in Settings → Advanced) |
 | MD-92 | Release drops: "what's new" page | A designed page of what changed, on first start | `src/shared/releaseDrop.ts`, `components/ReleaseDrop.tsx` | **Have**: What's new shows once after an update (`ui/whatsnewapi.py`, wave 2); also "Updates" (**Have**: `updater.py`, the Windows installer) |
 | MD-93 | Tasks show their id on cards | "T12" on each card, so a task can be named in a message | CHANGELOG Unreleased | **Have** (1.4.0, wave 8): every card shows its task's id (T12) (`harness/boardstage.py` `card`) |
@@ -316,7 +320,7 @@ calls are in `docs/PROTOCOL.md` (`session/*`, `subagents/*`, `job/*`, `terminal/
 | DS-70 | iPhone | The same app on iOS | `iosApp/`, `docs/IOS.md` | **Partly: built, switched off until the owner's yes** (1.5.0, wave 9, w9-local): no real iPhone app; the phone's screens as a page an iPhone on the same Wi-Fi opens at `/m/` (`webphone.py`, `ui/webphoneapi.py`, `static/webphone/`), built switched off (`webphone.ADVISED = False`) until Fable's advice on the certificate warning and the owner's yes |
 | DS-71 | A theme you tune | Accent colour, true black, text size | `ui/screens/settings`, `PRODUCT.md` | **Have**: accent colour, true black and text size (phone Comfort, wave 3) |
 | DS-72 | Haptics | The phone confirms a tap | CHANGELOG "Haptic strength" | **Have**: off, light or strong (phone Comfort, wave 3) |
-| DS-73 | Eleven languages, right to left | | `sharedUi/.../composeResources/values-*` | **Partly** (1.5.0, wave 9): the desktop half is built (as MD-90) and right to left is switched on the phone (`data/Words.kt` `rtl`); left: the tables (the coordinator's paid run) and the phone's Part B (the tables in the APK, plural forms, checked on a real screen) |
+| DS-73 | Eleven languages, right to left | | `sharedUi/.../composeResources/values-*` | **Partly** (1.5.0, wave 9): the desktop half is built (as MD-90) and right to left is switched on the phone (`data/Words.kt` `rtl`); the desktop's eleven tables are made (1.6.0); left: the phone's Part B (the tables in the APK, plural forms, checked on a real screen) |
 | DS-74 | Dictation | Speak a message into the box; nothing sent until you send | `ui/voice/`, `ComposerDictation.kt` | **Have**: Speak in the message box (wave 2) |
 | DS-75 | One search field everywhere | Sessions, models, commands, plugins, schedules, files | CHANGELOG "One search field everywhere" | **Have**: one search field on the desktop and the phone (wave 2) |
 | DS-76 | Pull down to reload | | CHANGELOG 0.21.0 | **Have**: the Table refreshes (`TableScreen.kt`) |

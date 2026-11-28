@@ -86,7 +86,9 @@ def model_for(cfg: Any, root: Any = None) -> Any:
                 return ref
         except ValueError:
             pass
-    models = [m for m in _chat_models(cfg) if makers.allowed(values, m)]
+    from .harness import onlymodels
+
+    models = onlymodels.listed(cfg, values, "chat") or [m for m in _chat_models(cfg) if makers.allowed(values, m)]
     return min(models, key=lambda m: _unit_price(cfg, m)) if models else None
 
 
@@ -255,24 +257,69 @@ def english() -> list[str]:
     return [k for k in raw if not k.startswith("@")]
 
 
+# Tokens a translated sentence takes, per character of its English (the first real run, 28 November 2026: the old
+# guess of a third of a token a character was about half the real cost for the scripts that take more tokens)
+OUT_TOKENS_PER_CHAR = {"ar": 0.5, "zh": 0.45, "hi": 0.85, "ja": 0.65, "ko": 0.6, "ru": 0.5}
+LATIN_OUT = 0.36
+PER_ITEM_OUT = 9      # {"n": 12, "text": "…"} around each answer
+PER_CALL_IN = 180     # the agent loop's own framing and the tool's description, beyond the system text
+RETRY_SHARE = 1.15    # some batches are asked twice (a lost {hole}): the price allows for it
+# The first real run (eleven tables, 28 November 2026) cost 95 cents off the balance; the calls' own text above
+# accounts for about two thirds of that (the rest is most likely the model's hidden thinking), so the price is
+# scaled to what was really paid. Change it when a run shows a new figure (DEVLOG names the run).
+MEASURED = 1.45
+
+
+def _batch_prompt(batch: list[str]) -> str:
+    return ("Translate each of these into the target language. Answer with items in the same order, each "
+            "with the number you were given.\n\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(batch, 1)))
+
+
+_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "required": ["n", "text"], "properties": {"n": {"type": "integer"}, "text": {"type": "string"}}}}}}
+
+
+def call_shape(sentences: list[str], lang: str) -> tuple[int, int, int]:
+    """(calls, input tokens, output tokens) of a whole table, from what each call really sends: the system text,
+    the tool's schema and the numbered batch in, the tool call's JSON out, and some batches asked twice."""
+    system = SYSTEM.format(language=_language_name(lang), keep=", ".join(W.KEEP))
+    per_char = OUT_TOKENS_PER_CHAR.get(lang.split("-")[0], LATIN_OUT)
+    calls = tok_in = tok_out = 0
+    for start in range(0, len(sentences), BATCH):
+        batch = sentences[start:start + BATCH]
+        calls += 1
+        chars_in = len(system) + len(json.dumps(_SCHEMA)) + len(_batch_prompt(batch))
+        tok_in += int(chars_in / 3.5) + PER_CALL_IN
+        tok_out += int(sum(len(x) * per_char + PER_ITEM_OUT for x in batch)) + 30
+    return calls, int(tok_in * RETRY_SHARE * MEASURED), int(tok_out * RETRY_SHARE * MEASURED)
+
+
 def table_price(cfg: Any, sentences: list[str], lang: str) -> dict[str, Any]:
     """``{sentences, batches, usd, model}``: what a whole table would cost (``usd`` None: can't tell)."""
     ref = model_for(cfg)
-    chars = sum(len(s) for s in sentences)
-    batches = max(1, math.ceil(len(sentences) / BATCH)) if sentences else 0
+    batches, tok_in, tok_out = call_shape(sentences, lang) if sentences else (0, 0, 0)
     usd = None
     if ref is not None:
         from .providers.base import Usage
 
-        # about 3.5 characters a token in, translations a third longer, and the numbered list's own words
-        use = Usage(input_tokens=int((batches * (len(SYSTEM) + 400) + chars) / 3.5) + 4 * len(sentences),
-                    output_tokens=int(chars * 1.33 / 3) + 10 * len(sentences))
         try:
-            c = cfg.cost(ref, use)
+            c = cfg.cost(ref, Usage(input_tokens=tok_in, output_tokens=tok_out))
         except Exception:  # noqa: BLE001
             c = None
         usd = None if c is None else round(c, 4)
     return {"sentences": len(sentences), "batches": batches, "usd": usd, "model": str(ref or "")}
+
+
+def have(lang: str) -> dict[str, Any]:
+    """The sentences ``lang`` already has (its shipped table, one added in the app, the owner's fixes), without the
+    ones that are still the English."""
+    return {k: v for k, v in W.catalogue(lang).items() if v and v != k}
+
+
+def missing(lang: str, sentences: list[str] | None = None) -> list[str]:
+    """The English sentences ``lang`` hasn't got yet: only these are sent when a language is run again."""
+    got = have(lang)
+    return [s for s in (english() if sentences is None else sentences) if s not in got]
 
 
 def check_batch(asked: list[str], got: dict[str, Any]) -> list[str]:
@@ -286,11 +333,16 @@ def check_batch(asked: list[str], got: dict[str, Any]) -> list[str]:
 
 
 def table(cfg: Any, lang: str, sentences: list[str] | None = None, confirm: bool = False,
-          log: Callable[[str], None] = print, max_usd: float = 1.0, by: str = "model") -> dict[str, Any]:
+          log: Callable[[str], None] = print, max_usd: float = 1.0, by: str = "model",
+          only_missing: bool = True) -> dict[str, Any]:
     """Translate the English table into ``lang``. Without ``confirm``: the price only. With it: batches, each
     checked (a batch with a problem is asked once more, then left English), stopping at ``max_usd``. Returns
-    ``{table, usd, left: [sentence], problems: [str], price}``; ``table`` carries its ``@meta``."""
+    ``{table, usd, left: [sentence], problems: [str], price}``; ``table`` carries its ``@meta`` and only what was
+    translated now (``save_table`` adds it to the file). With ``only_missing`` (the default) a sentence the
+    language already has is never sent again."""
     sentences = english() if sentences is None else list(sentences)
+    if only_missing:
+        sentences = missing(lang, sentences)
     quote = table_price(cfg, sentences, lang)
     if not confirm:
         return {"table": {}, "usd": 0.0, "left": sentences, "problems": [], "price": quote}
@@ -305,11 +357,7 @@ def table(cfg: Any, lang: str, sentences: list[str] | None = None, confirm: bool
         if spent >= max_usd:
             left += batch
             continue
-        prompt = ("Translate each of these into the target language. Answer with items in the same order, each "
-                  "with the number you were given.\n\n" + "\n".join(f"{i}. {s}" for i, s in enumerate(batch, 1)))
-        schema = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
-            "type": "object", "required": ["n", "text"], "properties": {"n": {"type": "integer"},
-                                                                        "text": {"type": "string"}}}}}}
+        prompt, schema = _batch_prompt(batch), _SCHEMA
         got: dict[str, Any] = {}
         for attempt in range(2):
             args, usd = _call(cfg, ref, lang, prompt, schema, max(0.05, max_usd - spent), "(translate)")
@@ -336,10 +384,22 @@ def table(cfg: Any, lang: str, sentences: list[str] | None = None, confirm: bool
     return {"table": out, "usd": round(spent, 6), "left": left, "problems": issues, "price": quote}
 
 
-def save_table(path: str | Path, tbl: dict[str, Any]) -> Path:
+def save_table(path: str | Path, tbl: dict[str, Any], merge: bool = True) -> Path:
+    """Write a table; with ``merge`` (the default) what the file already holds is kept and the new sentences are
+    added (a top-up never drops a sentence)."""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(tbl, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    out: dict[str, Any] = {}
+    if merge and p.is_file():
+        try:
+            old = json.loads(p.read_text(encoding="utf-8"))
+            out = old if isinstance(old, dict) else {}
+        except (OSError, ValueError):
+            out = {}
+    meta = {**(out.get("@meta") if isinstance(out.get("@meta"), dict) else {}), **(tbl.get("@meta") or {})}
+    out.update({k: v for k, v in tbl.items() if k != "@meta"})
+    out = {"@meta": meta, **{k: v for k, v in out.items() if k != "@meta"}} if meta else out
+    p.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return p
 
 

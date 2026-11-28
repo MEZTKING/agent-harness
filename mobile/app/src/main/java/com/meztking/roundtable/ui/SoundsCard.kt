@@ -71,6 +71,9 @@ fun SoundsCardView(v: SoundsView, said: String? = null, onPlay: (SoundItem) -> U
             if (Sounds.playable(s)) TextButton({ onPlay(s) }) { Text(Words.t("Play")) }
         }
         said?.let { Text(it, Modifier.padding(top = 4.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+        Sounds.serviceLine(v).takeIf { it.isNotBlank() }?.let {
+            Text(it, Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        }
         Text(Words.t("New sounds and the service are chosen on your PC."), Modifier.padding(top = 6.dp), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall)
     }

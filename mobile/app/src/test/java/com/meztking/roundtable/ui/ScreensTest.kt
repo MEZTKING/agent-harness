@@ -291,6 +291,57 @@ class ScreensTest {
             Mode.HUB, emptySet(), { _, _ -> }, {}, Modifier.padding(16.dp), onClose = {})
     }
 
+    // 1.6: a ready-made asset's cards in the chat, and the project's list
+    @Test fun assetCards() = shot("11-asset-cards") {
+        val free = com.meztking.roundtable.data.ChatCard(id = "asset-1", title = "Forest Tiles", state = "open",
+            buttons = listOf(com.meztking.roundtable.data.CardButton("use", "Use it", true), com.meztking.roundtable.data.CardButton("not_this", "Not this one")),
+            more = "Licence: CC0 1.0 (public domain)", asset = com.meztking.roundtable.data.AssetFace(offer = "A1", price = "Free",
+                licence = "Free to use for anything, no credit needed", saving = "Replaces 2 tasks: saves about $0.42 and 18 minutes",
+                why = "It matches “forest” and “tiles”.", worksWith = "Works with Godot", link = "https://kenney.nl/assets/x"))
+        val paid = com.meztking.roundtable.data.ChatCard(id = "asset-2", title = "Big Forest Kit", state = "open",
+            buttons = listOf(com.meztking.roundtable.data.CardButton("open", "Open on Fab", true), com.meztking.roundtable.data.CardButton("have_it", "Already have it"),
+                com.meztking.roundtable.data.CardButton("not_this", "Not this one")),
+            asset = com.meztking.roundtable.data.AssetFace(offer = "A2", price = "Paid: £15; you'd pay on Fab", free = false,
+                licence = "You may ship it in your game; never share the files", saving = "Replaces 6 tasks: saves about $4.20 and 50 minutes",
+                worksWith = "Works with Unreal 5.6–5.8", stars = 4.6, link = "https://www.fab.com/listings/x"))
+        val list = com.meztking.roundtable.data.Assets.parse("""{"headline": "1 ready-made asset", "line": "None of them needs a credit.",
+            "assets": [{"id": "madeup/forest", "name": "Forest Tiles", "from": "Kenney", "free": true, "credit": false, "files": 12, "mb": 1.4}],
+            "offers": [{"id": "A2", "title": "Big Forest Kit", "state": "waiting_pc"}]}""")
+        androidx.compose.foundation.layout.Column(Modifier.padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            ChatCardView(free, { _, _ -> })
+            ChatCardView(paid, { _, _ -> })
+            AssetsCardView(list)
+        }
+    }
+
+    // 1.6: the thumbnail (a data: address the PC made; here a made-up gradient square) and the bigger view
+    private fun madeUpPicture(): String {
+        val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        for (x in 0 until 64) for (y in 0 until 64) bmp.setPixel(x, y, android.graphics.Color.rgb(40 + x * 2, 90 + y, 60))
+        val out = java.io.ByteArrayOutputStream()
+        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(out.toByteArray())
+    }
+
+    @Test fun assetThumbnails() = shot("11b-asset-thumbnails") {
+        val pic = madeUpPicture()
+        val details = listOf(com.meztking.roundtable.data.AssetDetail("Price", "Free"),
+            com.meztking.roundtable.data.AssetDetail("Licence", "Free to use for anything, no credit needed"),
+            com.meztking.roundtable.data.AssetDetail("Size", "4.2 MB"), com.meztking.roundtable.data.AssetDetail("Formats", "glTF, Blend, FBX"),
+            com.meztking.roundtable.data.AssetDetail("Polygons", "12,400"), com.meztking.roundtable.data.AssetDetail("Rating", "4.5 of 5"))
+        val withPic = com.meztking.roundtable.data.ChatCard(id = "asset-3", title = "Mossy Rock", state = "open",
+            buttons = listOf(com.meztking.roundtable.data.CardButton("use", "Use it", true)),
+            asset = com.meztking.roundtable.data.AssetFace(offer = "A3", price = "Free", licence = "Free to use for anything",
+                thumb = pic, initials = "MR", details = details))
+        val noPic = com.meztking.roundtable.data.ChatCard(id = "asset-4", title = "Big Forest Kit", state = "open",
+            asset = com.meztking.roundtable.data.AssetFace(offer = "A4", price = "Price: see Fab", initials = "BF", seeOn = "See pictures on Fab"))
+        androidx.compose.foundation.layout.Column(Modifier.padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            ChatCardView(withPic, { _, _ -> })
+            ChatCardView(noPic, { _, _ -> })
+            AssetBigBody(listOf(pic, pic), details, "")
+        }
+    }
+
 }
 
 private val PLAN_AGREED = """

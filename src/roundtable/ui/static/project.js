@@ -24,6 +24,7 @@ import { chatIdOf, chatView } from "./chat.js";
 import { projectPermsBox } from "./perms.js";
 import { ciChip } from "./ci.js";
 import { soundsCard } from "./sounds.js";
+import { assetsCard } from "./assets.js";
 import { listeningLine } from "./hubseat.js";
 import { t as wt } from "./words.js";
 
@@ -117,7 +118,7 @@ async function overview(seat, now) {
   const doneBox = h("div"), stagesBox = h("div");  // the done list's one line, the stages' strip
   const grid = h("div", { class: "overview" },
     h("div", { class: "ov-main" }, waits, chat, doneBox, stagesBox, tasksBox, history, report, brief),
-    h("div", { class: "ov-side" }, money_, seat.path ? soundsCard(seat.path) : null));
+    h("div", { class: "ov-side" }, money_, seat.path ? soundsCard(seat.path) : null, seat.path ? assetsCard(seat.path) : null));
   // the project's chat (chat.js), its id by the one rule everywhere: chatstore.chat_id of its hub name
   const chatOf = () => chatView(seat.chat || chatIdOf(seat.hub_name || seat.id), { project: seat.path || "", name: seat.name });
   if (!seat.path) {  // another computer's project, or a hub project: what the hub knows
@@ -228,14 +229,18 @@ const ABOUT = { test: "The command that checks the app after each task. A task t
   checking: "How much extra checking it gets. Lean: one builder and one checker. Balanced: a second builder and checker on hard or risky tasks. Maximum: several on every task, and rival planners.",
   agent_memory: "Whether your named agents use and add to what they learned on other projects. The app's choice: yes, except for projects kept to some services or makers and your own repositories.", profile: "Which set of models builds it: Budget, Balanced or Quality.",
   limits: "Money and effort limits for this project only. Empty: the app's own.", look: "Offer looks to choose from before building.",
-  show_it: "Take pictures of the app's screens after each task.", notes: "Anything the planner should know about this project, in your own words." };
+  show_it: "Take pictures of the app's screens after each task.", notes: "Anything the planner should know about this project, in your own words.",
+  models_allowed: "Only the ticked models work on this project: planning, building, checking and its chat. None ticked: any of your models. A job none of them can do, such as pictures or sound, asks you first.",
+  models_extra: "Exceptions, one a job, like image=skip or image=openrouter/some-image-model. The card a job without a model shows fills this in." };
 const LABELS = { test: ["Check command", "How the app is checked after each task"], env: ["Settings for the check", ""], setup: ["Set-up command", ""],
   timeout: ["Time allowed for the check (seconds)", ""], branch: ["Where the work goes", ""], rules_files: ["The app's own rules", ""],
   rules_budget: ["How much of those rules the models read (characters)", ""], providers_allowed: ["Only these AI services may see it", ""], makers_allowed: ["Only models made by these companies may see it", ""],
-  checking: ["Checking", ""], agent_memory: ["Agents remember across projects", ""], profile: ["Set of models", ""], limits: ["Limits", ""], look: ["Choose a look first", ""], show_it: ["Pictures after each task", ""], notes: ["Notes for the planner", ""] };
+  checking: ["Checking", ""], agent_memory: ["Agents remember across projects", ""], profile: ["Set of models", ""], limits: ["Limits", ""], look: ["Choose a look first", ""], show_it: ["Pictures after each task", ""], notes: ["Notes for the planner", ""],
+  models_allowed: ["Only these models", ""], models_extra: ["Exceptions for one job", ""] };
 const CHOICE_WORDS = { "": "The app's choice", auto: "When it makes sense", on: "Always", off: "Never", lean: "Lean", balanced: "Balanced", maximum: "Maximum" };
 const LIMIT_WORDS = { max_real_usd_per_run: "Most it may spend in one go ($)", max_cost_usd: "Most it may spend in all ($)", max_attempts_per_task: "Tries per task", max_steps_per_task: "Steps per try" };
-const GROUPS = [["What it costs and who builds it", ["profile", "checking", "limits"]], ["Who may see it", ["providers_allowed", "makers_allowed", "agent_memory"]],
+const MODELS_GROUP = "Which AI models";
+const GROUPS = [["What it costs and who builds it", ["profile", "checking", "limits"]], [MODELS_GROUP, ["models_allowed", "models_extra"]], ["Who may see it", ["providers_allowed", "makers_allowed", "agent_memory"]],
   ["What you see", ["look", "show_it", "notes"]],
   ["How it's checked (for an existing app)", ["test", "setup", "env", "timeout", "branch", "rules_files", "rules_budget"]]];
 
@@ -262,6 +267,11 @@ async function settingsTab(seat) {
         const on = new Set(it.value || []);
         el = h("div", { class: "to-list" }, Object.entries((S.routing || {}).providers || {}).map(([pid, p]) =>
           h("label", { class: "check" }, h("input", { type: "checkbox", value: pid, checked: on.has(pid) }), p.name)));
+      } else if (it.key === "models_allowed") {
+        const on = new Set((it.value || []).map((x) => String(x).toLowerCase()));
+        el = h("div", { class: "to-list" }, ((st.models || {}).choices || []).map((c) =>
+          h("label", { class: "check", title: c.ref }, h("input", { type: "checkbox", value: c.ref, checked: on.has(c.ref.toLowerCase()) }),
+            c.label, h("span", { class: "muted small" }, wt(" · {price}", { price: priceWords(c) })))));
       } else if (it.type === "lines") el = h("input", { title: ABOUT[it.key] || it.description, value: (it.value || []).join(", "), placeholder: "separate with commas" });
       else el = h("input", { title: ABOUT[it.key] || it.description, value: it.value ?? "", type: it.type === "int" ? "number" : "text" });
       inputs[it.key] = el;
@@ -273,7 +283,7 @@ async function settingsTab(seat) {
       const el = inputs[it.key];
       if (it.type === "number-map") { const out = {}; el.querySelectorAll("input").forEach((i) => { if (i.value !== "") out[i.dataset.k] = Number(i.value); }); return out; }
       if (it.type === "map") return el.value.replace(/\n/g, ",");
-      if (it.key === "providers_allowed") return [...el.querySelectorAll("input:checked")].map((i) => i.value).join(", ");
+      if (it.key === "providers_allowed" || it.key === "models_allowed") return [...el.querySelectorAll("input:checked")].map((i) => i.value).join(", ");
       return el.value;
     };
     const shown = (it) => it.type === "number-map" ? Object.fromEntries(Object.entries(it.value || {})) : it.type === "map" ? Object.entries(it.value || {}).map(([k, x]) => `${k}=${x}`).join(",")
@@ -294,6 +304,7 @@ async function settingsTab(seat) {
       GROUPS.map(([title, keys], i) => {
         const fields = keys.filter((k) => by[k]).map((k) => field(by[k]));
         if (title === "Who may see it") fields.push(seenList(seat.path));  // which makers have had this project (usage.js)
+        if (title === MODELS_GROUP) return card(title, modelsFirst(st.models || {}, seat.path, load), h("details", {}, h("summary", {}, "More"), fields));
         const c = card(title, fields);
         return i === GROUPS.length - 1 ? h("details", { class: "card fold" }, h("summary", {}, title), fields) : c;
       }),
@@ -306,5 +317,18 @@ async function settingsTab(seat) {
   };
   await load();
   return box;
+}
+// "Which AI models": where it stands in one sentence, then "Only this model for the whole project" in one tap
+const priceWords = (c) => c.input_per_m == null || c.output_per_m == null ? wt("price not known yet")
+  : wt("{in} to read, {out} to write a million tokens", { in: money(c.input_per_m), out: money(c.output_per_m) });
+function modelsFirst(m, path, reload) {
+  const chat = (m.choices || []).filter((c) => c.kind === "chat");
+  const pick = h("select", { title: "The one model that does every job on this project" },
+    chat.map((c) => h("option", { value: c.ref, selected: (m.chosen || []).length === 1 && m.chosen[0].toLowerCase() === c.ref.toLowerCase() }, wt("{label} · {price}", { label: c.label, price: priceWords(c) }))));
+  const save = (btn, changes, said) => act(btn, () => post("/api/project/settings", { project: path, changes }), said, reload);
+  return [h("p", {}, m.words || ""),
+    chat.length ? h("div", { class: "row" }, pick,
+      h("button", { title: "Every job on this project uses only this model. Pictures and sound ask you first.", onclick: (ev) => save(ev.currentTarget, { models_allowed: pick.value }, "Only that model works on it now") }, "Use only this model"),
+      (m.chosen || []).length ? h("button", { title: "Let any of your models work on this project again", onclick: (ev) => save(ev.currentTarget, { models_allowed: null, models_extra: null }, "Any model may work on it again") }, "Any model") : null) : null];
 }
 const setWord = (s) => ({ budget: "Budget", balanced: "Balanced", quality: "Quality" }[s] || s);

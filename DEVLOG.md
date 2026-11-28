@@ -6,6 +6,139 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – CI: the Windows tests' time limit raised to 75 minutes
+
+- The 1.6.0 pull request's Windows job was stopped by its 45-minute limit at 92 % (2436 passed, none
+  failed): the suite now takes about 48 minutes there. `.github/workflows/app.yml` `timeout-minutes: 75`.
+  Still open: make the Windows suite faster (the slowest tests, or running them in parallel).
+
+## 2026-11-28 – The 1.6 sentences translated (the owner's yes, about 5 cents)
+
+- Asked: top up the eleven language tables for the new 1.6 sentences.
+- Done: `python -m roundtable.translate` with all eleven languages, `--max-usd 0.07`. Only the missing
+  sentences were sent (115–199 a language, Turkish's 77 old English ones too); nothing is left English.
+  The harness counted $0.059; the real DeepSeek balance went from $12.66 to $12.63 (3 cents: the cache
+  discount the count leaves out, already in plans/gaps.md).
+
+## 2026-11-28 – 1.6.0 put together: the asset finder, VoiceStudio, only some models, eleven languages, thumbnails
+
+Asked (coordinator, for the owner): merge vs-sound, only-models, af-stores (with af-core) and af-screens into
+`v16-integrate`, do every hook-up line in the helpers' reports, fix the two small translation gaps, raise the version
+to 1.6.0 and write it down. Then the owner's new ask: "Show a thumbnail too so we can see more details." Nothing was
+spent: no real API call, no key; stand-in web and scripted models only.
+
+Merged (`--no-edit`, in this order): `vs-sound` (b71ac36), `only-models` (b4d314b), `af-stores` (72073c7, with
+`af-core` ea79c20), `af-screens` (aec173e). Only `ui/static/lang/en-GB.json` conflicted: made again with
+`tools/words_extract.py`; both `chat-opening.json` copies checked byte-identical against `chat.opening_data()`.
+
+Hook-ups done:
+- `assets/onpc.py` `after_have_it(root, cand, need, *, since, on_done, …)`: away from the PC (phone, cloud;
+  `providers/voicestudio.place`) it waits for the PC; a Fab asset in a project with a `.uproject` →
+  `open_for_owner` (Unreal and the page; **the owner presses Add to Project**, never an agent), then a background job
+  `wait_for_arrival` → `check_in_editor` → `record_unreal`, its end handed to `on_done`; anything else →
+  `take_in_download` from Downloads since the Open tap (else the last day). `harness/assetstage.py`: Open records
+  `opened_at`; Already have it passes `since` and `on_done` (by signature, so an older PC side still works) and
+  `_asset_arrived` settles the offer, the git rules and the replaced tasks when the job ends; a finished job's
+  "added" is never overwritten by the tap's "waiting".
+- `assetstage.HOSTS` and the phone's `AssetFace.HOSTS` (`data/Chat.kt`): + `blendkit.com`, `assetstore.unity.com`
+  (a test keeps the two lists equal and every source's own site on them).
+- `assets/finder.py`: `price_unknown` → "Price: see <site>" on the card and "price on <site>" in why it fits.
+- `assets/ledger.py` `SOURCE_NAMES`: Mixamo, itch.io, OpenGameArt, BlenderKit, Quaternius, Poly Pizza, Blender
+  Extensions.
+- `attachments.inside` and the workspace's `read_file` (`harness/tools.py` `Workspace._may_send`) refuse a file
+  whose asset licence forbids AI input (`ledger.may_send_to_model`), with its plain reason.
+- Settings → Assets: a key form under Sketchfab ("Connect Sketchfab") and Freesound (optional, "only for projects
+  not for sale") (`static/assets.js` `keyForm`, saved through `/api/setup/keys`; `ui/assetsapi.py` rows carry
+  `has_key` and `key_words`); `desktop.KNOWN_KEYS` gains `SKETCHFAB_API_TOKEN` and `FREESOUND_API_KEY` so they load
+  at start.
+- The asset finder's web-search sources use the owner's search settings and count in the project's daily web total
+  (`assets/sources/cards.py` `searching`, set by `assetstage._assets_find`).
+- `pyproject.toml` package-data `assets/data/*.json` (the PyInstaller spec's `collect_data_files("roundtable")`
+  already takes every data file of the package).
+- `phone.PHONE_ROUTES` + `GET /api/sounds/service`; `onphone.serve_local` sets `ROUNDTABLE_ON_PHONE=1` (in
+  `serve_local`, not `make_local_server`, so tests don't leak it).
+- The phone's Sounds card says which services make the sounds and that VoiceStudio's free ones are made on the PC only
+  (`Sounds.serviceLine`, `SoundsView.services/service_words/pc_only`).
+- **VoiceStudio first** (the owner: "you can use this"): `ui/soundapi.adopt_voicestudio` makes the sound services
+  VoiceStudio then ElevenLabs once, when VoiceStudio answers on this PC and the choice is empty or only the old
+  default (ElevenLabs alone); any other pick is kept, and the owner's own pick in Settings marks it settled
+  (`voicestudio_settled`). Run at the desktop's start (`desktop.py`, `ui/server.serve`) and on Settings → Sound.
+  `onlymodels.SOUND_TYPES` gains `voicestudio`.
+- `/models` on the phone: `PhoneCommands.TABLE` row (`only <model>` or `any`), its card, and the PC's
+  `remote.models_command` (the `models` action through the hub); a Kotlin test keeps the phone's table inside
+  `chat-opening.json`. PhoneBrain itself can't see `models_allowed` (not in the hub): plans/gaps.md.
+
+Translation (`translate.py`): the price now comes from what each call really sends (`call_shape`: the system text,
+the tool's schema and the numbered batch in; the tool call's JSON out, tokens per character by script; some batches
+asked twice) scaled to the first real run (`MEASURED` 1.45: eleven tables priced at about $0.94 against 95 cents
+paid; the old guess was $0.53). `table(only_missing=True)` sends only the sentences a language hasn't got
+(`missing`, `have`); `save_table(merge=True)` adds them to the file; Settings → Language's add/again prices only the
+missing ones. Nothing was translated: the 1.6 sentences stay English in the other tables until a priced top-up
+(about 5 cents for all eleven).
+
+Thumbnails (the owner's new ask): `assets/previews.py` (new): `addresses` (the source's own pictures only: its
+preview, `extra.previews`, a search result's image; a store the owner gets by hand only from the owner's own browser
+or a search image; https on `HOSTS`; at most 6), `fetch` (once, 300 KB a picture, decoded and written again as WebP:
+no EXIF; `limit=1` before the plan, the rest when the bigger view opens), `thumb_url` / `data_urls` (data:
+addresses), `details` (size, formats, polygons, resolution, length, engine versions, licence, price, rating, why it
+fits: only what the source said), `initials`, `see_on`. Sources add facts: Poly Haven (resolution, polygons,
+formats), Sketchfab (polygons, formats), ambientCG (sizes, formats), Freesound (`from_api`), the Godot library's
+screenshots (`GodotLibSource.pictures`). `assetstage.fetch_thumb`/`preview_of`; `card_of`'s asset carries `thumb`,
+`initials`, `details`, `see_on` and no remote picture; `GET /api/assets/preview` (the phone may call it);
+`/api/assets` rows and the plan's idea cards (`asks._with_asset`) carry the thumbnail. The desktop's CSP stays
+`img-src 'self' data:` (only Freesound's sound preview may play from its own site). Desktop: `thumbOf` and `bigView`
+(`static/assets.js`) in the chat card, the Ready-made assets list and the plan's ideas (`static/asks.js`). Phone:
+`ui/AssetPictures.kt` (`AssetThumb`, `AssetBigView`, `AssetBigBody`; only data: addresses are decoded,
+`Assets.pictureBytes`), in the chat card, the assets list and the idea cards (`Ask.asset`); screenshot test
+`ScreensTest.assetThumbnails`.
+
+Decided: VoiceStudio is used over HTTP only (nothing copied, THIRD_PARTY_NOTICES unchanged; no borrowed code in any
+of the four branches). Version 1.6.0 (`pyproject.toml`, `roundtable/__init__.py`), README's "What's new in 1.6.0",
+`whatsnew.md` made again.
+
+Tests: `tests/test_v16_hookups.py` (23); the conformance project gains one made-up ready-made option and the call
+`asset_preview` (fixtures written again); two older tests now say "away from the PC" for Already have it.
+
+Open (plans/gaps.md): the PC-only proofs (Fab and Unreal, VoiceStudio, a Sketchfab fetch), PhoneBrain and
+`models_allowed`, the font sample line, the phone's Hub-mode bigger view (thumbnail only), the text search tool and
+the asset licence check.
+
+## 2026-11-28 – Only some models for a whole project (`models_allowed`)
+
+Asked (owner): "Make an option to use only a select amount of models for that chat, so if you want to use only a
+particular AI model to make a whole project you can." Nothing was spent; scripted models only.
+
+Done:
+- `harness/projectsettings.py`: settings `models_allowed` (exact ids, empty = any) and `models_extra` (one job's
+  exception: a model id or `skip`; job names may hold a hyphen).
+- `harness/makers.py`: `allowed(values, ref, role=None)` also checks `models_allowed` (a job's own exception counts
+  only for that job); `why_not` says so; `models`, `extra`, `kept` helpers.
+- `harness/onlymodels.py` (new): `models_for` / `settle` (a job keeps its own models that are on the list, else the
+  listed models in order that can do that kind of job, else the owner's exception), `needs` / `ask` / `apply` (a card
+  `only_models` for pictures, sound or looking at the app's pictures: "Let pictures use X" or "Skip pictures"; never
+  a silent switch), `before_run` (the run waits on the pictures and sound cards), `preset` ("Only this model for
+  the whole project"), `view` (the picker: the models routing.view knows, with prices), `resettle`.
+- Wired: `RepoStage._settle_cfg` and `_prepare_run` (`before_run` first; `_require_models` names the list),
+  `KindStage._kind_cfg(settle=True)` (a kind's own jobs keep to the list too), `proof._seeing_ref` (the owner's
+  exception for looking), `asks.py` (`only_models` card; the wizard's optional "Use only one AI model…" step,
+  `models_ask`, applied in `apply_wizard_kind`), `router._router_restricted` and `improve/evaluate._kept_out`
+  (`makers.kept`; the lab never replays a project on a model off its list), `plandoc.estimate` (a job with no model
+  is left out, so the estimate and the money gate price only the chosen models), `chat.model_for` / `_seeing_model`
+  and `translate.model_for` (the project's chosen models first).
+- `/models`, `/models only <model>`, `/models any` (`harness/slash.py`, asks "Are you sure?" before a change) and the
+  chat's `models` card (`chat.CARDS`, kind plain: a tap; the bare list is free); `prompts/chat-opening.json` and the
+  phone's copy rewritten from the table.
+- Desktop project Settings: a "Which AI models" card (one sentence, a model picker with prices and "Use only this
+  model", "Any model"; the ticks and exceptions under More); `GET /api/project/settings` carries `models`.
+- Phone project Settings: the same card (`ModelsPanel`, `ProjectSettings.models`), editable through the existing
+  settings route (saved with Save).
+- Tests: `tests/test_onlymodels.py` (one model does every request, the image role's card both ways, order of the
+  chosen models, router and learned overlay, the lab, chat and translation, `/models` and its card, the picker,
+  the wizard, a bare project untouched); the sweep golden is unchanged.
+
+Open: the phone's own chat brain (PhoneBrain, answering with the phone's key) doesn't read `models_allowed` yet; the
+phone's command table has no `/models`.
+
 ## 2026-11-28 – The chat merged: Letters are now a chat
 
 Asked (the coordinator): merge chat-server, chat-desktop and chat-phone onto step 0 (branch `chat-integrate`),

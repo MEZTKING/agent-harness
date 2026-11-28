@@ -98,6 +98,47 @@
   {
    "allow_other": true,
    "answer": null,
+   "detail": "You can change this later in the project's Settings, under Which AI models.",
+   "header": "Models",
+   "id": "models",
+   "kind": "wizard",
+   "multi": false,
+   "options": [
+    {
+     "description": "Each job gets the model that suits it best.",
+     "id": "any",
+     "label": "No, any of my models"
+    },
+    {
+     "description": "$1.00 to read and $1.00 to write a million tokens (about 750,000 words)",
+     "id": "a/coder",
+     "label": "Only Coder (a)"
+    },
+    {
+     "description": "$1.00 to read and $1.00 to write a million tokens (about 750,000 words)",
+     "id": "a/planner",
+     "label": "Only Planner (a)"
+    },
+    {
+     "description": "$1.00 to read and $1.00 to write a million tokens (about 750,000 words)",
+     "id": "a/reviewer",
+     "label": "Only Reviewer (a)"
+    },
+    {
+     "description": "$1.00 to read and $1.00 to write a million tokens (about 750,000 words)",
+     "id": "b/coder2",
+     "label": "Only Coder2 (b)"
+    }
+   ],
+   "other_hint": "Type a model, like deepseek/deepseek-v4-flash",
+   "question": "Use only one AI model for the whole project?",
+   "recommended": "any",
+   "source": {},
+   "stamp": "7c6307621f"
+  },
+  {
+   "allow_other": true,
+   "answer": null,
    "detail": "",
    "header": "Look",
    "id": "look",

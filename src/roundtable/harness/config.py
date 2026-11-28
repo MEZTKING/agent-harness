@@ -73,7 +73,7 @@ DEFAULT_PRICING: dict[str, dict] = {
 }
 
 PROVIDER_TYPES = ("anthropic", "openai_compat", "openai_images", "chat_images", "retrodiffusion", "plugin", "scripted",
-                  "scripted_images", "cli", "elevenlabs_sound", "stable_audio")  # the last two: sound (wave 9)
+                  "scripted_images", "cli", "elevenlabs_sound", "stable_audio", "voicestudio")  # the last three: sound (wave 9, 1.5.1)
 ROLE_KINDS = ("chat", "image", "sound")
 CLIENT_OPTS = ("auth_header", "auth_prefix", "headers", "query")  # extra openai_compat settings
 
@@ -119,7 +119,9 @@ FEATURE_SECTIONS = ("breaker", "gate", "notify", "automation", "tools", "compact
                     "integrations", "winshot", "emulator",
                     # wave 9 (sound, the office, languages, the rows once declined, the proof run)
                     "sound", "office", "language", "translate", "counts", "otel", "webphone", "proofrun",
-                    "todo_actions")
+                    "todo_actions",
+                    # 1.6: the asset finder (assets/finder.py) and the asset stage (harness/assetstage.py)
+                    "assets")
 
 
 def section(cfg: Any, name: str) -> dict[str, Any]:
@@ -323,6 +325,11 @@ class HarnessConfig:
             from ..providers.stable_audio import StableAudioProvider
 
             inst = StableAudioProvider(name, api_key_env=spec.get("api_key_env", "STABILITY_API_KEY"),
+                                       base_url=spec.get("base_url"))
+        elif kind == "voicestudio":  # free sound effects and voices on the owner's PC, over HTTP only (1.5.1)
+            from ..providers.voicestudio import VoiceStudioProvider
+
+            inst = VoiceStudioProvider(name, api_key_env=spec.get("api_key_env", "OMNIVOICE_API_KEY"),
                                        base_url=spec.get("base_url"))
         elif kind == "cli":  # Claude Code or Codex on this computer, the owner's own subscriptions
             from ..providers.cli_engine import CliEngine

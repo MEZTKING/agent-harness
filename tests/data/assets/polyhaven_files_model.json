@@ -1,0 +1,31 @@
+{
+  "gltf": {
+    "1k": {
+      "gltf": {
+        "url": "https://dl.example-cdn.test/ph/mossy_oak_tree_1k.gltf",
+        "size": 20,
+        "md5": "MD5_MAIN",
+        "include": {
+          "textures/mossy_oak_tree_diff_1k.jpg": {
+            "url": "https://dl.example-cdn.test/ph/diff.jpg",
+            "size": 10,
+            "md5": "MD5_TEX"
+          },
+          "mossy_oak_tree.bin": {
+            "url": "https://dl.example-cdn.test/ph/tree.bin",
+            "size": 8,
+            "md5": "MD5_BIN"
+          }
+        }
+      }
+    },
+    "2k": {
+      "gltf": {
+        "url": "https://dl.example-cdn.test/ph/mossy_oak_tree_2k.gltf",
+        "size": 99999999999,
+        "md5": "x"
+      }
+    }
+  },
+  "blend": {}
+}

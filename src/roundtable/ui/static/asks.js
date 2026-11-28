@@ -4,6 +4,7 @@
 // A command waiting for "Ask me first" shows the whole command (a long one folded, with Show all).
 // A question may carry a timer (asktimer.py): the card says what happens when it runs out, and typing an
 // answer holds the clock while you write.
+import { thumbOf, style as assetStyle } from "./assets.js";
 import { h, fill, get, post, toast, projectName, q } from "./core.js";
 import { readIn } from "./language.js";
 import { t as wt } from "./words.js";
@@ -106,6 +107,7 @@ export function askCard(ask, onAnswer, opts = {}) {
     else if (ev.key === "Enter" && ask.multi) { ev.preventDefault(); send([...picked]); }
   });
   function draw() {
+    if (ask.asset) assetStyle();
     const rec = ask.recommended, options = ask.options || [];
     const optButtons = options.map((o, i) => {
       const on = picked.has(o.id);
@@ -125,7 +127,7 @@ export function askCard(ask, onAnswer, opts = {}) {
         KIND_WORDS[ask.kind] !== "" ? h("span", { class: "chip" }, ask.header || KIND_WORDS[ask.kind] || "Question") : null,
         opts.project ? h("span", { class: "ask-proj" }, opts.project) : null,
         ask.answer ? h("span", { class: "pill good" }, "Answered") : null),
-      h("h3", { class: "ask-q" }, ask.question),
+      ask.asset ? h("div", { class: "as-face" }, thumbOf(ask.asset, ask.asset.title, ask.path || ""), h("h3", { class: "ask-q" }, ask.question)) : h("h3", { class: "ask-q" }, ask.question),
       ask.detail ? readIn(h("div", {}, h("p", { class: "ask-detail" }, ask.detail)), ask.detail, "a question's reasons", ask.path) : null,
       ask.kind === "command" ? commandBlock(ask) : null,
       ask.engine && ask.path ? engineOffer(ask) : null,

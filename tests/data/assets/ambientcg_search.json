@@ -1,0 +1,77 @@
+{
+  "numberOfResults": 2,
+  "foundAssets": [
+    {
+      "assetId": "Bark042",
+      "displayName": "Bark 042",
+      "dataType": "Material",
+      "tags": [
+        "bark",
+        "tree",
+        "forest",
+        "wood"
+      ],
+      "shortLink": "https://ambientcg.com/a/Bark042",
+      "previewImage": {
+        "256-PNG": "https://media.example-cdn.test/Bark042.png"
+      },
+      "downloadFolders": {
+        "default": {
+          "downloadFiletypeCategories": {
+            "zip": {
+              "downloads": [
+                {
+                  "downloadLink": "https://ambientcg.com/get?file=Bark042_1K-JPG.zip",
+                  "fileName": "Bark042_1K-JPG.zip",
+                  "size": 300,
+                  "attribute": "1K-JPG"
+                },
+                {
+                  "downloadLink": "https://ambientcg.com/get?file=Bark042_4K-JPG.zip",
+                  "fileName": "Bark042_4K-JPG.zip",
+                  "size": 9000000,
+                  "attribute": "4K-JPG"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "assetId": "Moss007",
+      "displayName": "Moss 007",
+      "dataType": "Material",
+      "tags": [
+        "moss",
+        "forest",
+        "ground"
+      ],
+      "shortLink": "https://ambientcg.com/a/Moss007",
+      "downloadFolders": {
+        "default": {
+          "downloadFiletypeCategories": {
+            "zip": {
+              "downloads": [
+                {
+                  "downloadLink": "https://ambientcg.com/get?file=Moss007_1K-PNG.zip",
+                  "fileName": "Moss007_1K-PNG.zip",
+                  "size": 400,
+                  "attribute": "1K-PNG"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "assetId": "NoDownloads1",
+      "displayName": "Nothing",
+      "dataType": "Material",
+      "tags": [
+        "forest"
+      ]
+    }
+  ]
+}

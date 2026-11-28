@@ -8,6 +8,27 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.6.0, what the PC still has to prove** (28 November, the 1.6.0 integration; no PC folder was shared): the Fab
+  route end to end on the owner's PC (Already have it opens Unreal and the Fab page, the owner presses Add to
+  Project, Content/ is watched, Unreal MCP is asked, the ledger written); the Unreal MCP tool's real name
+  (`list_assets` is assumed in `onpc.check_in_editor`); where the Epic launcher keeps its downloads (`vault_cache_dirs`)
+  and where the Fab window sits in Unreal 5.8; Unreal already open is not detected, so Already have it may start a
+  second editor (`after_have_it(editor_running=…)` is never set yet); one real Sketchfab CC0 fetch with the owner's
+  token; VoiceStudio's real answers at 127.0.0.1:3900 and whether a Remote Control session on the PC sets
+  `CLAUDE_CODE_REMOTE` (it would wrongly call VoiceStudio "on your PC only"). → 1.6.x.
+- **The phone's own chat brain doesn't keep to a project's models** (28 November, 1.6.0): `models_allowed` lives in
+  the project's own settings on the PC (`.harness/project.yaml`), which the hub doesn't carry, so the phone's Hub-mode
+  answer (`PhoneBrain`, DeepSeek V4 Flash fixed in code) can't see it. Its `/models` card is sent to the PC, which
+  does keep to it. What would close it: the PC writes the allowed models into the project's status page in the hub
+  and `PhoneBrain` refuses (with a plain line) when V4 Flash isn't on the list. → 1.6.x.
+- **Asset pictures, what 1.6.0 leaves** (28 November): a Google Font's card has no sample line drawn in the font
+  itself (it shows the letters placeholder); a Godot asset's screenshots are skipped when they are hosted outside the
+  sources' own sites (`assetstage.HOSTS`); on the phone in Hub mode the bigger view has only the card's thumbnail and
+  facts (the full pictures need the PC); the workspace's text search (`search` tool) doesn't yet check
+  `ledger.may_send_to_model` the way `read_file` and attaching do. → 1.6.x.
+- **The asset finder's web-search sources don't count against a task's own search limit** (28 November): they now
+  use the owner's search settings and count in the project's daily total (`cards.searching`), but not per task. → 1.6.x.
+
 - **A PC told to carry on a project whose files it doesn't have says nothing** (28 November, wave 9, w9-letters):
   cloning the project from its hub agent's `repo:` is not built. → 1.5.x.
 - **A hub request can't be proven to come from a tap** (28 November, Fable's security list for the phone's DeepSeek
@@ -319,3 +340,13 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
   (25 November): items are matched by wording.
 - **A task that ran out of steps with no fallback model ended the run** (26 November,
   `2e1b1ba`): it now carries on once, from the files it already wrote.
+
+## Translation runs (found 28 November 2026, the first real run; for 1.5.1)
+Fixed in 1.6.0: the price now counts what each call really sends and is scaled to the real run (`translate.call_shape`,
+`MEASURED`: eleven tables priced at about $0.94 against 95 cents paid), and a language run again sends only the
+sentences it hasn't got (`translate.missing`; `save_table` adds them to the file). Still open: the harness's own count
+doesn't take DeepSeek's cache discount, and 77 Turkish sentences plus the 1.6 sentences wait for a priced top-up.
+- The price shown before a run was about half the real cost: about $0.048 a language quoted, $0.07–0.12 charged (eleven languages: $0.53 quoted, $1.00 counted).
+- The harness's own count was higher than the real fall in the DeepSeek balance ($1.00 counted, $0.86 real): it doesn't count DeepSeek's discount for text it has seen before (cache hits).
+- Running a language again re-translated every sentence instead of only the ones still in English (Turkish: 617 missing, but all 2,417 were sent again, about 9 cents).
+- 77 Turkish sentences are still English.

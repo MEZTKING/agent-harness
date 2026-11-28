@@ -51,6 +51,8 @@ KNOWN_KEYS = {
     "ROUNDTABLE_GITHUB_TOKEN": "GitHub",
     "BRAVE_API_KEY": "Brave Search",  # web search for builders (harness/websearch.py)
     "TAVILY_API_KEY": "Tavily",
+    "SKETCHFAB_API_TOKEN": "Sketchfab (ready-made 3D models)",  # assets/sources/sketchfab.py
+    "FREESOUND_API_KEY": "Freesound (sounds, for projects not for sale)",  # assets/sources/freesound.py
 }
 
 
@@ -464,6 +466,9 @@ def start_server(paths: Paths, keystore: KeyStore, port: int | None = None):
     otelapi.start(app)  # the coding helpers' telemetry on 127.0.0.1, only when switched on
     app.phone.start()  # phone access, if it was turned on in Settings
     app.preview.start()  # the projects' own apps, for their Live tabs
+    from .ui import soundapi  # VoiceStudio first when it answers on this PC (the owner's "you can use this")
+
+    threading.Thread(target=soundapi.adopt_voicestudio, args=(app,), daemon=True, name="voicestudio").start()
     threading.Thread(target=httpd.serve_forever, daemon=True, name="ui-server").start()
     return httpd, app
 

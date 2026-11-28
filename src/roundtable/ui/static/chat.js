@@ -272,7 +272,7 @@ export function chatView(chat, opts = {}) {
     const sig = JSON.stringify([l.text, l.thinking, l.card, l.state, l.cost_usd, l.files, l.model, me]);
     const had = nodes.get(l.id);
     if (had && had.sig === sig) return had.node;
-    const node = lineNode(l, { chat, name, trusted: trustOf(l), onLine: (x) => { merge([x]); draw(); } });
+    const node = lineNode(l, { chat, name, project: opts.project || "", trusted: trustOf(l), onLine: (x) => { merge([x]); draw(); } });
     if (!first && !seen.has(l.id)) node.classList.add("new");
     seen.add(l.id);
     nodes.set(l.id, { sig, node });
@@ -426,8 +426,8 @@ function typer(el) {
 function lineNode(l, ctx) {
   if (l.who === "agent") return agentLine(l);
   if (l.who === "app") {
-    return h("div", { class: "cv-notice", role: "status" }, h("span", { class: "cv-notice-text", raw: true }, l.text),
-      l.card ? chatCard(l.card, { chat: ctx.chat, plain: true, onLine: ctx.onLine }) : null);
+    return h("div", { class: "cv-notice", role: "status" }, l.card && l.card.asset ? null : h("span", { class: "cv-notice-text", raw: true }, l.text),
+      l.card ? chatCard(l.card, { chat: ctx.chat, project: ctx.project, plain: !l.card.asset, onLine: ctx.onLine }) : null);
   }
   if (l.who === "owner") {
     return h("div", { class: "cv-row you" },
@@ -446,7 +446,7 @@ function lineNode(l, ctx) {
     : null;
   return h("div", { class: "cv-row them" }, h("span", { class: "cv-who" }, who),
     h("div", { class: "cv-bubble" }, richText(l.text),
-      l.card ? chatCard(l.card, { chat: ctx.chat, trusted: ctx.trusted, onLine: ctx.onLine }) : null),
+      l.card ? chatCard(l.card, { chat: ctx.chat, project: ctx.project, trusted: ctx.trusted, onLine: ctx.onLine }) : null),
     filesOf(l, ctx.chat),
     h("div", { class: "cv-foot" },
       l.device ? h("span", { raw: true, title: t("Which device answered") }, l.device) : null,

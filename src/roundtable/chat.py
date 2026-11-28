@@ -270,11 +270,30 @@ def _candidates(cfg) -> list[Any]:
     return uniq
 
 
+def _chosen(cfg, project) -> list[Any]:
+    """A project kept to some models (``models_allowed``): those the chat can use, in the owner's order, first."""
+    if not project:
+        return []
+    try:
+        from .harness import onlymodels
+        from .harness import projectsettings as ps
+
+        return onlymodels.listed(cfg, ps.load(Path(project)).values, "chat")
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _project_candidates(cfg, project) -> list[Any]:
+    chosen = _chosen(cfg, project)
+    return chosen + [r for r in _candidates(cfg) if str(r) not in {str(c) for c in chosen}]
+
+
 def model_for(cfg, project) -> Any:
-    """The ModelRef that answers ``project``'s chat (None: Hall, or the app's own choice); never one in NEVER."""
+    """The ModelRef that answers ``project``'s chat (None: Hall, or the app's own choice); never one in NEVER.
+    A project kept to some models is answered by one of them (onlymodels.py)."""
     if cfg is None:
         return None
-    for ref in _candidates(cfg):
+    for ref in _project_candidates(cfg, project):
         if _usable(cfg, ref) and _allowed(cfg, project, ref):
             return ref
     return None
@@ -283,7 +302,7 @@ def model_for(cfg, project) -> Any:
 def _seeing_model(cfg, project) -> Any:
     from .attachments import can_see
 
-    for ref in _candidates(cfg):
+    for ref in _project_candidates(cfg, project):
         if _usable(cfg, ref) and _allowed(cfg, project, ref) and can_see(cfg, str(ref)):
             return ref
     return None
@@ -383,6 +402,8 @@ CARDS: dict[str, dict[str, Any]] = {
     "stop": {"kind": "free", "where": "here", "title": "Stop what's running", "button": "Stop", "args": ""},
     "model": {"kind": "free", "where": "project", "title": "Use the {arg} set of models", "button": "Switch",
               "args": "[budget | balanced | quality]"},
+    "models": {"kind": "plain", "where": "project", "title": "Use only {arg} for this whole project",
+               "button": "Use only it", "args": "[only <model> | any]"},
     "compact": {"kind": "spend", "where": "here", "title": "Sum up this chat", "button": "Sum it up", "args": ""},
     "test": {"kind": "plain", "where": "here", "title": "Run the project's own tests", "button": "Run them",
              "args": ""},
@@ -843,7 +864,7 @@ def _answer(app, chat, owner, turn, on_delta, aloud, stop, force_model) -> dict[
             line["text"] += "\n\nI can't see pictures, so I went by its name and your words."
             card = card_for(app, chat, "Action: /see")
     if card is not None:
-        auto = CARDS[_card_name(card)]["kind"] == "free" or _free_autopilot(card)
+        auto = _kind_of(card) == "free"
         if auto and typed_here and trusted and not used_tools and not text_files:
             done = _run_now(app, chat, info, card, pc=True)
             line["text"] = (line["text"] + "\n\n" + done["reply"]).strip()
@@ -1005,6 +1026,24 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
         if words and not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", words[0].lower()):
             return None
         arg = words[0].lower() if words else ""
+    if name == "models":
+        if not words:
+            pass  # just the list: free, below
+        elif words[0].lower() == "only" and len(words) == 2 and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./:-]+",
+                                                                              words[1]):
+            arg = words[1]
+            rest = f"only {arg}"
+            try:
+                cfg0 = _cfg(app)
+                pid = arg.split("/", 1)[0]
+                if cfg0 is not None and pid not in (cfg0.providers or {}) and pid not in getattr(cfg0, "_instances", {}):
+                    return None  # a service this computer doesn't have: no card to tap
+            except Exception:  # noqa: BLE001
+                pass
+        elif words[0].lower() in ("any", "all"):
+            rest = "any"
+        else:
+            return None
     if name == "autopilot":
         state = (words[0].lower() if words else "status")
         if state not in ("on", "off", "status"):
@@ -1041,11 +1080,17 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
         "{option}", option).replace("{arg}", arg)
     if name == "model" and not arg:
         title = "Say which set of models this project uses"
+    if name == "models" and not rest:
+        title = "Show which models may work on this project"
+    if name == "models" and rest == "any":
+        title = "Let any of your models work on this project"
     cfg = _cfg(app)
     price = None
     kind = spec["kind"]
     if name == "autopilot" and arg.split()[0] != "on":
         kind = "free"
+    if name == "models" and not rest:
+        kind = "free"  # only shows the list
     if kind == "spend":
         if name in ("run", "next", "approve", "build", "accept"):
             price = _project_price(app, info, name, rest if name in ("build",) and rest != "accepted" else "")
@@ -1102,8 +1147,8 @@ def _find_project(app, words: str) -> dict[str, Any] | None:
 def _kind_of(card: dict[str, Any]) -> str:
     name = _card_name(card)
     spec = CARDS.get(name) or {}
-    if name == "autopilot" and _free_autopilot(card):
-        return "free"
+    if (name == "autopilot" and _free_autopilot(card)) or str(card.get("command") or "").strip() == "/models":
+        return "free"  # only says how it is
     return spec.get("kind", "plain")
 
 
@@ -1254,6 +1299,8 @@ def tap(app, chat: str, card_id: str, confirmed: bool = False, button: str = "do
     if line is None:
         raise ChatError("That card isn't in this chat any more. Refresh the chat and ask again.")
     card = dict(line["card"])
+    if str(card.get("id") or "").startswith("asset-"):  # a ready-made asset's card (harness/assetstage.py)
+        return _tap_asset(app, chat, line, card, button, confirmed)
     if line["who"] == "app":
         return _tap_app(app, chat, line, card, button, confirmed)
     owner = next((x for x in lines if x["id"] == line.get("answers")), None)
@@ -1325,6 +1372,76 @@ def _tap_app(app, chat, line, card, button, confirmed) -> dict[str, Any]:
     if button == "not_now":
         return chatstore.public(chatstore.update(home, hub, chat, line, card={**card, "state": "cancelled"}))
     return chatstore.public(line)  # add_key, change_key, top_up, setup_phone: the app opens its own form
+
+
+ASSET_WAIT = None  # tests: a threading.Event set when a tapped asset's work has finished
+
+
+def _tap_asset(app, chat, line, card, button, confirmed) -> dict[str, Any]:
+    """A tap on a ready-made asset's card. Honoured only on the machine that wrote it, which holds the project and
+    the offer; the offer is read again from the project's own file, never from the card. Use it fetches in the
+    background (the card says "running", then what was added)."""
+    from . import chatstore
+    from .harness import assetstage
+
+    home, hub = home_of(app), _hub(app)
+    if button not in ("use", "not_this", "open", "have_it"):
+        raise ChatError("That button isn't one this card has. Refresh the chat and tap it again.")
+    if line.get("who") != "app" or line.get("_writer") != _me()["id"]:
+        raise ChatError("This was offered on another computer, which holds the project's files: tap it there, or "
+                        "from your phone.")
+    info = _info(app, chat)
+    path = info.get("path") or ""
+    if info["kind"] != "here" or not path:
+        raise ChatError("This project's files aren't on this computer. Tap it on the computer that holds them.")
+    o = assetstage.offer_for_card(path, card["id"])
+    if o is None:
+        raise ChatError("That ready-made option isn't in this project any more. Ask for a new search in the chat.")
+    if button == "open":
+        return chatstore.public(line)  # the app opens the page itself (card.asset.link, checked by the app)
+    if card.get("state") not in ("open", "queued"):
+        return chatstore.public(line)
+    if button == "use" and card.get("confirm") and not confirmed:
+        raise ChatError(card["confirm"])
+    cfg = _cfg(app)
+    if cfg is None:
+        raise ChatError("The harness's settings aren't set up on this computer yet. Run the set-up in Settings first.")
+    from .harness.orchestrator import Orchestrator
+
+    def answer() -> dict[str, Any]:
+        return Orchestrator(cfg, path).asset_answer(o["id"], button, confirmed=bool(confirmed))
+
+    if button == "not_this":
+        answer()
+        return chatstore.public(chatstore.update(home, hub, chat, line, card={**card, "state": "cancelled"},
+                                                 words="Not this one."))
+    if button == "have_it":
+        got = answer()
+        state = "done" if got.get("state") in ("added", "used") else "queued"
+        return chatstore.public(chatstore.update(
+            home, hub, chat, line, words=got.get("reply") or "",
+            card={**card, "state": state, "buttons": [] if state == "done" else
+                  [{"id": "not_this", "words": BUTTON_WORDS["not_this"]}],
+                  **({"queued_for": "your PC"} if state == "queued" else {})}))
+    upd = chatstore.update(home, hub, chat, line, card={**card, "state": "running"}, words="Fetching it…")
+
+    def work() -> None:
+        try:
+            got = answer()
+        except Exception as e:  # noqa: BLE001 - the card says so, in plain words
+            got = {"ok": False, "reply": f"It couldn't be added ({type(e).__name__}). Tap Use it again later."}
+        try:
+            words = got.get("reply") or ""
+            if not got.get("ok"):  # a card never goes back to open: the list of ready-made assets offers it again
+                words += " You can try again from Ready-made assets on the project's page."
+            chatstore.update(home, hub, chat, upd, words=words.strip(),
+                             card={**card, "state": "done" if got.get("ok") else "cancelled", "buttons": []})
+        finally:
+            if ASSET_WAIT is not None:
+                ASSET_WAIT.set()
+
+    threading.Thread(target=work, daemon=True, name="chat-asset").start()
+    return chatstore.public(upd)
 
 
 def _tap_see(app, chat, line, owner, card) -> dict[str, Any]:
@@ -1528,7 +1645,8 @@ def cannot(why: str, **vals: Any) -> dict[str, Any]:
 
 BUTTON_WORDS = {"do": "Do it", "not_now": "Not now", "cancel": "Cancel", "here": "Run it on This phone instead",
                 "setup_phone": "Set up This phone first", "add_key": "Add a DeepSeek key",
-                "change_key": "Change the key", "top_up": "Top up", "raise_today": "Raise it for today"}
+                "change_key": "Change the key", "top_up": "Top up", "raise_today": "Raise it for today",
+                "use": "Use it", "not_this": "Not this one", "open": "Open its page", "have_it": "Already have it"}
 
 
 def wrote_to_you(app) -> list[dict[str, Any]]:

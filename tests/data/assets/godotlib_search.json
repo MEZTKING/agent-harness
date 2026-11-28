@@ -1,0 +1,44 @@
+{
+  "result": [
+    {
+      "asset_id": "9001",
+      "title": "Talky Dialogue",
+      "author": "Fin Pretend",
+      "category": "Scripts",
+      "godot_version": "4.2",
+      "rating": "0",
+      "cost": "MIT",
+      "support_level": "community",
+      "icon_url": "https://raw.example-icons.test/talky.png",
+      "version_string": "1.2.0"
+    },
+    {
+      "asset_id": "9002",
+      "title": "Copyleft Dialogue",
+      "author": "Gil Notreal",
+      "category": "Tools",
+      "godot_version": "4.1",
+      "rating": "0",
+      "cost": "GPLv3",
+      "support_level": "community",
+      "icon_url": "",
+      "version_string": "0.3"
+    },
+    {
+      "asset_id": "9003",
+      "title": "Mystery Dialogue",
+      "author": "Hal Imaginary",
+      "category": "Scripts",
+      "godot_version": "4.0",
+      "rating": "0",
+      "cost": "Custom",
+      "support_level": "testing",
+      "icon_url": "",
+      "version_string": "1"
+    }
+  ],
+  "page": 0,
+  "pages": 1,
+  "page_length": 3,
+  "total_items": 3
+}

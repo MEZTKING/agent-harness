@@ -343,7 +343,9 @@ def _seeing_ref(cfg: Any, settings: Settings) -> Any:
                 return ref
         except Exception:  # an unknown provider: try the next one
             continue
-    return None
+    from .onlymodels import seeing_extra  # a project kept to some models: the one the owner let look
+
+    return seeing_extra(cfg)
 
 
 def _picture_files(project_root: Path, before_rec: dict[str, Any] | None, after_rec: dict[str, Any] | None,

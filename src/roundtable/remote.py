@@ -43,7 +43,7 @@ from typing import Any, Callable
 PREFIX = "roundtable:"
 FOLDER = "project_folder"  # which project a command is for, when several share one hub agent (``harness``)
 MACHINE = "machine"  # which machine a command is for (sync.this_machine()["id"]); none: whichever runs it
-LONG = {"show_it", "revise", "approve", "run", "retry", "skip", "accept", "ask", "looks", "answer", "carry_on", "build"}
+LONG = {"asset", "show_it", "revise", "approve", "run", "retry", "skip", "accept", "ask", "looks", "answer", "carry_on", "build"}
 _busy: set[str] = set()
 _busy_lock = threading.Lock()
 
@@ -119,13 +119,55 @@ def execute(cfg, project: Path, cmd: dict[str, Any], log: Callable[[str], None] 
         r = orch.set_profile(str(kw.get("name", "")))
         costs = ", ".join(f"{n} about ${e.get('cost_usd') or 0:.2f}" for n, e in r["estimates"].items())
         return f"This project now uses the {r['profile']} setting. Estimates: {costs}."
+    if action == "models":  # /models from the phone's chat: "only <model>" or "any" (harness/onlymodels.py)
+        return models_command(orch, cfg, kw)
     if action == "show_it":
         return orch.show_it_now()["reply"]
     if action == "steer":
         return orch.steer(kw.get("text", ""))["reply"]
     if action == "ask":
         return orch.ask(kw.get("text", ""))["reply"]
+    if action == "asset":  # a ready-made asset's card tapped on the phone: the offer is read again here
+        return asset_command(orch, kw, cmd)
     return f"Unknown action {action!r}."
+
+
+def models_command(orch, cfg, kw: dict[str, Any]) -> str:
+    """{"text": "only <service/model>" | "any"}: keep the project to one model, or let any work again."""
+    from .harness import onlymodels
+    from .harness.config import ModelRef
+
+    words = str(kw.get("text") or "").split()
+    if words and words[0].lower() in ("any", "all", "every", "clear"):
+        onlymodels.preset(orch.project.root, None, list(cfg.profiles))
+        return "Done: any of your models may work on this project again."
+    if len(words) == 2 and words[0].lower() == "only":
+        try:
+            ref = ModelRef.parse(words[1])
+        except ValueError:
+            return "Couldn't do that: say the model as service/model, like /models only deepseek/deepseek-v4-flash."
+        if ref.provider not in (cfg.providers or {}) and ref.provider not in getattr(cfg, "_instances", {}):
+            return f"Couldn't do that: {ref.provider} isn't set up on the PC. Add it in Settings → AI services first."
+        onlymodels.preset(orch.project.root, str(ref), list(cfg.profiles))
+        return f"Done: only {ref} works on this project now. Say /models any to undo it."
+    return "Couldn't do that: say /models only <model> or /models any."
+
+
+def asset_command(orch, kw: dict[str, Any], cmd: dict[str, Any]) -> str:
+    """{"card": "asset-…", "button": use | not_this | have_it, "confirmed"?}: the same as tapping the card on the
+    PC (harness/assetstage.py). The card's offer is looked up in this project's own offers file."""
+    from .harness import assetstage
+
+    o = assetstage.offer_for_card(orch.project.root, str(kw.get("card") or cmd.get("chat_card") or ""))
+    if o is None:
+        return "Couldn't do that: that ready-made option isn't in this project any more. Ask for a new search."
+    button = str(kw.get("button") or "")
+    if button not in ("use", "not_this", "have_it"):
+        return "Couldn't do that: the card's button wasn't one the PC knows."
+    got = orch.asset_answer(o["id"], button, confirmed=kw.get("confirmed") is True, by="owner's phone")
+    if got.get("confirm"):
+        return f"Are you sure? {got['confirm']} Tap Use it again and say yes."
+    return got.get("reply") or ("Done." if got.get("ok") else "Couldn't do that.")
 
 
 TROUBLE = re.compile(r"\b(couldn'?t|could not|can'?t|cannot|refused|failed|blocked|unknown action|isn't|not allowed|"

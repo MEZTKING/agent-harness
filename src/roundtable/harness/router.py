@@ -172,7 +172,7 @@ class RouterStage:
             values = self.project_settings().values
         except Exception:  # noqa: BLE001 - a settings mistake: the careful answer
             return True
-        if makers._names(values, "providers_allowed") or makers._names(values, "makers_allowed"):
+        if makers.kept(values):  # services, makers or models (models_allowed)
             return True
         try:
             return bool(self._repo_mode())

@@ -64,6 +64,38 @@ whether it answers and its tools. The details of `mcp_servers` are in [mcp.md](m
 Then write your idea as usual (`roundtable new`, `plan`, `approve`, `run`). Tasks for the
 `unreal_builder` role are done inside the open editor; keep it open while the run goes.
 
+## 5. Fab assets in your project
+
+The harness's asset finder can suggest ready-made kits from **Fab** (Epic's store, with Quixel
+Megascans) instead of building them. It never buys anything, never signs in to Epic and never presses
+a button on Fab for you: Fab's terms forbid automated access, and you asked that you press *Add to
+Project* yourself.
+
+How it goes:
+
+1. **The card.** In the project's chat you see a Fab card: the title, the price ("see Fab" until you
+   open it), what the licence allows, and **Open on Fab**, **Already have it**, **Not this one**. Kits
+   already in your Fab library come first ("You already have it").
+2. **You get it.** *Open on Fab* opens the listing in your browser. Buy it or add it to your library
+   there, as you always do.
+3. **Already have it.** On your PC the harness opens your project in Unreal (if it isn't open) and the
+   listing page, and shows: *"Press Add to Project; I've opened it for you."* In Unreal the same button
+   is in **Window → Fab** (or the Fab button in the Content Drawer) → **My Library**.
+4. **It notices.** The harness watches the project's `Content` folder, sees the new folder appear,
+   asks Unreal MCP whether the assets load, and records it in `assets/ASSETS.json` and
+   `assets/CREDITS.md`.
+5. **It keeps it safe.** A Fab asset (Standard Licence) is never put in a public repository, never
+   sent to an AI model (builders get its name and file list only), and never given to a cloud
+   builder: tasks that need it run on your PC. Its folder is kept out of git unless the repository is
+   private and you agree to Git LFS.
+
+A Fab download for another engine (FBX, glTF…) is picked up from your **Downloads** folder instead.
+The same "Open, then Already have it" card is used for Mixamo, itch.io, OpenGameArt, Quaternius and
+Freesound; BlenderKit assets are added in Blender through BlenderKit's own add-on.
+
+Where the code is: `src/roundtable/assets/sources/fab.py` (finding: public web search and your own
+library, never fab.com itself), `src/roundtable/assets/onpc.py` (opening, watching, recording).
+
 ## If something goes wrong
 
 - **"Unreal isn't answering"**: the editor is closed, the project is still loading, or the

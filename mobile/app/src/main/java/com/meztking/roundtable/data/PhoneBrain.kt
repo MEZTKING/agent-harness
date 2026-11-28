@@ -197,7 +197,7 @@ data class Parsed(val command: PhoneCommand, val arg: String, val capUsd: Double
     fun fields(): Map<String, Any?> = buildMap {
         when (command.action) {
             "retry", "skip", "accept" -> put("task", arg)
-            "note", "revise", "looks" -> put("text", arg)
+            "note", "revise", "looks", "models" -> put("text", arg)
             "profile" -> put("name", arg)
             "todo_done" -> put("id", arg)
             "choose" -> { put("decision", arg.substringBefore(' ')); put("option", arg.substringAfter(' ', "")) }
@@ -220,12 +220,14 @@ object PhoneCommands {
         PhoneCommand("note", "<words>", "tell the planner something", false, false, "note", "Tell it"),
         PhoneCommand("pictures", "", "show pictures of the app now", false, false, "show_it", "Show me"),
         PhoneCommand("model", "<Budget|Balanced|Quality>", "which set of models does the work", false, false, "profile", "Switch"),
+        PhoneCommand("models", "[only <model> | any]", "keep this project to one AI model, or let any work", false, false, "models", "Switch"),
         PhoneCommand("choose", "<decision> <option>", "choose an option in the plan", false, false, "choose", "Choose"),
         PhoneCommand("autopilot", "<on|off>", "turn autopilot on or off", false, false, "autopilot", "Switch"),
         PhoneCommand("todo", "done <id>", "mark a to-do done", false, false, "todo_done", "Mark it done"),
     )
     private val CAP = Regex("\\b(?:at most|stops? at|no more than|up to|cap(?:ped)? at)\\s*\\$?\\s*(\\d+(?:\\.\\d{1,2})?)\\s*(?:dollars?|usd)?", RegexOption.IGNORE_CASE)
     private val TASK = Regex("^[A-Za-z0-9._-]{1,24}$")
+    private val MODEL_ID = Regex("^[A-Za-z0-9._-]{1,40}/[A-Za-z0-9._:/@-]{1,80}$")
 
     /** The `Action:` line at the end of an answer, if any, and the answer without it. */
     fun split(answer: String): Pair<String, String?> {
@@ -255,6 +257,7 @@ object PhoneCommands {
             "profile" -> rest.lowercase() in setOf("budget", "balanced", "quality").also { rest = rest.replaceFirstChar { ch -> ch.uppercase() } }
             "choose" -> rest.split(' ').size >= 2 && TASK.matches(rest.substringBefore(' '))
             "autopilot" -> rest.lowercase() in setOf("on", "off")
+            "models" -> rest.lowercase() == "any" || rest.split(' ').let { w -> w.size == 2 && w[0].lowercase() == "only" && MODEL_ID.matches(w[1]) }
             "run" -> if (c.name == "build") rest.isBlank() || rest.lowercase() in setOf("accepted", "the accepted ideas", "accepted ideas") else rest.isBlank()
             else -> rest.isBlank()
         }
@@ -282,6 +285,7 @@ object PhoneCommands {
             "note" -> "Tell the planner"
             "pictures" -> "Show pictures of the app now"
             "model" -> "Use the ${p.arg} models"
+            "models" -> if (p.arg.lowercase() == "any") "Let any model work on this project" else "Use only ${p.arg.substringAfter(' ')} for this project"
             "choose" -> "Choose ${p.arg.substringAfter(' ')} for ${p.arg.substringBefore(' ')}"
             "autopilot" -> "Turn autopilot ${p.arg.lowercase()}"
             else -> "Mark to-do ${p.arg} done"
@@ -517,6 +521,19 @@ class PhoneBrain(
                 return this.chat.append(chat, update("cancelled", if (c.state == "queued")
                     Words.t("Cancelled. If your PC has already started it, stop it from the project.") else Words.t("Not done.")))
             }
+        }
+        // a ready-made asset's card: written by the PC that holds the project; the phone asks that PC (it reads the
+        // offer again from its own file), never acts on the card's words itself
+        if (AssetFace.isAssetCard(c.id)) {
+            if (button == "open") return carrier // the screen opens its page
+            if (button !in setOf("use", "not_this", "have_it") || c.state != "open") return carrier
+            if (button == "use" && c.confirm != null && !confirmed) return carrier
+            val sender = commands ?: return ChatWords.note(Words.t("The hub isn't set up on this phone, so nothing can be sent."), seat = this.chat.seat)
+            sender.send("asset", mapOf("card" to c.id, "button" to button, "confirmed" to confirmed, "chat" to chat,
+                "chat_turn" to (carrier.answers ?: carrier.id), "chat_card" to c.id))
+            val who = lastListened(files, clock())
+            val queued = if (who != null) Words.t("{pc} · last listened {ago}", "pc" to who.name, "ago" to who.ago) else Words.t("your PC")
+            return this.chat.append(chat, update("queued", Words.t("Sent to {who}.", "who" to queued), listOf(ChatWords.button("cancel")), queued))
         }
         // what runs: only the checked command of a card this phone built in answer to its own owner's line
         val parsed = PhoneCommands.parse(c.command) ?: return ChatWords.note(Words.t("That card can't be done. Ask again."), seat = this.chat.seat)

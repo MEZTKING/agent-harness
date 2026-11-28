@@ -64,6 +64,7 @@ from .charterstage import CharterStage
 from .recallstage import RecallStage
 from .skillstage import SkillStage
 from .soundstage import SoundStage
+from .assetstage import AssetStage
 from ..improve.canary import WatchStage
 from .gate import Gate
 from ..plugins.host import begin_run as plugins_begin_run, notify as plugins_notify
@@ -232,6 +233,16 @@ def due_cheap_runs(cfg) -> list[Path]:
 MAX_TAGS = 6
 
 
+SPEAKING_TYPES = ("voicestudio", "elevenlabs_sound")  # sound services that can also speak lines (1.5.1)
+
+
+def role_speaks(cfg, role) -> bool:
+    """A sound role one of whose services can speak: the planner may then plan a few spoken lines."""
+    providers = getattr(cfg, "providers", None) or {}
+    return role.kind == "sound" and any((providers.get(m.provider) or {}).get("type") in SPEAKING_TYPES
+                                        for m in role.models)
+
+
 def _tags(raw: Any) -> list[str]:
     """A task's tags as the planner gave them: at most six short lower-case words, no repeats."""
     if isinstance(raw, str):
@@ -308,7 +319,8 @@ def _validate_plan(raw_tasks: Any, roles: dict[str, RoleSpec], existing: list[Ta
 class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
                    MoneyStage, KindStage, ParallelStage, RepoStage, LookStage, ReferenceStage, ShowStage,
                    DoneStage, StagesStage, UnstickStage, FinishStage, PlayStage, ShipStage,
-                   WatchStage, CharterStage, SkillStage, RecallStage, BoardStage, FollowStage, SoundStage):
+                   WatchStage, CharterStage, SkillStage, RecallStage, BoardStage, FollowStage, SoundStage, AssetStage):
+    # 1.6: ready-made assets (assetstage.py): found before the plan, cards in the chat, the builders told, checked
     # wave 9: the sound job (soundstage.py), run for a role of kind "sound"
     # wave 8: the board (move a task by hand, its order, the archive) and follow-ups on a finished task
     # wave 7: the watch after a learned change, the charter's fixed lines and the house style, skills, look_up
@@ -374,6 +386,12 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
     ATTEMPT_PARTS += ("_skills_attempt", "_recall_attempt")
     METRIC_PARTS += ("_watch_metric",)
     END_STEPS = ("_finish_step", "_ship_step", "_done_gate")  # (tasks) -> None, "again", or a status to stop with
+    # 1.6: ready-made assets (assetstage.py); each adds nothing while a project has no assets and finds none
+    PLAN_PARTS += ("_assets_plan_part",)
+    SCHEMA_PARTS += ("_assets_schema",)
+    DOC_PARTS += ("_assets_doc",)
+    WORKER_PARTS += ("_assets_worker_part",)
+    END_STEPS = ("_finish_step", "_assets_step", "_ship_step", "_done_gate")  # the asset check before shipping
 
     def _hook(self, name: str, *a: Any, default: Any = None) -> Any:
         """Call a stage's hook if there is one. A stage is a help: its failure is written down, never raised,
@@ -717,7 +735,11 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             kind = (" (image generation: description = the visual prompt; set output_path, and image_options "
                     "for style/size when the role description lists choices)") if r.kind == "image" else (
                 " (sound generation: description = what the sound is, named by what happens in the game; set "
-                "output_path, and sound_options {kind: effect or music, seconds, loop})") if r.kind == "sound" else ""
+                "output_path, and sound_options {kind: effect or music, seconds, loop}"
+                + ("; or kind voice for a few short spoken lines for the game's characters: description = the "
+                   "exact words said, sound_options {kind: voice, speaker: who says it, voice: a few words on how "
+                   "they sound}, or lines [{speaker, text}] for two or more taking turns" if role_speaks(self.cfg, r)
+                   else "") + ")") if r.kind == "sound" else ""
             lines.append(f"- {r.name}{kind}: {r.description or 'general work'}")
         return "\n".join(lines)
 
@@ -912,6 +934,17 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
                 },
                 "additionalProperties": False,
             }
+            if any(role_speaks(self.cfg, r) for r in roles.values()):  # 1.5.1: spoken lines, when a service speaks
+                so = schema["properties"]["sound_options"]
+                so["description"] = ("sound tasks only: {kind: effect, music or voice, seconds, loop, format, seed}; "
+                                     "a voice also names its speaker, and may hint at a voice or give lines")
+                so["properties"]["kind"]["enum"] = ["effect", "music", "voice"]
+                so["properties"]["speaker"] = {"type": "string", "description": "voice: who says the line"}
+                so["properties"]["voice"] = {"type": "string", "description": "voice: how they sound, in a few words"}
+                so["properties"]["lines"] = {
+                    "type": "array", "description": "voice: two or more speakers taking turns",
+                    "items": _obj({"speaker": {"type": "string"}, "text": {"type": "string"}}, ["speaker", "text"]),
+                }
         schema["required"] = ["id", "title", "role", "description", "acceptance", "depends_on"]
         return schema
 
@@ -2050,6 +2083,7 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
                 ready = [t for t in tasks if t.status == "pending"
                          and all(by_id[d].status == "done" for d in t.depends_on)]
                 ready = self._hook("_stage_ready", ready, tasks, set(), default=ready)  # a working slice first
+                ready = self._hook("_assets_ready", ready, default=ready)  # store files: only where they are
                 ready = self._hook("_board_order", ready, default=ready)  # the order the owner set on the board
                 if not ready:
                     if any(t.status == "failed" for t in tasks):

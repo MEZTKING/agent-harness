@@ -107,6 +107,12 @@ def test_every_phone_call_answers(paired, monkeypatch):
                                                          "link": "", "read_on": "2026-11-28"}},
         {"task": "S2", "title": "Oven hum", "file": "", "kind": "music", "seconds": 10, "made": "code",
          "why": "no sound service is picked", "usd": 0.0, "prompt": "a made-up oven hum"}]), encoding="utf-8")
+    # one made-up ready-made option (1.6) for the bigger view; its picture is never fetched here (no address)
+    from roundtable.harness import assetstage
+
+    assetstage.save_offers(project, [{"id": "A1", "state": "found", "need": {"words": "bread pictures"}, "cand": {
+        "source": "polyhaven", "id": "made-up-bread", "title": "Made-up Bread", "url": "https://polyhaven.com/a/x",
+        "licence": "cc0", "size": 2_000_000, "access": "fetch"}, "replaces": [], "saving": None, "card": "", "chat": ""}])
     app.hub.journal.add("proj", "todo", "check the logo colours", priority="high")
     msg = app.hub.send("frontend", "proj", "hello", "a made-up note")
     notes_dir = Path(app.hub.store.root) / "notes"

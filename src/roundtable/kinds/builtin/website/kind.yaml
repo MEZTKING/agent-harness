@@ -23,3 +23,7 @@ plan:
     - {text: "No made-up facts about a real place", why: "Prices, hours and names come from the owner"}
 look: on
 estimate: {tasks: [4, 10], usd: [1.0, 3.5], minutes: [20, 70]}
+assets:
+  sources: [googlefonts]
+  needs:
+    - {words: "font", what: font}

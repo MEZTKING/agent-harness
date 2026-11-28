@@ -1190,6 +1190,46 @@
     "chat": "hall",
     "turn": "{turn}"
    }
+  },
+  {
+   "name": "assets",
+   "method": "GET",
+   "path": "/api/assets",
+   "query": {
+    "path": "{project}"
+   },
+   "needs": [
+    "headline",
+    "line",
+    "assets",
+    "offers"
+   ]
+  },
+  {
+   "name": "asset_settings",
+   "method": "GET",
+   "path": "/api/assets/settings",
+   "needs": [
+    "settings",
+    "sources"
+   ]
+  },
+  {
+   "name": "asset_preview",
+   "method": "GET",
+   "path": "/api/assets/preview",
+   "query": {
+    "path": "{project}",
+    "offer": "A1"
+   },
+   "needs": [
+    "offer",
+    "title",
+    "pictures",
+    "details",
+    "initials",
+    "see_on"
+   ]
   }
  ]
 }
