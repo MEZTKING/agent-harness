@@ -27,6 +27,27 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.6.0
+
+Ready-made assets, free sound on your own PC, and a project kept to the models you choose.
+
+- **The asset finder**: before a plan is made, the harness looks for ready-made art, models, sounds and fonts
+  (Poly Haven, ambientCG, Kenney, Google Fonts, the Godot Asset Library, Sketchfab, Freesound, Fab and more) and
+  shows what each would save. A card in the project's chat shows the picture, the price and the licence; nothing
+  is added until you tap **Use it**. For a store like Fab, the app opens the right page or Unreal's Fab window and
+  you press **Add to Project** yourself; the harness never buys or signs in. Every asset shows a thumbnail; tap it
+  for bigger pictures, its size, formats, licence, price and rating. Settings → Services → Ready-made assets says
+  which places are searched; Sketchfab and Freesound keys are added there.
+- **VoiceStudio sound and voices**: if VoiceStudio runs on your PC, game sounds and characters' spoken lines are
+  made there for free. ElevenLabs stays as the paid choice for music and when VoiceStudio isn't running.
+- **Choose which models a project uses**: keep a whole project to one model or a few (the project's settings, or
+  type `/models` in its chat). A job none of them can do, such as pictures, asks you first.
+- **Eleven languages**: the app's words in Arabic, Chinese, French, German, Hindi, Japanese, Korean, Portuguese,
+  Russian, Spanish and Turkish (a model's translation, labelled as such). The newest sentences stay in English
+  until the next top-up, which only sends the sentences still missing.
+
+Beta notes: Fab and Unreal, VoiceStudio and the Downloads step are still to be tried on your own PC.
+
 ### What's new in 1.5.0
 
 Sound, other languages, a little office, and a game built from one idea for a known price.

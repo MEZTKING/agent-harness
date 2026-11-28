@@ -1,4 +1,4 @@
-# Handoff – 28 November 2026 (wave 9 and the chat merged, 1.5.0 not released)
+# Handoff – 28 November 2026 (1.6.0 put together on `v16-integrate`, not pushed or released)
 
 For the next agent (any model, any tool). Read this first, then `AGENTS.md` (short
 rules), `CLAUDE.md` (the same rules in full), `PLAN.md`, the newest entries of
@@ -30,10 +30,18 @@ AppId, the phone's applicationId `com.meztking.roundtable`, the `roundtable://pa
 | Phone Part B | **Merged** into the session branch before wave 9 (commit 4d0e2e6); its leftovers (Part A of w9-phone) are in `w9-integrate` |
 | Wave 9 → **1.5.0** | **Merged** on branch `w9-integrate` (all seven helpers and every hook-up line; version 1.5.0; not pushed, not released): sound (ElevenLabs, Stable Audio, $2 a project, made in code otherwise), the office (built; its pictures not made), eleven languages and right to left (built; the tables not made; the sweep done), to-dos as buttons and every hub project a seat with who runs it (`reach.readers`), the set-up a repository declares, the estimate's defaults from real runs, the critic looking again, local counts and run timelines, the iPhone page (built, off), a running app's frame on the phone, the proof run, a picture limit per project, the phone's Part A. **Not done:** the coordinator's paid runs, the phone's Part B (languages) |
 | The chat → **1.5.0** | **Merged** on branch `chat-integrate` (step 0, chat-server, chat-desktop, chat-phone and every hook-up; not pushed): a chat for each project and one for everything (Hall) on the PC and the phone, in place of Letters; DeepSeek V4 Flash, $1 a day (Settings → Spending, shared); cards for anything that spends; the phone answers by itself with its own DeepSeek key; old letters under "Earlier messages"; the Letters screens deleted. Untried on a real PC and phone; the ten-message real check and the owner's music-player test are still to do |
+| **1.6.0** | **Merged** on branch `v16-integrate` (on the released 1.5.0, the eleven language tables and a gaps note; not pushed, not released): the asset finder (af-core, af-stores, af-screens: ready-made art, models, sounds and fonts found before the plan, a card in the chat with **thumbnails and a bigger view**, Use it / Already have it, Fab only through the owner pressing Add to Project, the ledger, credits, git rules, the release check), VoiceStudio sound and voices first when it answers (ElevenLabs the paid fallback), only some models for a project (`models_allowed`, `/models`, also from the phone), the translation's real price and top-ups of only what is missing. DEVLOG's newest entry has every hook-up; plans/gaps.md what the PC still has to prove |
 | Phone ↔ PC sync, This phone | Built and tested with made-up hubs; **never run on real machines** |
 | Engines | MCP tool servers (Unreal, Godot, Blender), the Godot checker – not yet tried with the real programs |
 
 ## 3. What to do next
+
+0. **1.6.0** (branch `v16-integrate`): pull request to `main`, CI green, merge, release (CLAUDE.md "Releasing").
+   Before or after, on the owner's PC through Remote Control (no folder was shared for this session): VoiceStudio
+   at 127.0.0.1:3900 (a free effect and a voice line), the Fab route (Already have it → the owner presses Add to
+   Project → Content/ watched → Unreal MCP → the ledger), one Sketchfab CC0 fetch with the owner's token, the
+   thumbnails on the desktop and phone. The paid runs, each priced first: the language top-up (about 5 cents, only
+   the missing sentences: `python -m roundtable.translate --config … --lang <code>` for each, then `--confirm`).
 
 1. Merge `w9-integrate` into the session branch (all tests green there: see DEVLOG's newest entry).
 2. The coordinator's paid runs, each priced first, the real figure in DEVLOG (the list and the estimates are in

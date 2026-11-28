@@ -1,5 +1,26 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.6.0
+
+Ready-made assets, free sound on your own PC, and a project kept to the models you choose.
+
+- **The asset finder**: before a plan is made, the harness looks for ready-made art, models, sounds and fonts
+  (Poly Haven, ambientCG, Kenney, Google Fonts, the Godot Asset Library, Sketchfab, Freesound, Fab and more) and
+  shows what each would save. A card in the project's chat shows the picture, the price and the licence; nothing
+  is added until you tap **Use it**. For a store like Fab, the app opens the right page or Unreal's Fab window and
+  you press **Add to Project** yourself; the harness never buys or signs in. Every asset shows a thumbnail; tap it
+  for bigger pictures, its size, formats, licence, price and rating. Settings → Services → Ready-made assets says
+  which places are searched; Sketchfab and Freesound keys are added there.
+- **VoiceStudio sound and voices**: if VoiceStudio runs on your PC, game sounds and characters' spoken lines are
+  made there for free. ElevenLabs stays as the paid choice for music and when VoiceStudio isn't running.
+- **Choose which models a project uses**: keep a whole project to one model or a few (the project's settings, or
+  type `/models` in its chat). A job none of them can do, such as pictures, asks you first.
+- **Eleven languages**: the app's words in Arabic, Chinese, French, German, Hindi, Japanese, Korean, Portuguese,
+  Russian, Spanish and Turkish (a model's translation, labelled as such). The newest sentences stay in English
+  until the next top-up, which only sends the sentences still missing.
+
+Beta notes: Fab and Unreal, VoiceStudio and the Downloads step are still to be tried on your own PC.
+
 ### What's new in 1.5.0
 
 Sound, other languages, a little office, and a game built from one idea for a known price.
@@ -161,19 +182,3 @@ Finished, not just built: the harness now checks the thing works before it calls
   checked, with the reason, and never stops the project.
 - **Beta until tried on your PC**: playing a real Godot game, building a real EXE, APK or mod, and walking an
   app in a real browser on Windows have only run against stand-ins so far.
-
-### What's new in 1.0.0
-
-Roundtable Hold is now Darkness Harness. Everything you have stays.
-
-- **A new name**: Darkness Harness on the PC, Darkness on the phone. Your projects, keys, hub, settings and
-  phone pairing are kept exactly where they were.
-- **A new look, Eclipse**: Home is a ring of lights round an eclipse, one light for each project; the one
-  that needs you flares orange. Three themes under **Settings → Look**: Eclipse, Pitch (true black) and
-  Ash (light). New letters (Space Grotesk, Inter and JetBrains Mono) and new art, icon and emblem.
-- **A taskbar pin you made yourself keeps working**: the old app file now just opens the new one.
-- **The phone through the firewall**: after this silent update, Windows may ask once to let the phone reach
-  the PC. Press **Yes**. It only asks on PCs that had the old firewall rules.
-- **The phone app updates in place** and stays paired: same app, new name and look.
-- **Windows SmartScreen may ask again** ("Windows protected your PC"), because the app's file name changed.
-  Click **More info → Run anyway**, as before.
