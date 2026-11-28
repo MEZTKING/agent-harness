@@ -107,7 +107,10 @@ def add(app, body) -> dict[str, Any]:
     if code == W.DEFAULT:
         raise ApiError("British English is already the app's own language.")
     cfg = app.need_cfg()
-    sentences = tr.english()
+    sentences = tr.missing(code)  # run again, only the sentences it hasn't got are sent
+    if not sentences:
+        return {"code": code, "price": tr.table_price(cfg, [], code), "nothing": True,
+                "words": W.t("{name} already has every sentence: nothing to translate.", name=name)}
     quote = tr.table_price(cfg, sentences, code)
     if quote["usd"] is None:
         raise ApiError("No chat model with a known price is set up to translate with. Add one in Models first.")
@@ -119,7 +122,7 @@ def add(app, body) -> dict[str, Any]:
         W.LANGS.setdefault(code, {"name": name, "own_name": name, "rtl": False})
 
     def run(job):
-        r = tr.table(cfg, code, sentences, confirm=True, log=job.line, max_usd=max(0.05, 2 * quote["usd"]))
+        r = tr.table(cfg, code, sentences, confirm=True, log=job.line, max_usd=max(0.05, 1.5 * quote["usd"]))
         r["table"]["@meta"]["name"] = W.LANGS[code]["name"]
         tr.save_table(W.data_lang_dir() / f"{code}.json", r["table"])
         job.line(f"{len(r['table']) - 1} sentences translated, {len(r['left'])} left in English, ${r['usd']:.4f}")
