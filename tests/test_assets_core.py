@@ -87,16 +87,20 @@ def test_the_source_interface_is_frozen():
         assert isinstance(s, model.Source), s.id
 
 
-def test_the_stubs_for_helper_3_are_there_and_off():
+def test_helper_3s_adapters_keep_the_frozen_shape():
+    # The stubs are filled now (tests/test_assets_fab.py and the others); what stays: the shape, the access, and
+    # that nothing is fetched by an agent from Fab, Freesound or a link-only site.
     from roundtable.assets.sources import cards, freesound, sketchfab
 
     for s in (FabSource(), sketchfab.SketchfabSource(), freesound.FreesoundSource(),
               cards.LinkSource("mixamo", "Mixamo", "https://www.mixamo.com")):
-        assert s.ready({}) is False
-        assert s.search(Need("x"), 3, None) == []
+        assert isinstance(s, model.Source), s.id
+        assert s.search(Need("x"), 3, None) == []          # no words: no search at all
+    for s in (FabSource(), freesound.FreesoundSource(), cards.LinkSource("mixamo", "Mixamo", "https://www.mixamo.com")):
         with pytest.raises(SourceError):
             s.fetch(Candidate(s.id, "1", "t", "https://example.test"), Path("."), None)
     assert FabSource().access == "on_pc" and freesound.FreesoundSource().access == "owner_taps"
+    assert cards.LinkSource("mixamo", "Mixamo", "https://www.mixamo.com").ready({}) is False  # terms not read
 
 
 def test_the_registry_finds_the_five_free_sources_and_skips_missing_modules():
