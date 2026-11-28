@@ -134,7 +134,7 @@ export async function fullPermSwitch() {
     e.on ? "Turn off" : "Turn on");
     btn.addEventListener("click", async () => {
       try {
-        if (!e.on && !(await dialog({ title: "Full permission for every project?", text: `Builders then run most commands without asking you, in every project. ${ALWAYS_ASKS} It switches itself off after 24 hours or when the app starts again.`, yes: "Turn it on", danger: true }))) return;
+        if (!e.on && !(await dialog({ title: "Full permission for every project?", text: t("Builders then run most commands without asking you, in every project. {always} It switches itself off after 24 hours or when the app starts again.", { always: t(ALWAYS_ASKS) }), yes: "Turn it on", danger: true }))) return;
         draw(await post("/api/perms/full", { on: !e.on, confirmed: true }));
       } catch (err) { toast(String(err.message || err), true); }
     });
@@ -157,8 +157,8 @@ export async function fullPermBadge(path) {
     if (off) off.addEventListener("click", async () => { try { draw(await post("/api/perms/full", { path, on: false })); toast("Off: risky commands ask you first again."); } catch (e) { toast(String(e.message || e), true); } });
     box.replaceChildren(
       p.on ? h("p", {}, h("span", { class: "pill warn", title: ALWAYS_ASKS }, "Allow everything"), " ", p.words || "", " ", off) : null,
-      ran.length ? h("details", {}, h("summary", { title: "Every command that ran without asking you, newest first" }, `What ran without asking (${ran.length})`),
-        h("ul", { class: "small" }, ran.slice(0, 50).map((r) => h("li", {}, h("span", { class: "muted" }, `${r.at.replace("T", " ").replace("Z", "")} `), h("code", {}, r.command))))) : null);
+      ran.length ? h("details", {}, h("summary", { title: "Every command that ran without asking you, newest first" }, t("What ran without asking ({n})", { n: ran.length })),
+        h("ul", { class: "small" }, ran.slice(0, 50).map((r) => h("li", {}, h("span", { class: "muted" }, r.at.replace("T", " ").replace("Z", " ")), h("code", {}, r.command))))) : null);
   };
   try { draw(await get(`/api/perms/full?${q({ path })}`)); } catch { return null; }
   return box;

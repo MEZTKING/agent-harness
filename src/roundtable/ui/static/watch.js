@@ -312,7 +312,8 @@ function liveView(seat) {
     const lv = r.live;
     if (lv && String(lv.picture || "").startsWith("data:image/")) {
       fill(pic, h("img", { src: lv.picture, alt: "The app on the other computer", title: "Tap to see it bigger", onclick: () => window.open(lv.picture, "_blank", "noopener") }));
-      fill(line, wt("Live view from {who}, {at}", { who: lv.machine_name || "the other computer", at: stamp(lv.at) }) + (lv.step ? ` · ${lv.step}` : ""));
+      const who = lv.machine_name || "the other computer";
+      fill(line, lv.step ? wt("Live view from {who}, {at} · {step}", { who, at: stamp(lv.at), step: lv.step }) : wt("Live view from {who}, {at}", { who, at: stamp(lv.at) }));
       fill(more.querySelector("p"), "A picture the other computer took after a step changed what the app shows. Only the picture comes here: nothing from that computer runs on this one.");
     } else {
       fill(pic, h("p", { class: "muted small" }, "No live picture yet. The computer that builds it sends one after a step changes what the app shows."));
