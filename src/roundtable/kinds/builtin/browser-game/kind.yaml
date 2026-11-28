@@ -31,3 +31,9 @@ proof:
   - {id: tests, how: command, command: "npm test", optional: true, words: "Its tests pass"}
   - {id: plays, how: play, seconds: 60, words: "Played for a minute"}
 estimate: {tasks: [6, 12], usd: [1.5, 4.0], minutes: [30, 90]}
+assets:
+  sources: [kenney, googlefonts, polypizza, freesound, cards]
+  needs:
+    - {words: "sprites tiles", what: sprites}
+    - {words: "sound effects", what: sound}
+    - {words: "font", what: font}

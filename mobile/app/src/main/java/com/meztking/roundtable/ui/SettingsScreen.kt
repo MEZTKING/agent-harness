@@ -115,6 +115,12 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
                 ?: (parts[com.meztking.roundtable.data.Source.PHONE] as? com.meztking.roundtable.data.PcBackend)?.api
         })
 
+        // Settings → Assets: where ready-made art, sounds and fonts come from (the PC's settings, or This phone's)
+        AssetSettingsPanel(app.backend()?.parts?.let { parts ->
+            (parts[com.meztking.roundtable.data.Source.PC] as? com.meztking.roundtable.data.PcBackend)?.api
+                ?: (parts[com.meztking.roundtable.data.Source.PHONE] as? com.meztking.roundtable.data.PcBackend)?.api
+        })
+
         if (onComfort != null) ComfortEntry(com.meztking.roundtable.data.Comfort.get(ctx), onComfort)
 
         Panel(Modifier.fillMaxWidth()) {

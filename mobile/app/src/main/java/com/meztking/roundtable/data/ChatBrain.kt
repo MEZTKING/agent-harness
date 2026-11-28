@@ -62,6 +62,7 @@ object ChatWords {
         "do" to "Do it", "not_now" to "Not now", "cancel" to "Cancel", "here" to "Run it on This phone instead",
         "setup_phone" to "Set up This phone first", "add_key" to "Add a DeepSeek key", "change_key" to "Change the key",
         "top_up" to "Top up", "raise_today" to "Raise it for today",
+        "use" to "Use it", "not_this" to "Not this one", "open" to "Open its page", "have_it" to "Already have it",
     )
 
     /** What the owner reads for one of a card's buttons. */

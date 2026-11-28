@@ -622,6 +622,7 @@ class ParallelStage:
                 ready = [t for t in tasks if t.status == "pending" and t.id not in running
                          and all(by_id[d].status == "done" for d in t.depends_on if d in by_id)]
                 ready = self._hook("_stage_ready", ready, tasks, set(running), default=ready)  # a working slice first
+                ready = self._hook("_assets_ready", ready, default=ready)  # store files: only where they are
                 ready = self._hook("_board_order", ready, default=ready)  # the order the owner set on the board
                 if not running and not ready:
                     end = self._parallel_end(tasks)

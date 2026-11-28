@@ -297,6 +297,8 @@ fun ChatView(
             "add_key", "change_key" -> { onAddKey(); return }
             "top_up" -> { onPage(DEEPSEEK_TOP_UP_PAGE); return }
             "setup_phone" -> { onSetUpPhone(); return }
+            // a ready-made asset's page, in the app's own browser: the owner gets or buys it there, never in the app
+            "open" -> { com.meztking.roundtable.data.AssetFace.safeLink(c.asset?.link)?.let(onPage); return }
         }
         scope.launch {
             ui = ui.copy(busyCard = c.id)
