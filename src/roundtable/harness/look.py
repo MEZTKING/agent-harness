@@ -276,19 +276,39 @@ def _render_node(jobs: list[dict[str, Any]]) -> None:
         raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
 
 
+NO_PICTURE_MAKER = ("No picture maker on this computer, so the looks have no pictures yet: tap Show me the looks to have "
+                    "them drawn, or install Microsoft Edge or Chrome and make new looks.")
+
+
 def render_mockups(look_dir: Path, ids: list[str]) -> dict[str, Any]:
     """Take a desktop and a phone picture of each ``<id>.html``. Returns {"pictures": {id: [files]}, "note"}."""
     how = renderer()
+    from . import edgeshot
+
+    if not how and edgeshot.browser():  # no Playwright (the installed Windows app): Edge takes them (1.6.1)
+        how = "edge"
     if not how:
-        return {"pictures": {}, "note": "pictures skipped: Playwright isn't installed (the pages are still there)"}
+        return {"pictures": {}, "note": NO_PICTURE_MAKER}
     jobs = [{"html": str((look_dir / f"{i}.html").resolve()), "png": str((look_dir / f"{i}{suffix}.png").resolve()),
              "width": w, "height": h} for i in ids for suffix, (w, h) in SIZES.items()]
     try:
-        (_render_python if how == "python" else _render_node)(jobs)
+        if how == "edge":
+            for j in jobs:
+                page = edgeshot.guarded_copy(Path(j["html"]))
+                try:
+                    edgeshot.shoot(page.as_uri(), j["png"], j["width"], j["height"])
+                finally:
+                    page.unlink(missing_ok=True)
+        else:
+            (_render_python if how == "python" else _render_node)(jobs)
     except Exception as e:  # pictures are a help, never a reason to fail
         return {"pictures": {}, "note": f"pictures failed: {str(e)[:300]}"}
     pics = {i: [f"{i}{s}.png" for s in SIZES if (look_dir / f"{i}{s}.png").is_file()] for i in ids}
-    return {"pictures": {i: v for i, v in pics.items() if v}, "note": f"pictures taken with Playwright ({how})"}
+    got = {i: v for i, v in pics.items() if v}
+    if not got:
+        return {"pictures": {}, "note": NO_PICTURE_MAKER}
+    return {"pictures": got, "note": "pictures taken with Microsoft Edge" if how == "edge"
+            else f"pictures taken with Playwright ({how})"}
 
 
 # -- the design file ---------------------------------------------------------------------------

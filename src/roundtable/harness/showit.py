@@ -275,6 +275,10 @@ def render_pages(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Take each job's picture (png and a smaller jpg); returns [{kind, errors, title}]."""
     how = looklib.renderer()
     if not how:
+        from . import edgeshot
+
+        if edgeshot.browser():  # no Playwright (the installed Windows app): Edge or Chrome takes them (1.6.1)
+            return edgeshot.render_jobs(jobs)
         raise NoRenderer("Playwright isn't installed")
     return (_render_python if how == "python" else _render_node)(jobs)
 
@@ -426,7 +430,8 @@ def take_shots(project_root: Path, task_id: str, render: Callable | None = None,
                      "dark": KINDS[k][2]} for k in kinds]
             results = (render or render_pages)(jobs)
     except NoRenderer:
-        record["note"] = "pictures skipped: Playwright isn't installed on this computer"
+        record["note"] = ("no pictures: this computer has no picture maker (install Microsoft Edge or Chrome, "
+                          "then tap Take pictures now)")
         results = []
     except Exception as e:  # pictures are a help, never a reason to fail
         record["failed"] = f"the pictures couldn't be taken: {str(e)[:300]}"
@@ -461,7 +466,8 @@ def _started_shots(root: Path, recipe: dict[str, Any], out_dir: Path, record: di
                          "dark": KINDS[k][2]} for k in kinds]
                 results = (render or render_pages)(jobs)
     except NoRenderer:
-        record["note"] = "pictures skipped: Playwright isn't installed on this computer"
+        record["note"] = ("no pictures: this computer has no picture maker (install Microsoft Edge or Chrome, "
+                          "then tap Take pictures now)")
         results = []
     except Exception as e:  # pictures are a help, never a reason to fail
         record["failed"] = f"the pictures couldn't be taken: {str(e)[:300]}"

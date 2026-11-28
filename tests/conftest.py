@@ -67,3 +67,12 @@ def _no_network_for_assets(monkeypatch):
         raise OSError("there's no network in the tests")
 
     monkeypatch.setattr(AssetStage, "asset_opener", staticmethod(offline))
+
+
+@pytest.fixture(autouse=True)
+def _no_browser_for_pictures(monkeypatch):
+    """No Edge or Chrome takes pictures in a test unless the test brings a stand-in (harness/edgeshot.py): this
+    machine happening to have one must not change what a test sees."""
+    from roundtable.harness import edgeshot
+
+    monkeypatch.setattr(edgeshot, "browser", lambda: None)
