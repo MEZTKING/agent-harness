@@ -472,7 +472,10 @@ class UIApp:
 
         cfg = self.need_cfg()
         proj = self.project(cfg, (q.get("project") or q.get("path") or [""])[0])
-        return {"path": str(proj.root), **ps.view(proj.root, list(cfg.profiles))}
+        from ..harness import onlymodels
+
+        return {"path": str(proj.root), **ps.view(proj.root, list(cfg.profiles)),
+                "models": onlymodels.view(cfg, proj.root)}  # Which AI models: the picker's list, with prices
 
     def project_settings_post(self, body):
         """Change settings: {project, changes: {key: value}}; a value of null or "" removes it from project.yaml."""

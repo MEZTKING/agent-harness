@@ -39,6 +39,8 @@ COMMANDS: dict[str, tuple[str, str, str, bool, bool]] = {
     "compact": ("Sum up this chat in a few lines, so the planner reads less each time", "",
                 "The planner sums up the chat. That is one model call from your accounts.", True, False),
     "model": ("Which set of models does the work (Budget, Balanced, Quality)", "[setting]", "", False, False),
+    "models": ("Which AI models may work on this project: list them, keep it to one, or let any work",
+               "[only <model> | any]", "models", False, False),
     "test": ("Run the project's own tests", "", "", True, True),
     "search": ("Look for something in every project and the journal", "<words>", "", False, False),
     "board": ("Open the board of tasks", "", "", False, False),
@@ -170,6 +172,8 @@ def _confirm_words(app, path: str, name: str, confirm: str, rest: str) -> str:
             if (rest.split() or [""])[0].lower() == "on" else ""
     if confirm == "recall":
         return _recall_price(app, rest)
+    if confirm == "models":
+        return _models_confirm(app, path, rest)
     return confirm
 
 
@@ -328,6 +332,61 @@ def _model(app, path, rest):
                          "Say /model and a name to change it."}
     r = app.plan_post({"path": path, "action": "profile", "name": rest.split()[0].lower()})
     return {"reply": f"This project now uses the {r.get('profile', rest)} setting."}
+
+
+def _models_target(app, rest: str) -> tuple[str, str]:
+    """``"only deepseek/x"`` -> ("only", "deepseek/x"); ``"any"`` -> ("any", ""); nothing -> ("", "")."""
+    words = rest.split()
+    if not words:
+        return "", ""
+    head = words[0].lower()
+    if head in ("any", "all", "every", "clear"):
+        return "any", ""
+    if head == "only" and len(words) == 2:
+        model = words[1]
+        from .config import ModelRef
+
+        try:
+            ref = ModelRef.parse(model)
+        except ValueError:
+            raise SlashError("Say the model as service/model, like /models only deepseek/deepseek-v4-flash.") from None
+        cfg = app.need_cfg()
+        if ref.provider not in (cfg.providers or {}) and ref.provider not in getattr(cfg, "_instances", {}):
+            raise SlashError(f"{ref.provider} isn't set up on this computer. Add it in Settings → AI services, or "
+                             "type /models to see the models there are.")
+        return "only", str(ref)
+    raise SlashError("Say /models, /models only <model> or /models any.")
+
+
+def _models_confirm(app, path: str, rest: str) -> str:
+    what, model = _models_target(app, rest)
+    if what == "only":
+        return (f"From now on only {model} does this project's work: planning, building, checking and its chat. "
+                "Jobs it can't do (pictures, sound) ask you first.")
+    if what == "any":
+        return "Any of your models may work on this project again."
+    return ""
+
+
+def _models(app, path, rest):
+    from . import onlymodels
+
+    proj = _project(app, path)
+    cfg = app.need_cfg()
+    what, model = _models_target(app, rest)
+    if what:
+        try:
+            onlymodels.preset(proj.root, model or None, list(cfg.profiles))
+        except ValueError as e:
+            raise SlashError(str(e)) from None
+    v = onlymodels.view(cfg, proj.root)
+    if what == "only":
+        return {"reply": f"Done: only {model} works on this project now. Type /models any to undo it."}
+    if what == "any":
+        return {"reply": "Done: any of your models may work on this project again."}
+    names = ", ".join(c["ref"] for c in v["choices"][:12])
+    return {"reply": v["words"] + (f" The models there are: {names}." if names else "")
+            + " Type /models only <model> to keep it to one, or /models any to undo that."}
 
 
 def _test(app, path, rest):
@@ -594,7 +653,7 @@ def _new(app, path, rest):
 
 DO: dict[str, Callable[[Any, str, str], dict[str, Any]]] = {
     "plan": _plan, "run": _run, "next": lambda app, path, rest: _run(app, path, rest, max_tasks=1), "stop": _stop,
-    "retry": _retry, "skip": _skip, "undo": _undo, "goal": _goal, "compact": _compact, "model": _model, "test": _test,
+    "retry": _retry, "skip": _skip, "undo": _undo, "goal": _goal, "compact": _compact, "model": _model, "models": _models, "test": _test,
     "search": _search, "board": _board, "help": _help,
     "approve": _approve, "build": _build, "answer": _answer, "choose": _choose, "looks": _looks, "accept": _accept,
     "autopilot": _autopilot, "pictures": _pictures, "note": _note, "todo": _todo, "recall": _recall, "new": _new,

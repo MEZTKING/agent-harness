@@ -103,14 +103,25 @@ class KindStage:
         return {"ok": True, "reply": f"This project now uses the newest {k.name} recipe, from the next task on."}
 
     # -- the config ------------------------------------------------------------------------------------------------
-    def _kind_cfg(self, cfg):
-        """The config with the kind laid over it (prompts appended, roles added); unchanged without a kind."""
+    def _kind_cfg(self, cfg, settle: bool = True):
+        """The config with the kind laid over it (prompts appended, roles added); unchanged without a kind. A
+        project kept to some models keeps the kind's own jobs to them too (onlymodels.py; ``settle``)."""
         try:
             k = self._kind()
-            return kindlib.apply_to_config(cfg, k) if k else cfg
+            out = kindlib.apply_to_config(cfg, k) if k else cfg
         except Exception as e:  # noqa: BLE001 - a kind is a help; it never stops a run
             self._kind_say("kind_error", {"error": str(e)[:300]})
-            return cfg
+            out = cfg
+        if settle and out is not cfg:  # the kind's own jobs (without a kind _settle_cfg did it already)
+            from . import onlymodels
+
+            try:
+                values = self.project_settings().values
+            except Exception:  # noqa: BLE001
+                return out
+            if onlymodels.chosen(values):
+                onlymodels.settle(out, values)
+        return out
 
     # -- choosing ------------------------------------------------------------------------------------------------------
     def _kind_propose(self, goal: str) -> dict[str, Any] | None:

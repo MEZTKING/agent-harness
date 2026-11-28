@@ -53,6 +53,12 @@ SETTINGS: tuple[Setting, ...] = (
             "any. A role whose models are all from other providers stops the run with a message.", example="[deepseek]"),
     Setting("makers_allowed", "lines", [], "Only models made by these companies may see this project (e.g. anthropic, "
             "openai, deepseek), whichever service they come through. Empty: any.", example="[anthropic, deepseek]"),
+    Setting("models_allowed", "lines", [], "Only these AI models do this project's work, by their exact id (e.g. "
+            "deepseek/deepseek-v4-flash): planning, building, checking and its chat. Empty: any. A job none of them "
+            "can do (pictures, sound) asks you first.", example="[deepseek/deepseek-v4-flash]"),
+    Setting("models_extra", "map", {}, "Exceptions to models_allowed, one a job: the model that job may use anyway, "
+            "or skip to leave that job's tasks out (e.g. image: skip). Set by the card a job without a model shows.",
+            example="image: skip"),
     Setting("agent_memory", "choice", "", "Let your named agents use and add to what they learned on other projects. "
             "Empty: yes, except for projects kept to some services or makers and your own repositories. on: always. "
             "off: never.", ("", "on", "off")),
@@ -146,7 +152,7 @@ def coerce(key: str, value: Any, where: str = "", profiles: list[str] | None = N
         for k, v in value.items():
             k = str(k).strip()
             if s.type == "map":
-                name_ok = r"[A-Za-z_][A-Za-z0-9_-]*" if key == "perms" else r"[A-Za-z_][A-Za-z0-9_]*"  # job names have -
+                name_ok = r"[A-Za-z_][A-Za-z0-9_-]*" if key in ("perms", "models_extra") else r"[A-Za-z_][A-Za-z0-9_]*"  # job names have -
                 if not re.fullmatch(name_ok, k):
                     raise ValueError(f"{at}{k!r} can't be a variable name in {key} (letters, digits and _ only)")
                 out_map[k] = "" if v is None else str(v).lower() if isinstance(v, bool) else str(v)

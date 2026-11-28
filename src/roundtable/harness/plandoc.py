@@ -452,7 +452,7 @@ def estimate(cfg, tasks, history: dict[str, dict[str, float]] | None = None, scr
     reviewer = cfg.roles.get(cfg.reviewer_role or "")
     for t in tasks:
         role = cfg.roles.get(t.role)
-        if not role:
+        if not role or not role.models:  # a job with no model allowed (onlymodels.py: its card asks first)
             continue
         h = history.get(t.role)
         if h and h.get("samples", 0) >= 3:

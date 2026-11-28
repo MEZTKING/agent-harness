@@ -6,6 +6,42 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – Only some models for a whole project (`models_allowed`)
+
+Asked (owner): "Make an option to use only a select amount of models for that chat, so if you want to use only a
+particular AI model to make a whole project you can." Nothing was spent; scripted models only.
+
+Done:
+- `harness/projectsettings.py`: settings `models_allowed` (exact ids, empty = any) and `models_extra` (one job's
+  exception: a model id or `skip`; job names may hold a hyphen).
+- `harness/makers.py`: `allowed(values, ref, role=None)` also checks `models_allowed` (a job's own exception counts
+  only for that job); `why_not` says so; `models`, `extra`, `kept` helpers.
+- `harness/onlymodels.py` (new): `models_for` / `settle` (a job keeps its own models that are on the list, else the
+  listed models in order that can do that kind of job, else the owner's exception), `needs` / `ask` / `apply` (a card
+  `only_models` for pictures, sound or looking at the app's pictures: "Let pictures use X" or "Skip pictures"; never
+  a silent switch), `before_run` (the run waits on the pictures and sound cards), `preset` ("Only this model for
+  the whole project"), `view` (the picker: the models routing.view knows, with prices), `resettle`.
+- Wired: `RepoStage._settle_cfg` and `_prepare_run` (`before_run` first; `_require_models` names the list),
+  `KindStage._kind_cfg(settle=True)` (a kind's own jobs keep to the list too), `proof._seeing_ref` (the owner's
+  exception for looking), `asks.py` (`only_models` card; the wizard's optional "Use only one AI model…" step,
+  `models_ask`, applied in `apply_wizard_kind`), `router._router_restricted` and `improve/evaluate._kept_out`
+  (`makers.kept`; the lab never replays a project on a model off its list), `plandoc.estimate` (a job with no model
+  is left out, so the estimate and the money gate price only the chosen models), `chat.model_for` / `_seeing_model`
+  and `translate.model_for` (the project's chosen models first).
+- `/models`, `/models only <model>`, `/models any` (`harness/slash.py`, asks "Are you sure?" before a change) and the
+  chat's `models` card (`chat.CARDS`, kind plain: a tap; the bare list is free); `prompts/chat-opening.json` and the
+  phone's copy rewritten from the table.
+- Desktop project Settings: a "Which AI models" card (one sentence, a model picker with prices and "Use only this
+  model", "Any model"; the ticks and exceptions under More); `GET /api/project/settings` carries `models`.
+- Phone project Settings: the same card (`ModelsPanel`, `ProjectSettings.models`), editable through the existing
+  settings route (saved with Save).
+- Tests: `tests/test_onlymodels.py` (one model does every request, the image role's card both ways, order of the
+  chosen models, router and learned overlay, the lab, chat and translation, `/models` and its card, the picker,
+  the wizard, a bare project untouched); the sweep golden is unchanged.
+
+Open: the phone's own chat brain (PhoneBrain, answering with the phone's key) doesn't read `models_allowed` yet; the
+phone's command table has no `/models`.
+
 ## 2026-11-28 – The chat merged: Letters are now a chat
 
 Asked (the coordinator): merge chat-server, chat-desktop and chat-phone onto step 0 (branch `chat-integrate`),
