@@ -16,7 +16,7 @@ owner's own Chrome. When the harness has no copy yet:
 Where it comes from: Google's Chrome for Testing lists (:data:`LISTS`, on googlechromelabs.github.io) name the newest
 good Stable build and its zip on storage.googleapis.com. Nothing is pinned silently: the version installed is kept
 in ``picture-maker.json`` (``shell``) and in the folder's ``installed.json``. The download is checked (its size
-against what the server said, the zip opens whole, the program is in it) and unzipped without any path leaving the
+and MD5 against what Google's storage said, the zip opens whole, the program is in it) and unzipped without any path leaving the
 folder. It never skips pictures silently.
 """
 
@@ -38,8 +38,8 @@ FILE = "picture-maker.json"
 LISTS = ("https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json",
          "https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json")
 DOWNLOAD_HOST = "https://storage.googleapis.com/"
-PLATFORMS = ("win64", "win32", "linux64", "mac-x64", "mac-arm64")
-MIN_BYTES = 10_000_000  # a real chrome-headless-shell zip is about 100 MB; anything this small is broken
+PLATFORMS = ("win64", "win32", "linux64", "linux-arm64", "mac-x64", "mac-arm64")
+MIN_BYTES = 10_000_000  # a real chrome-headless-shell zip is about 130 MB; anything this small is broken
 DONE_WORDS = "Installed the picture maker so the looks have pictures."
 OFF_WORDS = "The looks have no pictures yet: this computer has no picture maker. Install it?"
 _lock = threading.Lock()
@@ -96,7 +96,7 @@ def platform_key(system: str | None = None, machine: str | None = None, bits64: 
     if system.startswith("win"):
         return "win64" if bits64 else "win32"
     if system.startswith("linux"):
-        return "linux64" if machine in ("x86_64", "amd64") else None
+        return "linux64" if machine in ("x86_64", "amd64") else "linux-arm64" if machine in ("aarch64", "arm64") else None
     if system == "darwin":
         return "mac-arm64" if machine in ("arm64", "aarch64") else "mac-x64"
     return None
@@ -154,7 +154,7 @@ def needed(look_dir: Path | None = None, ids: list[str] | None = None, home: Pat
         return OFF_WORDS
     if start:
         begin(home)
-        return "Installing the picture maker (about 100 MB, once): the pictures come by themselves when it's ready."
+        return "Installing the picture maker (about 130 MB, once): the pictures come by themselves when it's ready."
     return OFF_WORDS
 
 
@@ -214,24 +214,34 @@ def find_download(plat: str, opener: Callable[..., Any] | None = None) -> dict[s
 
 
 def _download(url: str, dest: Path, opener: Callable[..., Any]) -> int:
-    """The zip into ``dest``; its size checked against what the server said. Returns the bytes."""
+    """The zip into ``dest``; its size (and Google's MD5, when its storage sends one) checked. Returns the bytes."""
+    import base64
+    import hashlib
+
     if not url.startswith(DOWNLOAD_HOST):
         raise RuntimeError("the download wasn't on Google's own storage, so it was refused")
     got = 0
+    md5 = hashlib.md5()  # noqa: S324 - only to compare with the storage's own checksum
     with opener(url, 120) as r, open(dest, "wb") as f:
-        size = None
+        headers = getattr(r, "headers", None) or {}
         try:
-            size = int((getattr(r, "headers", None) or {}).get("Content-Length") or 0) or None
+            size = int(headers.get("Content-Length") or 0) or None
         except (TypeError, ValueError):
             size = None
+        hashes = headers.get_all("x-goog-hash") if hasattr(headers, "get_all") else [headers.get("x-goog-hash")]
+        want_md5 = next((h.split("=", 1)[1].strip() for v in hashes or [] if v for h in str(v).split(",")
+                         if h.strip().startswith("md5=")), None)
         while True:
             chunk = r.read(1 << 20)
             if not chunk:
                 break
             got += len(chunk)
+            md5.update(chunk)
             f.write(chunk)
     if size is not None and got != size:
         raise RuntimeError(f"the download stopped part-way ({got} of {size} bytes)")
+    if want_md5 and base64.b64encode(md5.digest()).decode() != want_md5:
+        raise RuntimeError("the download doesn't match Google's own checksum")
     if got < MIN_BYTES:
         raise RuntimeError(f"the download was too small to be the picture maker ({got} bytes)")
     return got

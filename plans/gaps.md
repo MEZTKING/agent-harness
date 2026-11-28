@@ -10,10 +10,10 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 - **1.6.1, what the owner's PC has to prove, and what was left** (28 November): the harness's own picture maker
   (the owner: "dont use edge use something else"): Google's chrome-headless-shell from Chrome for Testing, downloaded
-  by `harness/picmaker.py` into `<app home>/tools/picture-maker/<version>/` (Google's list, the zip's size, the zip
+  by `harness/picmaker.py` into `<app home>/tools/picture-maker/<version>/` (Google's list, the zip's size and MD5, the zip
   whole, no path outside the folder) and run by `harness/pageshot.py` (`--headless
   --screenshot`, the host rules that block every other site) – only tried with a made-up list and zip: the real
-  download (about 100 MB), the program starting on Windows (SmartScreen or antivirus may stop a new program in
+  download (about 130 MB), the program starting on Windows (SmartScreen or antivirus may stop a new program in
   AppData), the pictures it takes, and dark mode (`--force-dark-mode`) need a check on the owner's PC; "medium" effort reaching Openference (`reasoning_effort`) and
   OpenRouter (`reasoning.effort`) is untried against the real services; the live view's pictures from a cloud machine
   (`harness/liveshot.py`) need a real claimed run.

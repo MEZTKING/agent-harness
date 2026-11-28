@@ -18,9 +18,9 @@ Done:
   ever used, so their browser is never touched. `--headless` (chrome-headless-shell is the old headless mode), the
   same host-resolver lock-down, throw-away profile and flags; `--no-sandbox` only on Linux as root (a container).
 - `harness/picmaker.py`: no Playwright or Node.js install any more. `platform_key` (win64, win32, linux64,
-  mac-x64, mac-arm64), `find_download` (Google's `last-known-good-versions-with-downloads.json` Stable channel, else
+  linux-arm64, mac-x64, mac-arm64; the list's shape checked against Google's real list, nothing downloaded), `find_download` (Google's `last-known-good-versions-with-downloads.json` Stable channel, else
   the newest entry of `known-good-versions-with-downloads.json` that has the program), `_download` (only
-  `https://storage.googleapis.com/`, size checked against Content-Length, `MIN_BYTES` 10 MB), `safe_extract` (every
+  `https://storage.googleapis.com/`, size checked against Content-Length and the MD5 against the storage's `x-goog-hash`, `MIN_BYTES` 10 MB; the real win64 zip is about 128 MB), `safe_extract` (every
   entry checked first: no absolute path, drive letter, `..`, or link; the zip must open whole (`testzip`) and hold
   `chrome-headless-shell-<platform>/chrome-headless-shell[.exe]`), into a staging folder renamed to `<version>/`;
   older copies removed. The version, platform, address, size and path are kept in `picture-maker.json` (`shell`)

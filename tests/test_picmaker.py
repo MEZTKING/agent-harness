@@ -38,9 +38,14 @@ def last_good(url=URL, version=VERSION, plat="win64"):
 
 
 class Resp:
-    def __init__(self, body: bytes, length=None):
+    def __init__(self, body: bytes, length=None, md5=None):
+        import base64
+        import hashlib
+
         self._b = io.BytesIO(body)
-        self.headers = {"Content-Length": str(len(body) if length is None else length)}
+        md5 = md5 or base64.b64encode(hashlib.md5(body).digest()).decode()
+        self.headers = {"Content-Length": str(len(body) if length is None else length),
+                        "x-goog-hash": f"crc32c=AAAAAA==, md5={md5}"}
 
     def read(self, n=-1):
         return self._b.read(n)
@@ -133,6 +138,14 @@ def test_a_bad_download_is_refused(tmp_path, monkeypatch, small_ok, body, length
     assert pageshot.find_browser(home) is None and "shell" not in st
 
 
+def test_a_download_that_doesnt_match_googles_checksum_is_refused(tmp_path, small_ok):
+    home = tmp_path / "home"
+    opener = opener_for({picmaker.LISTS[0]: json.dumps(last_good()).encode(),
+                         URL: lambda: Resp(a_zip(), md5="e8awVrXJ56NwsMwIeSSMPw==")})
+    st = picmaker.install(home, opener, plat="win64")
+    assert st["status"] == "failed" and "checksum" in st["why"]
+
+
 def test_too_small_a_download_is_refused(tmp_path):
     home = tmp_path / "home"
     opener = opener_for({picmaker.LISTS[0]: json.dumps(last_good()).encode(), URL: a_zip()})
@@ -178,7 +191,8 @@ def test_platforms():
     assert picmaker.platform_key("win32", "AMD64", True) == "win64"
     assert picmaker.platform_key("win32", "x86", False) == "win32"
     assert picmaker.platform_key("linux", "x86_64", True) == "linux64"
-    assert picmaker.platform_key("linux", "aarch64", True) is None
+    assert picmaker.platform_key("linux", "aarch64", True) == "linux-arm64"
+    assert picmaker.platform_key("freebsd", "x86_64", True) is None
     assert picmaker.platform_key("darwin", "arm64", True) == "mac-arm64"
     assert picmaker.platform_key("darwin", "x86_64", True) == "mac-x64"
     assert picmaker.exe_in_zip("linux64") == "chrome-headless-shell-linux64/chrome-headless-shell"
