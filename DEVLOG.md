@@ -6,6 +6,12 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – CI: the Windows tests' time limit raised to 75 minutes
+
+- The 1.6.0 pull request's Windows job was stopped by its 45-minute limit at 92 % (2436 passed, none
+  failed): the suite now takes about 48 minutes there. `.github/workflows/app.yml` `timeout-minutes: 75`.
+  Still open: make the Windows suite faster (the slowest tests, or running them in parallel).
+
 ## 2026-11-28 – The 1.6 sentences translated (the owner's yes, about 5 cents)
 
 - Asked: top up the eleven language tables for the new 1.6 sentences.
