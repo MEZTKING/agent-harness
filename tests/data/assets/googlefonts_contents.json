@@ -1,0 +1,20 @@
+[
+  {
+    "name": "PixelMadeup-Regular.ttf",
+    "type": "file",
+    "size": 12,
+    "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pixelmadeup/PixelMadeup-Regular.ttf"
+  },
+  {
+    "name": "OFL.txt",
+    "type": "file",
+    "size": 10,
+    "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pixelmadeup/OFL.txt"
+  },
+  {
+    "name": "METADATA.pb",
+    "type": "file",
+    "size": 5,
+    "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pixelmadeup/METADATA.pb"
+  }
+]

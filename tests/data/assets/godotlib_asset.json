@@ -1,0 +1,13 @@
+{
+  "asset_id": "9001",
+  "type": "addon",
+  "title": "Talky Dialogue",
+  "author": "Fin Pretend",
+  "version_string": "1.2.0",
+  "category": "Scripts",
+  "godot_version": "4.2",
+  "cost": "MIT",
+  "download_url": "https://github.com/example-made-up/talky/archive/v1.2.0.zip",
+  "download_hash": "SHA_ZIP",
+  "browse_url": "https://github.com/example-made-up/talky"
+}
