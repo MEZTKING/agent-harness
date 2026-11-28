@@ -27,6 +27,21 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.6.3
+
+Plug-ins: easy to make, and they install.
+
+- **Make a plug-in for Darkness Harness**: a card at the top of the Tools page and Settings → Plug-ins. Say what
+  it should do; the price shows first; a builder writes it and its tests, which run in a box; you see the checks in
+  plain words and press **Add it**. In the chat, `/plugin <what it should do>` does the same. **What can plug-ins
+  do?** lists it in one line each (and says plainly that they can't change the app's own screens yet).
+- **Installs that failed now work, or say why**: a pasted folder path with quotes, a GitHub link to a folder or
+  without `https://`, a downloaded zip file and a GitHub link on a computer without Git all work now. A repository
+  that moved or went private, a plug-in for a newer version, a Claude Code plug-in or a folder of skills, a
+  read-only or too-long path, a file in use – each says what happened and what to do next, never a raw error.
+- **A bar while it installs**, a broken download tried again once by itself, and **an update that fails keeps the
+  plug-in you had**.
+
 ### What's new in 1.6.2
 
 Installing tools on the Tools page, made clearer.

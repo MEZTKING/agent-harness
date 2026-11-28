@@ -455,16 +455,19 @@ def test_add_installs_dependencies_with_pip_and_from_git(harness, tmp_path):
     src = write_plugin(tmp_path / "with-deps", module="hello_tools_b", deps=["made-up-lib>=1", "roundtable"])
     run = FakeRunner()
     manage.add_plugin(harness, str(src), lambda m: True, runner=run)
-    assert run.cmds[0][-3:] == ["--target", str(home() / "plugin-code" / "hello-tools" / ".deps"), "made-up-lib>=1"]
+    # made beside the old copy, then swapped in (1.6.3: a failed update keeps the old one)
+    assert run.cmds[0][-3:] == ["--target", str(home() / "plugin-code" / "hello-tools.new" / ".deps"), "made-up-lib>=1"]
+    assert not (home() / "plugin-code" / "hello-tools.new").exists() and (home() / "plugin-code" / "hello-tools").is_dir()
     assert "roundtable" not in run.cmds[0]
 
     def clone(cmd):
-        if cmd[:2] == ["git", "clone"]:
+        if cmd[0] == "git" and "clone" in cmd:
             write_plugin(Path(cmd[-1]), pid="git-tools", module="hello_tools_c", permissions=())
 
     run = FakeRunner(clone)
     manage.add_plugin(harness, "https://github.com/made-up/git-tools.git", lambda m: True, runner=run)
-    assert run.cmds[0][:4] == ["git", "clone", "--depth", "1"]
+    git_args = [a for a in run.cmds[0] if a not in ("-c", "core.longpaths=true", "advice.detachedHead=false")]
+    assert git_args[:4] == ["git", "clone", "--quiet", "--depth"]
     assert custom(harness)["plugins"]["git-tools"]["source"].endswith("git-tools.git")
 
 

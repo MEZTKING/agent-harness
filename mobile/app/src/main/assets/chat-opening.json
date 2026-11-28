@@ -204,6 +204,13 @@
       "words": "Ask a model that can see the picture",
       "kind": "spend",
       "where": "any"
+    },
+    {
+      "name": "plugin",
+      "args": "<what it should do>",
+      "words": "Make a plug-in for Darkness Harness: say what it should do",
+      "kind": "spend",
+      "where": "any"
     }
   ],
   "reply_tokens": 700,

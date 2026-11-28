@@ -63,8 +63,11 @@ COMMANDS: dict[str, tuple[str, str, str, bool, bool]] = {
     "recall": ("Look through every project for the answer to a question", "<question>", "recall", False, False),
     "new": ("Start a new project: the planner writes its plan, building waits for your yes", "<what to build>",
             "The planner writes a plan for it. That is one model call from your accounts.", False, False),
+    # 1.6.3: the same as Tools → Make a plug-in (ui/marketapi.py _make): the price first, then a job
+    "plugin": ("Make a plug-in for Darkness Harness: say what it should do", "<what it should do>", "plugin", True,
+               True),
 }
-NO_PROJECT = ("help", "search", "recall", "new", "autopilot")  # commands that work in Hall, without a project
+NO_PROJECT = ("help", "search", "recall", "new", "autopilot", "plugin")  # commands that work in Hall, without a project
 SPEND = "It starts building, which spends from your model accounts{est}. You can stop a command any time."
 
 
@@ -174,6 +177,8 @@ def _confirm_words(app, path: str, name: str, confirm: str, rest: str) -> str:
         return _recall_price(app, rest)
     if confirm == "models":
         return _models_confirm(app, path, rest)
+    if confirm == "plugin":
+        return _plugin_price(app, rest)
     return confirm
 
 
@@ -651,10 +656,32 @@ def _new(app, path, rest):
                 f"The planner is writing a plan for “{rest[:80]}”. It shows in the Hall; building waits for your yes.")
 
 
+def _plugin_price(app, rest: str) -> str:
+    if len(" ".join(rest.split())) < 8:
+        raise SlashError("Say in a sentence what the plug-in should do, like /plugin a tool that adds VAT to prices.")
+    from ..plugins import make
+    from ..plugins.api import PluginError
+
+    try:
+        words = make.estimate(app.need_cfg())["words"]
+    except PluginError as e:
+        raise SlashError(str(e)) from None
+    return (f"A builder writes the plug-in and its tests, and the tests run in a box. {words} Nothing is added "
+            "until you read it and press Add it.")
+
+
+def _make_plugin(app, path, rest):
+    from ..ui import marketapi
+
+    r = marketapi._make(app, {"idea": rest, "go": True})
+    return _job(r["job"], "Making the plug-in. When it's ready, read it under Tools → Make a plug-in and press Add it.")
+
+
 DO: dict[str, Callable[[Any, str, str], dict[str, Any]]] = {
     "plan": _plan, "run": _run, "next": lambda app, path, rest: _run(app, path, rest, max_tasks=1), "stop": _stop,
     "retry": _retry, "skip": _skip, "undo": _undo, "goal": _goal, "compact": _compact, "model": _model, "models": _models, "test": _test,
     "search": _search, "board": _board, "help": _help,
     "approve": _approve, "build": _build, "answer": _answer, "choose": _choose, "looks": _looks, "accept": _accept,
     "autopilot": _autopilot, "pictures": _pictures, "note": _note, "todo": _todo, "recall": _recall, "new": _new,
+    "plugin": _make_plugin,
 }
