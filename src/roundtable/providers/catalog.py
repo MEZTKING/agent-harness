@@ -63,6 +63,9 @@ PRESETS: dict[str, dict] = {
                        "api_key_env": "RETRODIFFUSION_API_KEY", "category": "image",
                        "docs": "https://www.retrodiffusion.ai/app/devtools"},
     # -- sound effects and music (wave 9; docs/sound.md has the prices and terms as read) ----------------
+    "voicestudio": {"name": "VoiceStudio (sound effects and voices on your PC, free)", "type": "voicestudio",
+                    "base_url": "http://127.0.0.1:3900/elevenlabs", "api_key_env": "", "category": "sound",
+                    "local": True, "docs": "https://github.com/MEZTKING/VoiceStudio"},
     "elevenlabs_sound": {"name": "ElevenLabs (sound effects and music)", "type": "elevenlabs_sound",
                          "api_key_env": "ELEVENLABS_API_KEY", "category": "sound",
                          "docs": "https://elevenlabs.io/app/settings/api-keys"},

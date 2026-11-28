@@ -7,12 +7,20 @@
                               spent); with confirm the sound is made again inside the cap: the same as GET.
     POST /api/sounds/project  {path, max_usd?, just_for_me?} -> the same as GET. The project's own sound figure
                               (never above the owner's) and whether it's "just for me".
-    GET  /api/sounds/service  -> {service, cards: [{id, name, price, licence, buys, key_env, has_key, docs}]}
-    POST /api/sounds/service  {service: "elevenlabs_sound" | "stable_audio" | "", confirm?} -> without confirm a
-                              question; with confirm it is kept in custom.yaml (the provider and the role
-                              ``sounds``): the same as GET.
+    GET  /api/sounds/service  -> {service, services, here, cards: [{id, name, short, price, licence, buys, free,
+                              pc_only, needs_key, key_env, has_key, docs, state?}]}; ``state`` for VoiceStudio:
+                              {ok, speech, effects, why, where: on | off | pc_only}
+    POST /api/sounds/service  {services: [ids], confirm?} (or the older {service: id}) -> without confirm a
+                              question; with confirm it is kept in custom.yaml (the providers and the role
+                              ``sounds``, tried in the order VoiceStudio, ElevenLabs, Stable Audio): the same as GET.
     POST /api/sounds/test     {service, confirm?} -> without confirm: {confirm: true, question, usd}; with confirm
-                              one 1-second effect is made: {ok, why, usd, audio: data address}.
+                              one 1-second effect is made (VoiceStudio without its sound effects: one spoken
+                              word): {ok, why, usd, audio: data address}.
+
+The services, in the order they are tried (1.5.1): **VoiceStudio** on the owner's PC (free; effects and voices,
+no music; reachable only on the PC itself: "on your PC only" on the phone or in a cloud session), **ElevenLabs**
+(paid; effects, music and voices) and **Stable Audio** (paid, a flat price a clip). The $2 cap holds for the paid
+ones; what none can make is made in code.
 
 Everything that spends, writes or changes a setting stays on the PC: only ``GET /api/sounds`` is offered to the
 phone. Every price is shown before it is spent.
@@ -29,16 +37,25 @@ from ..harness import soundcheck, soundprice, soundstage
 from ..providers.base import ProviderError, SoundProvider
 
 ROLE = "sounds"
+ORDER = ("voicestudio", "elevenlabs_sound", "stable_audio")  # the order they are tried
 SERVICES = {
+    "voicestudio": {
+        "model": "effects", "name": "VoiceStudio", "short": "VoiceStudio: free, on your PC (needs an NVIDIA card)",
+        "price": "Free: it runs on your own PC. Sound effects need an NVIDIA graphics card and VoiceStudio's "
+                 "Tools → Sound effects installed; spoken lines work without them. It makes no music.",
+        "licence": "What it makes is yours. Its sound effects come from MOSS-SoundEffect (Apache-2.0).",
+        "buys": "Sound effects and spoken lines for nothing. Music goes to the next service.",
+        "free": True, "pc_only": True,
+    },
     "elevenlabs_sound": {
-        "model": "effects", "name": "ElevenLabs",
+        "model": "effects", "name": "ElevenLabs", "short": "ElevenLabs: paid, also makes music",
         "price": "About 12 cents a minute of sound effects and 15 cents a minute of music, on a plan of about $6 a "
                  "month.",
         "licence": "Paid plans may sell what it makes; the free plan may not.",
         "buys": "$2 buys about a thousand seconds of effects: every sound a small game needs, and a music loop.",
     },
     "stable_audio": {
-        "model": "stable-audio-2.5", "name": "Stable Audio",
+        "model": "stable-audio-2.5", "name": "Stable Audio", "short": "Stable Audio: paid, a flat price a clip",
         "price": "About 8 cents a clip, whatever its length. Pay as you go, no monthly plan.",
         "licence": "You may sell what it makes while your yearly revenue is under $1 million.",
         "buys": "$2 buys about 25 clips: music and ambience first, some effects made in code.",
@@ -83,12 +100,52 @@ def _role(cfg):
     return next((r for r in cfg.roles.values() if r.kind == "sound"), None)
 
 
-def _service(cfg) -> str:
+def _services(cfg) -> list[str]:
+    """The services the sound role tries, in order (their types)."""
     role = _role(cfg)
     if role is None:
+        return []
+    providers = getattr(cfg, "providers", None) or {}
+    return [str((providers.get(m.provider) or {}).get("type") or m.provider) for m in role.models]
+
+
+def _service(cfg) -> str:
+    got = _services(cfg)
+    return got[0] if got else ""
+
+
+def _words(services: list[str]) -> str:
+    names = [SERVICES[s]["name"] + (" (on your PC)" if SERVICES[s].get("pc_only") else "")
+             for s in services if s in SERVICES]
+    if not names:
         return ""
-    spec = (getattr(cfg, "providers", None) or {}).get(role.models[0].provider) or {}
-    return str(spec.get("type") or role.models[0].provider)
+    return names[0] + "".join(f", then {n}" for n in names[1:])
+
+
+def _usable(cfg, role, kind: str):
+    """The first of the role's services that can make ``kind`` and is ready: (ref, provider, why-not lines)."""
+    why: list[str] = []
+    for ref in role.models:
+        try:
+            provider = cfg.provider(ref.provider)
+        except ProviderError:
+            why.append(f"{ref.provider} isn't set up on this computer")
+            continue
+        if not isinstance(provider, SoundProvider):
+            continue
+        if kind not in tuple(getattr(provider, "kinds", ()) or ()):
+            continue
+        ready = getattr(provider, "ready", None)
+        if callable(ready):
+            try:
+                state = ready(kind) or {}
+            except Exception as e:  # noqa: BLE001 - a check that breaks is a service that isn't ready
+                state = {"ok": False, "why": str(e)}
+            if not state.get("ok"):
+                why.append(str(state.get("why") or ""))
+                continue
+        return ref, provider, why
+    return None, None, why
 
 
 # -- a project's sounds ----------------------------------------------------------------------------------------
@@ -106,7 +163,8 @@ def listing(app, path: str) -> dict[str, Any]:
         words = f"${spent:.2f} of {_money(limit)} used. " + ", ".join(p for p in parts if p).capitalize() + "."
     own = soundprice.project_sound(root)
     return {"sounds": rows, "spent": spent, "cap": limit, "owner_cap": soundprice.owner_cap(cfg), "words": words,
-            "just_for_me": bool(own.get("just_for_me")), "service": _service(cfg)}
+            "just_for_me": bool(own.get("just_for_me")), "service": _service(cfg), "services": _services(cfg),
+            "service_words": _words(_services(cfg)), "pc_only": [s for s in ORDER if SERVICES[s].get("pc_only")]}
 
 
 def _find(root, task: str) -> dict[str, Any]:
@@ -117,8 +175,10 @@ def _find(root, task: str) -> dict[str, Any]:
 
 
 def _opts(row: dict[str, Any]) -> dict[str, Any]:
-    kind = row.get("kind") if row.get("kind") in ("effect", "music") else "effect"
-    return {"kind": kind, "seconds": soundprice.seconds_of(kind, row.get("seconds")), "loop": bool(row.get("loop"))}
+    kind = row.get("kind") if row.get("kind") in ("effect", "music", "voice") else "effect"
+    out = {"kind": kind, "seconds": soundprice.seconds_of(kind, row.get("seconds")), "loop": bool(row.get("loop"))}
+    out.update({k: row[k] for k in ("speaker", "voice", "lines") if row.get(k)})
+    return out
 
 
 def again(app, body: dict[str, Any]) -> dict[str, Any]:
@@ -129,22 +189,24 @@ def again(app, body: dict[str, Any]) -> dict[str, Any]:
     role = _role(cfg)
     if role is None:
         raise _err("No sound service is picked. Choose one in Settings → Services → Sound and music first.")
-    ref = role.models[0]
     opts = _opts(row)
+    ref, provider, why = _usable(cfg, role, opts["kind"])
+    if ref is None:
+        raise _err("No sound service can make this sound right now"
+                   + (f": {'; '.join(w for w in why if w)}" if any(why) else ".")
+                   + " Check the sound services in Settings → Services → Sound and music.")
     prompt = str(row.get("prompt") or row.get("title") or "")
     usd = soundprice.quote(cfg, ref, prompt, opts)
     if usd is None:
         raise _err("This sound's price can't be told, so it isn't made again. Check the sound service in Settings.")
     left = soundprice.cap(cfg, root) - soundprice.spent(root)
+    name = getattr(provider, "service", "") or ref.provider
     if not body.get("confirm"):
+        if not usd:
+            return {"confirm": True, "usd": 0.0, "question": f"Make \"{row.get('title') or 'this sound'}\" again with "
+                    f"{name}? It's free."}
         return {"confirm": True, "usd": usd, "question": f"Make \"{row.get('title') or 'this sound'}\" again for about "
                 f"${usd:.2f}? ${max(left, 0):.2f} of this project's sound money is left."}
-    try:
-        provider = cfg.provider(ref.provider)
-    except ProviderError:
-        provider = None
-    if not isinstance(provider, SoundProvider):
-        raise _err("The sound service isn't set up on this computer. Add its key in Settings → Services.")
     try:
         token = soundprice.reserve(root, cfg, usd)
     except soundprice.SoundCapReached as e:
@@ -156,13 +218,14 @@ def again(app, body: dict[str, Any]) -> dict[str, Any]:
         soundprice.release(root, token)
         raise _err(f"The sound wasn't made: {e}") from None
     real = usage.cost_usd if usage.cost_usd is not None else usd
-    ok, why = soundcheck.check(data, ext, opts["kind"], opts["seconds"])
+    ok, why = soundcheck.check(data, ext, opts["kind"], None if opts["kind"] == "voice" else opts["seconds"])
     soundprice.settle(root, token, real, {"task": row.get("task"), "title": row.get("title"), "model": str(ref),
                                           "kind": opts["kind"], "seconds": opts["seconds"], "quote": usd, "ok": ok,
                                           "again": True})
     if not ok:
         raise _err(f"The new sound didn't pass the check ({why}) – the old one is kept. It cost ${real:.2f}.")
-    rel = row.get("file") or f"assets/sounds/{soundstage.slug(row.get('title') or row.get('task'))}.{ext}"
+    folder = "voices" if opts["kind"] == "voice" else "sounds"
+    rel = row.get("file") or f"assets/{folder}/{soundstage.slug(row.get('title') or row.get('task'))}.{ext}"
     if Path(rel).suffix.lower() != f".{ext}":
         rel = str(Path(rel).with_suffix(f".{ext}"))
     dest = (root / rel).resolve()
@@ -217,49 +280,105 @@ def _custom_path(app):
     return path
 
 
+def _here() -> str:
+    from ..providers.voicestudio import place
+
+    return place()
+
+
+def _voicestudio(cfg):
+    """VoiceStudio as this computer has it set up (its address), else at its usual address."""
+    from ..providers.voicestudio import VoiceStudioProvider
+
+    name = next((n for n, spec in ((getattr(cfg, "providers", None) or {}) if cfg else {}).items()
+                 if (spec or {}).get("type") == "voicestudio"), None)
+    if name:
+        try:
+            got = cfg.provider(name)
+            if isinstance(got, VoiceStudioProvider):
+                return got
+        except ProviderError:
+            pass
+    return VoiceStudioProvider()
+
+
 def services(app) -> dict[str, Any]:
     from ..core import secrets as vault
     from ..providers.catalog import PRESETS
 
     cfg = app.cfg()
+    here = _here()
     cards = []
-    for sid, card in SERVICES.items():
-        preset = PRESETS.get(sid) or {}
+    for sid in ORDER:
+        card, preset = SERVICES[sid], PRESETS.get(sid) or {}
         env = preset.get("api_key_env", "")
         try:
             has_key = bool(vault.get(env)) if env else False
         except Exception:  # noqa: BLE001 - the key store can't be read: say no key
             has_key = False
-        cards.append({"id": sid, "name": card["name"], "price": card["price"], "licence": card["licence"],
-                      "buys": card["buys"], "key_env": env, "has_key": has_key, "docs": preset.get("docs", "")})
-    return {"service": _service(cfg) if cfg else "", "cards": cards,
-            "owner_cap": soundprice.owner_cap(cfg) if cfg else soundprice.CAP_DEFAULT}
+        row = {"id": sid, "name": card["name"], "short": card["short"], "price": card["price"],
+               "licence": card["licence"], "buys": card["buys"], "free": bool(card.get("free")),
+               "pc_only": bool(card.get("pc_only")), "needs_key": bool(env), "key_env": env, "has_key": has_key,
+               "docs": preset.get("docs", "")}
+        if sid == "voicestudio":
+            try:
+                row["state"] = _voicestudio(cfg).ready()
+            except Exception:  # noqa: BLE001 - a check never breaks the page
+                row["state"] = {"ok": False, "why": "Start VoiceStudio on your PC, then try again.", "where": "off"}
+        cards.append(row)
+    chosen = _services(cfg) if cfg else []
+    return {"service": chosen[0] if chosen else "", "services": chosen, "words": _words(chosen), "here": here,
+            "cards": cards, "owner_cap": soundprice.owner_cap(cfg) if cfg else soundprice.CAP_DEFAULT}
+
+
+def _chosen(body: dict[str, Any]) -> list[str]:
+    if isinstance(body.get("services"), list):
+        want = [str(x) for x in body["services"] if x]
+        if any(x not in SERVICES for x in want):
+            raise _err("Nothing was changed: choose VoiceStudio, ElevenLabs or Stable Audio.")
+        return [sid for sid in ORDER if sid in want]  # always tried in this order
+    sid = str(body.get("service") or "")
+    if sid and sid not in SERVICES:
+        raise _err("Nothing was changed: choose VoiceStudio, ElevenLabs or Stable Audio.")
+    return [sid] if sid else []
 
 
 def set_service(app, body: dict[str, Any]) -> dict[str, Any]:
     from ..harness.config import load_custom, save_custom
     from ..providers.catalog import preset_block
 
-    sid = str(body.get("service") or "")
-    if sid and sid not in SERVICES:
-        raise _err("Nothing was changed: choose ElevenLabs or Stable Audio.")
+    chosen = _chosen(body)
     if not body.get("confirm"):
-        q = (f"Use {SERVICES[sid]['name']} for this computer's game sounds? {SERVICES[sid]['price']} Each sound is "
-             "priced before it's made, and a project spends at most $2 on sound." if sid else
-             "Stop buying sounds? New sounds are made in code; the ones already bought stay.")
-        return {"confirm": True, "question": q, "service": sid}
+        paid = [s for s in chosen if not SERVICES[s].get("free")]
+        if not chosen:
+            q = "Stop making sounds with a service? New sounds are made in code; the ones already made stay."
+        else:
+            q = f"Make this computer's game sounds with {_words(chosen)}?"
+            if paid:
+                q += (f" {' '.join(SERVICES[s]['price'] for s in paid)} Each paid sound is priced before it's made, "
+                      "and a project spends at most $2 on sound.")
+            else:
+                q += " It's free."
+        return {"confirm": True, "question": q, "service": chosen[0] if chosen else "", "services": chosen}
     path = _custom_path(app)
     custom = load_custom(path)
     providers = dict(custom.get("providers") or {})
     roles = dict(custom.get("roles") or {})
-    if sid:
-        providers.setdefault(sid, preset_block(sid))
-        roles[ROLE] = {"kind": "sound", "model": f"{sid}/{SERVICES[sid]['model']}",
-                       "description": "makes the game's sound effects and music"}
+    if chosen:
+        for sid in chosen:
+            providers.setdefault(sid, preset_block(sid))
+        role = {"kind": "sound", "model": f"{chosen[0]}/{SERVICES[chosen[0]]['model']}",
+                "description": "makes the game's sound effects and music"}
+        if len(chosen) > 1:
+            role["fallback"] = [f"{sid}/{SERVICES[sid]['model']}" for sid in chosen[1:]]
+        if any(sid in ("voicestudio", "elevenlabs_sound") for sid in chosen):
+            role["description"] = "makes the game's sound effects, music and characters' spoken lines"
+        roles[ROLE] = role
     else:
         roles.pop(ROLE, None)
     custom["providers"], custom["roles"] = providers, roles
-    custom["sound"] = {**(custom.get("sound") if isinstance(custom.get("sound"), dict) else {}), "service": sid}
+    custom["sound"] = {**(custom.get("sound") if isinstance(custom.get("sound"), dict) else {}),
+                       "service": chosen[0] if chosen else "", "services": chosen}
     save_custom(path, custom)
     return services(app)
 
@@ -270,7 +389,7 @@ def test(app, body: dict[str, Any]) -> dict[str, Any]:
 
     sid = str(body.get("service") or "")
     if sid not in SERVICES:
-        raise _err("Choose ElevenLabs or Stable Audio to test.")
+        raise _err("Choose VoiceStudio, ElevenLabs or Stable Audio to test.")
     cfg = app.need_cfg()
     name = next((n for n, spec in (cfg.providers or {}).items() if (spec or {}).get("type") == sid), None)
     if not name:
@@ -279,14 +398,27 @@ def test(app, body: dict[str, Any]) -> dict[str, Any]:
     opts = {"kind": "effect", "seconds": 1.0}
     usd = soundprice.quote(cfg, ref, "a short soft click", opts)
     if not body.get("confirm"):
+        if usd == 0:
+            return {"confirm": True, "usd": 0.0, "question": "Make one 1-second test sound? It's free."}
         return {"confirm": True, "usd": usd, "question": (f"Make one 1-second test sound for about ${usd:.2f}?"
                 if usd is not None else "Make one 1-second test sound? Its price can't be told first.")}
+    note = ""
     try:
         provider = cfg.provider(name)
-        data, ext, usage = provider.generate(ref.model, "a short soft click", opts)
+        ready = getattr(provider, "ready", None)
+        if callable(ready):
+            state = ready() or {}
+            if not state.get("ok"):
+                return {"ok": False, "why": str(state.get("why") or "It didn't answer."), "usd": 0.0}
+            if state.get("effects") is False:  # VoiceStudio answers but can't make effects: prove the voice
+                opts = {"kind": "voice", "seconds": 1.0}
+                from ..providers.voicestudio import INSTALL
+
+                note = f"Spoken lines work. For sound effects: {INSTALL}"
+        data, ext, usage = provider.generate(ref.model, "Testing." if note else "a short soft click", opts)
     except ProviderError as e:
         return {"ok": False, "why": str(e), "usd": 0.0}
-    ok, why = soundcheck.check(data, ext, "effect", 1.0)
+    ok, why = soundcheck.check(data, ext, opts["kind"], None if note else 1.0)
     mime = "audio/wav" if ext == "wav" else "audio/mpeg"
-    return {"ok": ok, "why": why, "usd": usage.cost_usd if usage.cost_usd is not None else usd,
+    return {"ok": ok, "why": why or note, "usd": usage.cost_usd if usage.cost_usd is not None else usd,
             "audio": f"data:{mime};base64," + base64.b64encode(data).decode("ascii")}

@@ -204,14 +204,14 @@ def test_the_api_picks_a_service_into_custom_yaml(tmp_path, monkeypatch):
     harness.write_text(yaml.safe_dump(RAW), encoding="utf-8")
     orch.cfg.path = harness
     cards = app.dispatch("GET", "/api/sounds/service", {}, {})
-    assert [c["id"] for c in cards["cards"]] == ["elevenlabs_sound", "stable_audio"]
+    assert [c["id"] for c in cards["cards"]] == ["voicestudio", "elevenlabs_sound", "stable_audio"]  # 1.5.1
     assert all(c["price"] and c["licence"] and c["buys"] for c in cards["cards"])
     ask = app.dispatch("POST", "/api/sounds/service", {}, {"service": "elevenlabs_sound"})
     assert ask["confirm"] and not (tmp_path / "custom.yaml").exists()
     app.dispatch("POST", "/api/sounds/service", {}, {"service": "elevenlabs_sound", "confirm": True})
     custom = yaml.safe_load((tmp_path / "custom.yaml").read_text())
     assert custom["roles"]["sounds"] == {"kind": "sound", "model": "elevenlabs_sound/effects",
-                                         "description": "makes the game's sound effects and music"}
+                                         "description": "makes the game's sound effects, music and characters' spoken lines"}
     assert custom["providers"]["elevenlabs_sound"]["api_key_env"] == "ELEVENLABS_API_KEY"
     assert "key" not in json.dumps(custom).replace("api_key_env", "")  # never a key, only its name
     from roundtable.harness.config import load_config

@@ -24,7 +24,7 @@ from .core import secrets as vault
 
 GROUPS = ("Models", "Pictures", "Sound", "GitHub", "Web search", "Tool servers", "Plug-ins")
 PICTURE_TYPES = ("chat_images", "openai_images", "retrodiffusion")
-SOUND_TYPES = ("elevenlabs_sound", "stable_audio")  # wave 9: sound effects and music (catalog category sound)
+SOUND_TYPES = ("elevenlabs_sound", "stable_audio", "voicestudio")  # sound effects, music and voices (category sound)
 DEFAULT_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "chat_images": "OPENROUTER_API_KEY",
                 "retrodiffusion": "RETRODIFFUSION_API_KEY", "elevenlabs_sound": "ELEVENLABS_API_KEY",
                 "stable_audio": "STABILITY_API_KEY"}
@@ -83,6 +83,10 @@ def listing(cfg, harness_path: str | Path | None = None, servers: dict[str, Any]
                              "Uses your own Claude Code or Codex sign-in; no key here.", who, where="Tools"))
             continue
         if kind == "scripted":
+            continue
+        if kind == "voicestudio":  # on the owner's PC; a key only when it is reached from another machine
+            rows.append(_row(f"provider:{name}", group, f"{name} (VoiceStudio on your PC)", "ready",
+                             "Runs on your PC, free; no key needed there.", who, where="Settings → Services"))
             continue
         slot = spec.get("api_key_env") or DEFAULT_KEYS.get(kind, "")
         if slot and not vault.has(slot):

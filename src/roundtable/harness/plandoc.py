@@ -414,8 +414,25 @@ def _sound_price(cfg, role, task, history) -> float | None:
         seconds = float(opts.get("seconds") or 0)
     except (TypeError, ValueError):
         seconds = 0.0
-    return per_sound(cfg, role.models[0], str(opts.get("kind") or "effect"), seconds,
-                     charges=charges_from_history(history))
+    if opts.get("kind") == "voice" and not seconds:  # a spoken line: as long as its words (1.5.1)
+        seconds = max(1.0, len(str(getattr(task, "description", "") or "")) / 14.0)
+    kind = str(opts.get("kind") or "effect")
+    charges = charges_from_history(history)
+    able = [m for m in role.models if kind in _sound_kinds(cfg, m)] or role.models[:1]
+    if len(able) == 1:
+        return per_sound(cfg, able[0], kind, seconds, charges=charges)
+    # several services in turn (1.5.1: VoiceStudio free on the PC, then the paid ones): the dearest that could
+    # make it, so the estimate holds even when the free one isn't running
+    prices = [per_sound(cfg, m, kind, seconds, charges=charges) for m in able]
+    known = [x for x in prices if x is not None]
+    return max(known) if known else None
+
+
+def _sound_kinds(cfg, ref) -> tuple[str, ...]:
+    try:
+        return tuple(getattr(cfg.provider(ref.provider), "kinds", ()) or ())
+    except Exception:  # noqa: BLE001 - not set up here: say it can make anything, as before
+        return ("effect", "music", "voice")
 
 
 def estimate(cfg, tasks, history: dict[str, dict[str, float]] | None = None, screens: bool = False,
