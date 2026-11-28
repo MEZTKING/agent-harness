@@ -319,3 +319,9 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
   (25 November): items are matched by wording.
 - **A task that ran out of steps with no fallback model ended the run** (26 November,
   `2e1b1ba`): it now carries on once, from the files it already wrote.
+
+## Translation runs (found 28 November 2026, the first real run; for 1.5.1)
+- The price shown before a run was about half the real cost: about $0.048 a language quoted, $0.07–0.12 charged (eleven languages: $0.53 quoted, $1.00 counted).
+- The harness's own count was higher than the real fall in the DeepSeek balance ($1.00 counted, $0.86 real): it doesn't count DeepSeek's discount for text it has seen before (cache hits).
+- Running a language again re-translated every sentence instead of only the ones still in English (Turkish: 617 missing, but all 2,417 were sent again, about 9 cents).
+- 77 Turkish sentences are still English.
