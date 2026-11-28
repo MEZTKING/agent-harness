@@ -1306,10 +1306,14 @@ class UIApp:
         folder = str(body.get("folder") or "") if body.get("folder") and body["folder"] != agent else ""
         key = f"{action}:{cmd['id']}" if cmd.get("id") else action
         try:  # who builds it, and whether this very answer already waits for it (1.6.1)
+            from . import hall
+
             with self.hub_lock:
-                builder = sync.builder_state(hub, folder or agent)
-                if builder is None and folder:
-                    builder = sync.builder_state(hub, agent)
+                names = [n for n, p in hall.hub_plans(hub).items()
+                         if p.get("folder") == (folder or agent) and (p.get("agent") or p.get("folder")) == agent]
+                builder = None
+                for name in [*names, folder or agent, agent]:
+                    builder = builder or sync.builder_state(hub, name)
                 waiting = sync.waiting_commands(hub, agent, self.agent, folder)
         except Exception:  # noqa: BLE001 - the words are a help; sending still works
             builder, waiting = None, {}
