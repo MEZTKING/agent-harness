@@ -119,6 +119,8 @@ def execute(cfg, project: Path, cmd: dict[str, Any], log: Callable[[str], None] 
         r = orch.set_profile(str(kw.get("name", "")))
         costs = ", ".join(f"{n} about ${e.get('cost_usd') or 0:.2f}" for n, e in r["estimates"].items())
         return f"This project now uses the {r['profile']} setting. Estimates: {costs}."
+    if action == "models":  # /models from the phone's chat: "only <model>" or "any" (harness/onlymodels.py)
+        return models_command(orch, cfg, kw)
     if action == "show_it":
         return orch.show_it_now()["reply"]
     if action == "steer":
@@ -128,6 +130,27 @@ def execute(cfg, project: Path, cmd: dict[str, Any], log: Callable[[str], None] 
     if action == "asset":  # a ready-made asset's card tapped on the phone: the offer is read again here
         return asset_command(orch, kw, cmd)
     return f"Unknown action {action!r}."
+
+
+def models_command(orch, cfg, kw: dict[str, Any]) -> str:
+    """{"text": "only <service/model>" | "any"}: keep the project to one model, or let any work again."""
+    from .harness import onlymodels
+    from .harness.config import ModelRef
+
+    words = str(kw.get("text") or "").split()
+    if words and words[0].lower() in ("any", "all", "every", "clear"):
+        onlymodels.preset(orch.project.root, None, list(cfg.profiles))
+        return "Done: any of your models may work on this project again."
+    if len(words) == 2 and words[0].lower() == "only":
+        try:
+            ref = ModelRef.parse(words[1])
+        except ValueError:
+            return "Couldn't do that: say the model as service/model, like /models only deepseek/deepseek-v4-flash."
+        if ref.provider not in (cfg.providers or {}) and ref.provider not in getattr(cfg, "_instances", {}):
+            return f"Couldn't do that: {ref.provider} isn't set up on the PC. Add it in Settings → AI services first."
+        onlymodels.preset(orch.project.root, str(ref), list(cfg.profiles))
+        return f"Done: only {ref} works on this project now. Say /models any to undo it."
+    return "Couldn't do that: say /models only <model> or /models any."
 
 
 def asset_command(orch, kw: dict[str, Any], cmd: dict[str, Any]) -> str:

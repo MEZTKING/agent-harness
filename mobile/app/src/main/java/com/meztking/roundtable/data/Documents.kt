@@ -49,7 +49,8 @@ data class SoundItem(val task: String = "", val title: String = "", val file: St
 @Serializable
 data class SoundsView(val sounds: List<SoundItem> = emptyList(), val spent: Double = 0.0, val cap: Double? = null,
                       val owner_cap: Double? = null, val service: String = "", val words: String = "",
-                      val just_for_me: Boolean = false)
+                      val just_for_me: Boolean = false, val services: List<String> = emptyList(),
+                      val service_words: String = "", val pc_only: List<String> = emptyList())
 
 object Sounds {
     fun url(path: String) = "/api/sounds?path=${URLEncoder.encode(path, "UTF-8")}"
@@ -61,6 +62,14 @@ object Sounds {
         val cap = v.cap
         return if (cap != null) Words.t("{spent} of {cap} used", "spent" to Money.usd(v.spent), "cap" to whole(cap))
         else Words.t("{spent} used", "spent" to Money.usd(v.spent))
+    }
+
+    /** "Sounds come from VoiceStudio (on your PC), then ElevenLabs." and, when one of them runs only on the PC,
+     *  that it isn't used from this phone (1.6: VoiceStudio). Empty when the PC is too old to say. */
+    fun serviceLine(v: SoundsView): String {
+        if (v.service_words.isBlank()) return ""
+        val line = Words.t("Sounds come from {who}.", "who" to v.service_words)
+        return if (v.services.any { it in v.pc_only }) line + " " + Words.t("Free ones are made on your PC only.") else line
     }
 
     /** "$2" for a whole number of dollars, else as Money writes it. */

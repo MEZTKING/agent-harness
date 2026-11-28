@@ -106,6 +106,7 @@ PHONE_ROUTES = {
     ("POST", "/api/chat/talk"),  # Talk through the PC: the answer may name an action, never done by this route
     # wave 9: read only, except a translation (priced, off by default, its own daily allowance)
     ("GET", "/api/sounds"),  # a project's bought sounds (ui/soundapi.py); buying or the service stays on the PC
+    ("GET", "/api/sounds/service"),  # which sound services are used, read only (1.6: VoiceStudio, on the PC only)
     ("GET", "/api/app/frame"),  # a running app's frame, view only (ui/appframeapi.py)
     ("GET", "/api/todo/actions"), ("GET", "/api/hub/seats"),  # to-dos as actions and who listens (ui/todoapi.py)
     ("GET", "/api/proofrun"),  # how the proof run went (ui/proofrunapi.py); starting one stays on the PC
@@ -116,6 +117,7 @@ PHONE_ROUTES = {
     ("POST", "/api/chats/stop"), ("GET", "/api/chats/file"),
     # 1.6: ready-made assets, read, and Settings → Assets (narrowed); fetching and removing stay on the PC
     ("GET", "/api/assets"), ("GET", "/api/assets/settings"), ("POST", "/api/assets/settings"),
+    ("GET", "/api/assets/preview"),  # the bigger view: pictures as data: addresses the PC fetched, never remote
 }
 PC_ONLY_ASKS = ("shipoffer", "officeart")  # cards answered only on the PC (a download onto the PC, the office art)
 PHONE_PREFIXES = (("GET", "/api/journal/"), ("POST", "/api/journal/"), ("GET", "/api/inbox/"),

@@ -28,7 +28,7 @@ from . import projectsettings as ps
 
 CHAT_TYPES = ("anthropic", "openai_compat", "scripted", "cli", "plugin")
 IMAGE_TYPES = ("openai_images", "chat_images", "retrodiffusion", "scripted_images")
-SOUND_TYPES = ("elevenlabs_sound", "stable_audio", "scripted_sound")
+SOUND_TYPES = ("elevenlabs_sound", "stable_audio", "voicestudio", "scripted_sound")
 SEE = "see"  # the job of looking at the app's pictures (proof.py); its exception is kept in models_extra too
 SKIP = "skip"
 JOB_WORDS = {"image": "pictures", "sound": "sound", SEE: "looking at the app's pictures"}

@@ -316,6 +316,7 @@ def make_local_server(home: Path, port: int, token: str):
 
 def serve_local(home: Path, port: int) -> int:
     token = os.environ.pop("ROUNDTABLE_LAUNCH_TOKEN", "")  # out of the environment: commands never see it
+    os.environ.setdefault("ROUNDTABLE_ON_PHONE", "1")  # what runs only on a PC (VoiceStudio, Downloads) says so
     try:
         httpd, app = make_local_server(home, port, token)
     except (ValueError, OSError) as e:

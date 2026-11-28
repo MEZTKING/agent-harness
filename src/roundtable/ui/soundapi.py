@@ -325,6 +325,8 @@ def services(app) -> dict[str, Any]:
                 row["state"] = _voicestudio(cfg).ready()
             except Exception:  # noqa: BLE001 - a check never breaks the page
                 row["state"] = {"ok": False, "why": "Start VoiceStudio on your PC, then try again.", "where": "off"}
+            if adopt_voicestudio(app, row["state"]):
+                cfg = app.cfg()
         cards.append(row)
     chosen = _services(cfg) if cfg else []
     return {"service": chosen[0] if chosen else "", "services": chosen, "words": _words(chosen), "here": here,
@@ -344,9 +346,6 @@ def _chosen(body: dict[str, Any]) -> list[str]:
 
 
 def set_service(app, body: dict[str, Any]) -> dict[str, Any]:
-    from ..harness.config import load_custom, save_custom
-    from ..providers.catalog import preset_block
-
     chosen = _chosen(body)
     if not body.get("confirm"):
         paid = [s for s in chosen if not SERVICES[s].get("free")]
@@ -360,7 +359,15 @@ def set_service(app, body: dict[str, Any]) -> dict[str, Any]:
             else:
                 q += " It's free."
         return {"confirm": True, "question": q, "service": chosen[0] if chosen else "", "services": chosen}
-    path = _custom_path(app)
+    _write_services(_custom_path(app), chosen, voicestudio_settled=True)  # the owner's own pick is kept from now on
+    return services(app)
+
+
+def _write_services(path, chosen: list[str], **sound_extra: Any) -> None:
+    """The sound role and its providers in custom.yaml, tried in ``chosen``'s order."""
+    from ..harness.config import load_custom, save_custom
+    from ..providers.catalog import preset_block
+
     custom = load_custom(path)
     providers = dict(custom.get("providers") or {})
     roles = dict(custom.get("roles") or {})
@@ -378,9 +385,45 @@ def set_service(app, body: dict[str, Any]) -> dict[str, Any]:
         roles.pop(ROLE, None)
     custom["providers"], custom["roles"] = providers, roles
     custom["sound"] = {**(custom.get("sound") if isinstance(custom.get("sound"), dict) else {}),
-                       "service": chosen[0] if chosen else "", "services": chosen}
+                       "service": chosen[0] if chosen else "", "services": chosen, **sound_extra}
     save_custom(path, custom)
-    return services(app)
+
+
+# The owner (28 November 2026) said of VoiceStudio "you can use this": when it answers on this PC it becomes the
+# first sound service, with ElevenLabs behind it as the paid choice. Done once (``voicestudio_settled``, also set by the owner's own pick), and only
+# where nothing was chosen or the choice is just the old default (ElevenLabs alone): any other pick is kept, and
+# Settings → Services → Sound and music undoes it.
+OLD_DEFAULTS = ([], ["elevenlabs_sound"])
+ADOPTED = ["voicestudio", "elevenlabs_sound"]
+
+
+def adopt_voicestudio(app, state: dict[str, Any] | None = None) -> bool:
+    """VoiceStudio first by default when it answers (``state``: its ``ready()`` if already asked). True if changed."""
+    from ..harness.config import load_custom
+
+    try:
+        if _here() != "pc":
+            return False
+        cfg = app.cfg()
+        path = Path(getattr(cfg, "path", "") or "") if cfg is not None else None
+        if not path or not path.is_file():
+            return False
+        custom = load_custom(path)
+        sound = custom.get("sound") if isinstance(custom.get("sound"), dict) else {}
+        if sound.get("voicestudio_settled"):
+            return False
+        chosen = [x for x in (sound.get("services") or ([sound["service"]] if sound.get("service") else []))
+                  if x] or _services(cfg)
+        if chosen not in OLD_DEFAULTS:
+            return False
+        if state is None:
+            state = _voicestudio(cfg).ready()
+        if not (state or {}).get("ok"):
+            return False
+        _write_services(path, list(ADOPTED), voicestudio_settled=True)
+        return True
+    except Exception:  # noqa: BLE001 - a default never breaks the page or the start
+        return False
 
 
 def test(app, body: dict[str, Any]) -> dict[str, Any]:
