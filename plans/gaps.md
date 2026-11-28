@@ -8,6 +8,20 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.6.1, what the owner's PC has to prove, and what was left** (28 November): Edge taking the looks' and the
+  app's pictures (`harness/edgeshot.py`: `msedge --headless=new --screenshot`, the host rules that block every other
+  site) – the cloud has no Edge; the picture maker's install into the app's folder (`harness/picmaker.py`) needs
+  Node.js on the PC and was only tried with stand-ins (an installed app without Node gets the Try again card, not an
+  install: installing Node itself is left for later); "medium" effort reaching Openference (`reasoning_effort`) and
+  OpenRouter (`reasoning.effort`) is untried against the real services; the live view's pictures from a cloud machine
+  (`harness/liveshot.py`) need a real claimed run; Edge/WebView2 inside the desktop window itself was not used.
+  Left out: **moving a project to another machine** (the Music Player built on a cloud machine that never checks the
+  hub: the card now says so, but the work can't move until project folders live somewhere both machines reach;
+  release 1.7); the live view can't keep the page's scroll position when it reloads (the page is another origin);
+  the phone has no Tools screen, so the Tools page's two cards are desktop-only (the phone's project already shows
+  its assets and sounds); the wizard's assets question is asked for every kind, not only games and apps (every
+  kind it offers today is an app or a game); "Allow everything" lets commands through but a tool that asks on its own
+  (deleting a file through the delete tool) still asks.
 - **1.6.0, what the PC still has to prove** (28 November, the 1.6.0 integration; no PC folder was shared): the Fab
   route end to end on the owner's PC (Already have it opens Unreal and the Fab page, the owner presses Add to
   Project, Content/ is watched, Unreal MCP is asked, the ledger written); the Unreal MCP tool's real name
