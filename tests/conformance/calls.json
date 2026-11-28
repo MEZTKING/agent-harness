@@ -1190,6 +1190,29 @@
     "chat": "hall",
     "turn": "{turn}"
    }
+  },
+  {
+   "name": "assets",
+   "method": "GET",
+   "path": "/api/assets",
+   "query": {
+    "path": "{project}"
+   },
+   "needs": [
+    "headline",
+    "line",
+    "assets",
+    "offers"
+   ]
+  },
+  {
+   "name": "asset_settings",
+   "method": "GET",
+   "path": "/api/assets/settings",
+   "needs": [
+    "settings",
+    "sources"
+   ]
   }
  ]
 }

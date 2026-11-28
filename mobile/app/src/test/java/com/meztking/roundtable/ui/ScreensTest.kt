@@ -291,6 +291,29 @@ class ScreensTest {
             Mode.HUB, emptySet(), { _, _ -> }, {}, Modifier.padding(16.dp), onClose = {})
     }
 
+    // 1.6: a ready-made asset's cards in the chat, and the project's list
+    @Test fun assetCards() = shot("11-asset-cards") {
+        val free = com.meztking.roundtable.data.ChatCard(id = "asset-1", title = "Forest Tiles", state = "open",
+            buttons = listOf(com.meztking.roundtable.data.CardButton("use", "Use it", true), com.meztking.roundtable.data.CardButton("not_this", "Not this one")),
+            more = "Licence: CC0 1.0 (public domain)", asset = com.meztking.roundtable.data.AssetFace(offer = "A1", price = "Free",
+                licence = "Free to use for anything, no credit needed", saving = "Replaces 2 tasks: saves about $0.42 and 18 minutes",
+                why = "It matches “forest” and “tiles”.", worksWith = "Works with Godot", link = "https://kenney.nl/assets/x"))
+        val paid = com.meztking.roundtable.data.ChatCard(id = "asset-2", title = "Big Forest Kit", state = "open",
+            buttons = listOf(com.meztking.roundtable.data.CardButton("open", "Open on Fab", true), com.meztking.roundtable.data.CardButton("have_it", "Already have it"),
+                com.meztking.roundtable.data.CardButton("not_this", "Not this one")),
+            asset = com.meztking.roundtable.data.AssetFace(offer = "A2", price = "Paid: £15; you'd pay on Fab", free = false,
+                licence = "You may ship it in your game; never share the files", saving = "Replaces 6 tasks: saves about $4.20 and 50 minutes",
+                worksWith = "Works with Unreal 5.6–5.8", stars = 4.6, link = "https://www.fab.com/listings/x"))
+        val list = com.meztking.roundtable.data.Assets.parse("""{"headline": "1 ready-made asset", "line": "None of them needs a credit.",
+            "assets": [{"id": "madeup/forest", "name": "Forest Tiles", "from": "Kenney", "free": true, "credit": false, "files": 12, "mb": 1.4}],
+            "offers": [{"id": "A2", "title": "Big Forest Kit", "state": "waiting_pc"}]}""")
+        androidx.compose.foundation.layout.Column(Modifier.padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            ChatCardView(free, { _, _ -> })
+            ChatCardView(paid, { _, _ -> })
+            AssetsCardView(list)
+        }
+    }
+
 }
 
 private val PLAN_AGREED = """

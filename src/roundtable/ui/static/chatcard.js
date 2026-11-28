@@ -5,6 +5,7 @@
 // States: open (the buttons), queued (waiting for a machine), running, done, cancelled.
 import { h, fill, post, dialog, toast, money } from "./core.js";
 import { t, keep } from "./words.js";
+import { assetFace, safeLink } from "./assets.js";
 
 let styled = false;
 function style() {
@@ -68,11 +69,12 @@ export function chatCard(card, opts = {}) {
 
 function draw(node, card, opts) {
   node.className = "cc " + (card.state || "open") + (opts.plain ? " plain" : "");
+  if (card.asset) node.classList.add("asset");  // a ready-made asset (assets.js draws its face)
   const price = priceWords(card);
   const head = card.title || price ? h("div", { class: "cc-head" },
     card.title ? h("span", { class: "cc-title" }, keep(card.title)) : null,
     price ? h("span", { class: "cc-price", title: t("What it is likely to cost, and where it stops whatever happens") }, keep(price)) : null) : null;
-  const line = card.line && !opts.plain ? h("p", { class: "cc-line" }, keep(card.line)) : null;
+  const line = card.asset ? assetFace(card) : card.line && !opts.plain ? h("p", { class: "cc-line" }, keep(card.line)) : null;
   const buttons = (card.buttons || []).filter((b) => b && b.id);
   const acts = opts.trusted === false
     ? h("p", { class: "cc-note" }, t("This was offered on another device. Ask again here to do it from this computer."))
@@ -88,14 +90,21 @@ function draw(node, card, opts) {
       card.more ? h("p", { raw: true }, card.more) : null,
       card.command ? h("p", {}, t("The command: "), h("code", { raw: true }, card.command)) : null)
     : null;
-  fill(node, head, line, state, acts, opts.plain ? null : more);
+  fill(node, head, line, state, acts, opts.plain && !card.asset ? null : more);
 }
 
 function button(node, card, b, opts) {
+  if (b.id === "open") {  // a ready-made asset's page, in the browser: the owner gets or buys it there, never in the app
+    const link = safeLink(card.asset && card.asset.link);
+    return link ? h("a", { class: "btn small", href: link, target: "_blank", rel: "noopener noreferrer",
+      title: t("Opens its page in your browser: get or buy it there, then tap Already have it") }, keep(b.words)) : null;
+  }
   const opens = OPENS[b.id];
   const tip = { do: card.confirm ? t("It can't be undone, so it asks you first") : t("Do it now"), not_now: t("Nothing is done; the card stays here"),
     cancel: t("Take it off the queue: nothing is done"), here: t("Do it on this device instead of waiting"),
-    raise_today: t("Let the chat spend more today; it goes back tomorrow") }[b.id] || "";
+    raise_today: t("Let the chat spend more today; it goes back tomorrow"),
+    use: t("An agent fetches it into the project and tells the builders"), not_this: t("It won't be used; nothing is fetched"),
+    have_it: t("You've got it on its site: your PC adds it to the project") }[b.id] || "";
   return h("button", { type: "button", class: "small" + (b.primary ? " primary" : ""), title: tip,
     onclick: async (ev) => {
       if (opens) { location.hash = opens; return; }
@@ -105,7 +114,7 @@ function button(node, card, b, opts) {
 
 async function tap(btn, node, card, b, opts) {
   // what can't be undone asks first, as its button elsewhere would
-  if (b.id === "do" && card.confirm) {
+  if ((b.id === "do" || b.id === "use") && card.confirm) {
     const yes = await dialog({ title: t("Are you sure?"), text: keep(card.confirm), yes: t("Yes, do it"), no: t("No, go back"), danger: true });
     if (!yes) return;
   }
@@ -114,7 +123,7 @@ async function tap(btn, node, card, b, opts) {
       yes: t("Raise it for today"), no: t("Not now") });
     if (!yes) return;
   }
-  const spends = b.id === "do" || b.id === "here" || b.id === "raise_today";
+  const spends = b.id === "do" || b.id === "here" || b.id === "raise_today" || (b.id === "use" && !!card.confirm);
   for (const x of node.querySelectorAll("button")) x.disabled = true;
   try {
     let r = await post("/api/chats/tap/pc", { chat: opts.chat, card: card.id, button: b.id, confirmed: spends });

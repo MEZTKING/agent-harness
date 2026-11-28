@@ -24,6 +24,7 @@ import { chatIdOf, chatView } from "./chat.js";
 import { projectPermsBox } from "./perms.js";
 import { ciChip } from "./ci.js";
 import { soundsCard } from "./sounds.js";
+import { assetsCard } from "./assets.js";
 import { listeningLine } from "./hubseat.js";
 import { t as wt } from "./words.js";
 
@@ -117,7 +118,7 @@ async function overview(seat, now) {
   const doneBox = h("div"), stagesBox = h("div");  // the done list's one line, the stages' strip
   const grid = h("div", { class: "overview" },
     h("div", { class: "ov-main" }, waits, chat, doneBox, stagesBox, tasksBox, history, report, brief),
-    h("div", { class: "ov-side" }, money_, seat.path ? soundsCard(seat.path) : null));
+    h("div", { class: "ov-side" }, money_, seat.path ? soundsCard(seat.path) : null, seat.path ? assetsCard(seat.path) : null));
   // the project's chat (chat.js), its id by the one rule everywhere: chatstore.chat_id of its hub name
   const chatOf = () => chatView(seat.chat || chatIdOf(seat.hub_name || seat.id), { project: seat.path || "", name: seat.name });
   if (!seat.path) {  // another computer's project, or a hub project: what the hub knows

@@ -44,7 +44,47 @@ data class ChatCard(
     val state: String = "open",
     @SerialName("queued_for") val queuedFor: String? = null,
     val more: String? = null,
+    /** A ready-made asset's card (1.6; the PC's harness/assetstage.py): what it shows. Its id starts "asset-". */
+    val asset: AssetFace? = null,
 )
+
+/**
+ * What a ready-made asset's card shows (the PC's assetstage.card_of): the price and the licence in plain words, why
+ * it fits, the saving, and its page (`link`: https on the source's own site, checked by the PC and again by
+ * [AssetFace.safeLink]). Paid ones are bought by the owner on that page, never in the app.
+ */
+@Serializable
+data class AssetFace(
+    val offer: String = "",
+    val picture: String = "",
+    val price: String = "",
+    val licence: String = "",
+    val why: String = "",
+    @SerialName("works_with") val worksWith: String = "",
+    val stars: Double? = null,
+    val link: String = "",
+    val verdict: String = "",
+    val saving: String = "",
+    val free: Boolean = true,
+    val access: String = "fetch",
+) {
+    companion object {
+        /** The address when the phone may open it: https on one of the sources' own sites, else null. */
+        fun safeLink(url: String?): String? {
+            val u = runCatching { java.net.URI(url ?: "") }.getOrNull() ?: return null
+            val host = u.host?.lowercase() ?: return null
+            if (u.scheme != "https") return null
+            return url.takeIf { HOSTS.any { h -> host == h || host.endsWith(".$h") } }
+        }
+
+        /** The same list as the PC's assetstage.HOSTS. */
+        val HOSTS = listOf("fab.com", "kenney.nl", "polyhaven.com", "ambientcg.com", "fonts.google.com", "godotengine.org",
+            "sketchfab.com", "freesound.org", "opengameart.org", "itch.io", "mixamo.com", "blenderkit.com",
+            "extensions.blender.org", "poly.pizza", "quaternius.com", "github.com", "unrealengine.com", "store.godotengine.org")
+
+        fun isAssetCard(id: String): Boolean = id.startsWith("asset-")
+    }
+}
 
 /** One message. `who`: owner, chat, project, agent or app; `state` (an owner's line): waiting or answered. */
 @Serializable
@@ -106,7 +146,8 @@ object ChatLayout {
     val NEVER = listOf("v4-pro")
     val WHO = listOf("owner", "chat", "project", "agent", "app")
     val CARD_STATES = listOf("open", "queued", "running", "done", "cancelled")
-    val BUTTONS = listOf("do", "not_now", "cancel", "here", "setup_phone", "add_key", "change_key", "top_up", "raise_today")
+    val BUTTONS = listOf("do", "not_now", "cancel", "here", "setup_phone", "add_key", "change_key", "top_up", "raise_today",
+        "use", "not_this", "open", "have_it") // 1.6: a ready-made asset's card
     val CANNOT = listOf("no_machine", "key_refused", "no_credit", "offline", "allowance", "off", "pc_stopped")
     private val CHAT = Regex("^[a-z0-9][a-z0-9-]{0,79}$")
 

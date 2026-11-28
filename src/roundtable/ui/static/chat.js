@@ -426,8 +426,8 @@ function typer(el) {
 function lineNode(l, ctx) {
   if (l.who === "agent") return agentLine(l);
   if (l.who === "app") {
-    return h("div", { class: "cv-notice", role: "status" }, h("span", { class: "cv-notice-text", raw: true }, l.text),
-      l.card ? chatCard(l.card, { chat: ctx.chat, plain: true, onLine: ctx.onLine }) : null);
+    return h("div", { class: "cv-notice", role: "status" }, l.card && l.card.asset ? null : h("span", { class: "cv-notice-text", raw: true }, l.text),
+      l.card ? chatCard(l.card, { chat: ctx.chat, plain: !l.card.asset, onLine: ctx.onLine }) : null);
   }
   if (l.who === "owner") {
     return h("div", { class: "cv-row you" },

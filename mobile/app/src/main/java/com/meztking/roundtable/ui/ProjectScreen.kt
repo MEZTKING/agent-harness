@@ -338,6 +338,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.calmPlan(p: PlanView,
     }
     // the sounds bought or made for it, Play and what they cost (nothing for a project without sounds)
     if (machine != null && !path.isNullOrBlank()) item(key = "sounds") { SoundsCard(machine, path) }
+    // the ready-made assets it uses, and what waits for a tap (nothing for a project without any)
+    if (machine != null && !path.isNullOrBlank()) item(key = "assets") { AssetsCard(machine, path) }
     if (top.tasks.isNotEmpty()) {
         item(key = "tasks-head") {
             SectionTitle("Tasks · ${top.tasks.count { it.status == "done" }} of ${top.tasks.size} done")

@@ -48,11 +48,13 @@ fun ChatCardView(card: ChatCard, onTap: (button: String, confirmed: Boolean) -> 
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (card.title.isNotBlank()) Text(card.title, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-        if (card.line.isNotBlank() && card.line != card.title) Text(card.line, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
+        val face = card.asset
+        if (face != null) AssetFaceView(face)
+        else if (card.line.isNotBlank() && card.line != card.title) Text(card.line, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
         stateWords(card)?.let { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         if (live && card.buttons.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            card.buttons.forEach { b ->
-                val tap = { if (b.id == "do" && card.confirm != null) asking = b.id else if (b.id == "raise_today") asking = b.id else onTap(b.id, false) }
+            card.buttons.filter { it.id != "open" || com.meztking.roundtable.data.AssetFace.safeLink(face?.link) != null }.forEach { b ->
+                val tap = { if ((b.id == "do" || b.id == "use") && card.confirm != null) asking = b.id else if (b.id == "raise_today") asking = b.id else onTap(b.id, false) }
                 if (b.primary) Button(tap, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(b.words) }
                 else OutlinedButton(tap, enabled = !busy) { Text(b.words) }
             }
@@ -68,7 +70,7 @@ fun ChatCardView(card: ChatCard, onTap: (button: String, confirmed: Boolean) -> 
             onDismissRequest = { asking = null },
             title = { Text(Words.t("Are you sure?")) },
             text = { Text(if (b == "raise_today") Words.t("Raise today's chat allowance? It goes back to the usual limit tomorrow.") else card.confirm.orEmpty()) },
-            confirmButton = { TextButton({ asking = null; onTap(b, true) }) { Text(if (b == "raise_today") Words.t("Raise it for today") else Words.t("Do it")) } },
+            confirmButton = { TextButton({ asking = null; onTap(b, true) }) { Text(when (b) { "raise_today" -> Words.t("Raise it for today"); "use" -> Words.t("Use it"); else -> Words.t("Do it") }) } },
             dismissButton = { TextButton({ asking = null }) { Text(Words.t("Cancel")) } },
         )
     }
@@ -81,4 +83,16 @@ fun stateWords(card: ChatCard): String? = when (card.state) {
     "done" -> Words.t("Done")
     "cancelled" -> Words.t("Not done")
     else -> null
+}
+
+/** A ready-made asset's card: the price, the licence in plain words, the saving, why it fits. The picture stays on
+ *  the PC's card; its page opens with "Open on …". */
+@Composable
+fun AssetFaceView(a: com.meztking.roundtable.data.AssetFace) {
+    if (a.price.isNotBlank()) Text(a.price, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+    if (a.licence.isNotBlank()) Text(a.licence, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    if (a.saving.isNotBlank()) Text(a.saving, color = Hall.good, style = MaterialTheme.typography.bodySmall)
+    if (a.why.isNotBlank()) Text(a.why, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    val works = listOfNotNull(a.worksWith.ifBlank { null }, a.stars?.takeIf { it > 0 }?.let { Words.t("{n} stars", "n" to "%.1f".format(it).removeSuffix(".0")) })
+    if (works.isNotEmpty()) Text(works.joinToString(" · "), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
 }

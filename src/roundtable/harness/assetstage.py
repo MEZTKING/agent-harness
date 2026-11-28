@@ -199,6 +199,10 @@ def saving_words(o: dict[str, Any]) -> str:
     return head + ": saves about " + " and ".join(bits)
 
 
+def _first_up(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
 def idea_text(o: dict[str, Any]) -> str:
     from ..assets import finder
     from ..assets.model import Candidate
@@ -233,7 +237,7 @@ def card_of(o: dict[str, Any], card_id: str = "") -> dict[str, Any]:
         buttons.append({"id": BUTTON[b["id"]], "words": b["label"], **({"primary": True} if i == 0 else {})})
     line = f"{f['price']} · {f['licence']}"
     if o.get("saving"):
-        line += f" · {saving_words(o)[0].upper()}{saving_words(o)[1:]}"
+        line += f" · {_first_up(saving_words(o))}"
     m = f["more"]
     more = [f"Licence: {m['licence_name']} ({m['licence_id']})", f"From: {m['source']}"]
     if m.get("author"):
@@ -252,7 +256,7 @@ def card_of(o: dict[str, Any], card_id: str = "") -> dict[str, Any]:
         "asset": {"offer": o["id"], "picture": allowed_link(f.get("picture") or "") or "", "price": f["price"],
                   "licence": f["licence"], "why": f["why"], "works_with": f.get("works_with") or "",
                   "stars": f.get("stars"), "link": link, "verdict": f["verdict"],
-                  "saving": saving_words(o) if o.get("saving") else "", "free": c.free, "access": c.access},
+                  "saving": _first_up(saving_words(o)) if o.get("saving") else "", "free": c.free, "access": c.access},
     }
     if f["verdict"] == "ask":
         card["confirm"] = f"{f['licence']}. Use it anyway?"

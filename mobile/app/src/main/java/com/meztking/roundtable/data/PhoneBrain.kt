@@ -518,6 +518,19 @@ class PhoneBrain(
                     Words.t("Cancelled. If your PC has already started it, stop it from the project.") else Words.t("Not done.")))
             }
         }
+        // a ready-made asset's card: written by the PC that holds the project; the phone asks that PC (it reads the
+        // offer again from its own file), never acts on the card's words itself
+        if (AssetFace.isAssetCard(c.id)) {
+            if (button == "open") return carrier // the screen opens its page
+            if (button !in setOf("use", "not_this", "have_it") || c.state != "open") return carrier
+            if (button == "use" && c.confirm != null && !confirmed) return carrier
+            val sender = commands ?: return ChatWords.note(Words.t("The hub isn't set up on this phone, so nothing can be sent."), seat = this.chat.seat)
+            sender.send("asset", mapOf("card" to c.id, "button" to button, "confirmed" to confirmed, "chat" to chat,
+                "chat_turn" to (carrier.answers ?: carrier.id), "chat_card" to c.id))
+            val who = lastListened(files, clock())
+            val queued = if (who != null) Words.t("{pc} · last listened {ago}", "pc" to who.name, "ago" to who.ago) else Words.t("your PC")
+            return this.chat.append(chat, update("queued", Words.t("Sent to {who}.", "who" to queued), listOf(ChatWords.button("cancel")), queued))
+        }
         // what runs: only the checked command of a card this phone built in answer to its own owner's line
         val parsed = PhoneCommands.parse(c.command) ?: return ChatWords.note(Words.t("That card can't be done. Ask again."), seat = this.chat.seat)
         if (project == null) return ChatWords.note(Words.t("That card can't be done. Ask again."), seat = this.chat.seat)

@@ -1,0 +1,67 @@
+{
+ "settings": {
+  "add_cc0_without_asking": false,
+  "lfs": false,
+  "max_mb": 200,
+  "resolution": "1k",
+  "sources": {},
+  "suggest": true
+ },
+ "sources": [
+  {
+   "access": "owner_taps",
+   "how": "You get it on its site with one tap",
+   "id": "kenney",
+   "key_env": "",
+   "name": "Kenney",
+   "needs_key": false,
+   "on": true,
+   "ready": true,
+   "terms_checked": "28 November 2026"
+  },
+  {
+   "access": "fetch",
+   "how": "An agent fetches it when you tap Use it",
+   "id": "polyhaven",
+   "key_env": "",
+   "name": "Poly Haven",
+   "needs_key": false,
+   "on": true,
+   "ready": true,
+   "terms_checked": "28 November 2026"
+  },
+  {
+   "access": "fetch",
+   "how": "An agent fetches it when you tap Use it",
+   "id": "ambientcg",
+   "key_env": "",
+   "name": "ambientCG",
+   "needs_key": false,
+   "on": true,
+   "ready": true,
+   "terms_checked": "28 November 2026"
+  },
+  {
+   "access": "fetch",
+   "how": "An agent fetches it when you tap Use it",
+   "id": "googlefonts",
+   "key_env": "",
+   "name": "Google Fonts",
+   "needs_key": false,
+   "on": true,
+   "ready": true,
+   "terms_checked": "28 November 2026"
+  },
+  {
+   "access": "fetch",
+   "how": "An agent fetches it when you tap Use it",
+   "id": "godotlib",
+   "key_env": "",
+   "name": "Godot Asset Library",
+   "needs_key": false,
+   "on": true,
+   "ready": true,
+   "terms_checked": "28 November 2026"
+  }
+ ]
+}

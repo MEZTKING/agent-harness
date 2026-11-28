@@ -1,0 +1,212 @@
+// Ready-made assets (1.6; ui/assetsapi.py, harness/assetstage.py). Two cards and the chat card's face:
+//   assetsCard(path)     a project's "Ready-made assets": one line (how many, credits), each asset with where it came
+//                        from and free or paid; what waits for a tap (Use it, Not this one); details behind More.
+//   assetSettingsCard()  Settings → Services → "Ready-made assets": which sources are on, the size, "Add free CC0
+//                        assets without asking" (off), Git LFS. Keys (Sketchfab, Freesound) go through Keys.
+//   assetFace(card)      the picture, price, licence and saving of an asset card in the chat (chatcard.js).
+// Short first, details behind More. Nothing shows on an older PC that hasn't the routes. Theme tokens only.
+import { h, fill, get, post, has, act, dialog, q } from "./core.js";
+import { t, keep } from "./words.js";
+
+const STYLE = `
+.as-list { display: grid; gap: 6px; margin: 6px 0; }
+.as-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--color-line);
+  border-radius: var(--radius-small); background: var(--color-surface); }
+.as-row .grow { flex: 1 1 160px; min-width: 0; }
+.as-row.waiting { border-style: dashed; border-color: var(--color-accent); }
+.as-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+.as-more { margin-top: 6px; border: 1px solid var(--color-line); border-radius: var(--radius-small); background: var(--color-sunken); padding: 4px 10px; }
+.as-more > summary { cursor: pointer; padding: 2px 0; }
+.as-more p { margin: 3px 0; overflow-wrap: anywhere; }
+.as-bad { color: var(--color-bad); }
+.as-face { display: flex; gap: 10px; align-items: flex-start; }
+.as-face img { inline-size: 72px; block-size: 72px; object-fit: cover; border-radius: var(--radius-small); border: 1px solid var(--color-line);
+  background: var(--color-sunken); flex: none; }
+.as-face .as-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.as-price { font-size: 13px; color: var(--color-text); font-weight: 600; }
+.as-lic, .as-why, .as-works { font-size: 12.5px; color: var(--color-muted); margin: 0; }
+.as-save { font-size: 12.5px; color: var(--color-good); margin: 0; }
+.as-src { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 6px 0; }
+.as-src label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 10px; border: 1px solid var(--color-line);
+  border-radius: var(--radius-small); background: var(--color-surface); }
+`;
+let styled = false;
+export const style = () => { if (!styled && typeof document !== "undefined") { document.head.append(h("style", { id: "as-style" }, STYLE)); styled = true; } };
+
+/** A link the app may open: https on the address the PC already checked (allowed_link), else "". */
+export function safeLink(url) {
+  try { const u = new URL(String(url || "")); return u.protocol === "https:" ? u.href : ""; } catch (e) { return ""; }
+}
+
+// -- the chat card's face --------------------------------------------------------------------------------------------
+export function assetFace(card) {
+  style();
+  const a = card.asset || {};
+  const pic = safeLink(a.picture);
+  const stars = typeof a.stars === "number" && a.stars > 0 ? t("{n} stars", { n: a.stars.toFixed(1).replace(/\.0$/, "") }) : "";
+  return h("div", { class: "as-face" },
+    pic ? h("img", { src: pic, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : null,
+    h("div", { class: "as-words" },
+      a.price ? h("span", { class: "as-price", title: t("What it costs. Paid ones are bought by you on its own site, never in the app.") }, keep(a.price)) : null,
+      a.licence ? h("p", { class: "as-lic", title: t("What its licence lets you do") }, keep(a.licence)) : null,
+      a.saving ? h("p", { class: "as-save", title: t("The plan's own estimate of the work it replaces, less fitting it in") }, keep(a.saving)) : null,
+      a.why ? h("p", { class: "as-why" }, keep(a.why)) : null,
+      a.works_with || stars ? h("p", { class: "as-works" }, keep([a.works_with, stars].filter(Boolean).join(" · "))) : null));
+}
+
+// -- a project's ready-made assets ----------------------------------------------------------------------------------------
+export function assetsCard(path) {
+  style();
+  const box = h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("h2", { title: t("Art, sounds, fonts and add-ons made by others that this project uses, and their licences") }, t("Ready-made assets"))));
+  const body = h("div", {}, h("p", { class: "muted small" }, t("Looking…")));
+  box.append(body);
+  const load = async () => {
+    if (!(await has("/api/assets"))) { box.remove(); return; }
+    try {
+      const v = await get(`/api/assets?${q({ path })}`);
+      if (!v.assets.length && !v.offers.length && !v.check) { box.remove(); return; }
+      fill(body, ...parts(path, v, load));
+    } catch (e) { fill(body, h("p", { class: "muted" }, t("Couldn't read this project's ready-made assets. Open it again to retry."))); }
+  };
+  load();
+  return box;
+}
+
+function parts(path, v, reload) {
+  const bad = v.check && !v.check.ok;
+  const rows = v.assets.map((a) => assetRow(path, a, reload));
+  const offers = v.offers.map((o) => offerRow(path, o, reload));
+  const problems = bad ? h("div", { class: "as-list" }, v.check.problems.map((p) => h("p", { class: "small as-bad" }, keep(p.text)))) : null;
+  const more = h("details", { class: "as-more" }, h("summary", { title: t("The release check and this project's switches") }, t("More")),
+    v.check ? h("p", { class: "small" }, keep(v.check.headline)) : null,
+    ...(v.check && v.check.warnings || []).map((w) => h("p", { class: "small muted" }, keep(w))),
+    projectActs(path, v, reload));
+  return [h("p", { class: bad ? "as-bad" : "" }, h("b", {}, keep(v.headline)), " · ", keep(v.line)), problems,
+    offers.length ? h("div", { class: "as-list" }, offers) : null, rows.length ? h("div", { class: "as-list" }, rows) : null, more];
+}
+
+function assetRow(path, a, reload) {
+  const free = a.free ? t("Free") : t("Paid by you");
+  const credit = a.credit ? t("Credit needed") : t("No credit needed");
+  const link = safeLink(a.link);
+  const remove = h("button", { class: "btn small", title: t("Take it and its files out of this project. Asks first.") }, t("Remove"));
+  remove.addEventListener("click", () => act(remove, async () => {
+    const ask = await post("/api/assets/remove", { path, id: a.id });
+    if (ask && ask.confirm && !(await dialog({ title: t("Remove it?"), text: ask.question, yes: t("Remove"), danger: true }))) return;
+    await post("/api/assets/remove", { path, id: a.id, confirmed: true });
+    await reload();
+  }));
+  const m = a.more || {};
+  const more = h("details", { class: "as-more" }, h("summary", { title: t("Its licence, where its files are and what may not be done with it") }, t("More")),
+    h("p", { class: "small" }, keep(a.licence)),
+    h("p", { class: "small muted" }, t("Licence: {name}", { name: keep(m.licence_name || "") })),
+    m.author ? h("p", { class: "small muted" }, t("By {who}", { who: keep(m.author) })) : null,
+    h("p", { class: "small muted" }, t("{n} files, {mb} MB, in {where}", { n: a.files, mb: a.mb, where: keep(a.folder || "") })),
+    m.credit_line ? h("p", { class: "small" }, t("Credit: {line}", { line: keep(m.credit_line) })) : null,
+    ...(m.rules || []).map((r) => h("p", { class: "small" }, keep(t(r)))),
+    link ? h("p", { class: "small" }, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", title: t("Opens its page in your browser") }, t("Its page"))) : null,
+    h("div", { class: "as-acts" }, remove));
+  return h("div", { class: "as-row" },
+    h("div", { class: "grow" }, h("div", {}, keep(a.name)), h("span", { class: "muted small" }, [keep(a.from), free, credit].join(" · "))), more);
+}
+
+function offerRow(path, o, reload) {
+  const acts = (o.buttons || []).map((b) => {
+    if (b.id === "open") {
+      const link = safeLink(o.link);
+      return link ? h("a", { class: "btn small", href: link, target: "_blank", rel: "noopener noreferrer",
+        title: t("Opens its page in your browser: get or buy it there, then tap Already have it") }, keep(b.words)) : null;
+    }
+    const btn = h("button", { class: "btn small" + (b.primary ? " primary" : ""), title: TIPS[b.id] ? TIPS[b.id]() : "" }, keep(b.words));
+    btn.addEventListener("click", () => answer(path, o, b.id, btn, reload));
+    return btn;
+  });
+  const waiting = o.state === "waiting_pc" || o.state === "have_it";
+  return h("div", { class: "as-row waiting" },
+    h("div", { class: "grow" }, h("div", {}, keep(o.title)),
+      h("span", { class: "muted small" }, waiting ? t("Waiting for your PC to add it") : keep([o.price, o.saving].filter(Boolean).join(" · ")))),
+    h("div", { class: "as-acts" }, acts));
+}
+
+const TIPS = { use: () => t("An agent fetches it into the project and tells the builders"), not_this: () => t("It won't be used; nothing is fetched"),
+  have_it: () => t("You've got it on its site: your PC adds it to the project") };
+
+async function answer(path, o, button, btn, reload) {
+  await act(btn, async () => {
+    let confirmed = false;
+    if (button === "use" && o.confirm) {
+      if (!(await dialog({ title: t("Are you sure?"), text: keep(o.confirm), yes: t("Use it"), no: t("Not now") }))) return;
+      confirmed = true;
+    }
+    let r = await post("/api/assets/answer", { path, offer: o.id, button, confirmed });
+    if (r.confirm && !confirmed) {
+      if (!(await dialog({ title: t("Are you sure?"), text: keep(r.confirm), yes: t("Use it"), no: t("Not now") }))) return;
+      r = await post("/api/assets/answer", { path, offer: o.id, button, confirmed: true });
+    }
+    if (!r.ok && r.reply) throw new Error(r.reply);
+    await reload();
+    return r.reply;
+  }, (r) => r || t("Done."));
+}
+
+function projectActs(path, v, reload) {
+  const p = v.project || {};
+  const priv = h("label", { class: "small", title: t("A private repository may keep shop-bought assets in it; a public one never does") },
+    h("input", { type: "checkbox", checked: p.public_repo === false }), " ", t("This project's repository is private"));
+  priv.querySelector("input").addEventListener("change", (e) =>
+    act(null, () => post("/api/assets/project", { path, public_repo: e.target.checked ? false : true }), t("Saved."), reload));
+  const lfs = h("label", { class: "small", title: t("Big files go in Git LFS storage, only in a private repository") },
+    h("input", { type: "checkbox", checked: !!p.lfs_ok }), " ", t("Keep big files in the project's history"));
+  lfs.querySelector("input").addEventListener("change", (e) =>
+    act(null, () => post("/api/assets/project", { path, lfs_ok: e.target.checked }), t("Saved."), reload));
+  const again = h("button", { class: "btn small", title: t("Check every borrowed asset is recorded and allowed") }, t("Check now"));
+  again.addEventListener("click", () => act(again, () => post("/api/assets/check", { path }), (r) => (r.check ? r.check.headline : t("Checked.")), reload));
+  return h("div", { class: "as-acts" }, again, priv, lfs);
+}
+
+// -- Settings → Assets -------------------------------------------------------------------------------------------------
+export function assetSettingsCard() {
+  style();
+  const box = h("section", { class: "card", id: "settings-assets" },
+    h("div", { class: "card-head" }, h("h2", { title: t("Where ready-made art, sounds and fonts come from, and what may be added without asking you") }, t("Ready-made assets"))));
+  const body = h("div", {}, h("p", { class: "muted small" }, t("Looking…")));
+  box.append(body);
+  const load = async () => {
+    if (!(await has("/api/assets/settings"))) { box.remove(); return; }
+    try { fill(body, ...settingsParts(await get("/api/assets/settings"), load)); }
+    catch (e) { fill(body, h("p", { class: "muted" }, t("Couldn't read the asset settings. Open this page again to retry."))); }
+  };
+  load();
+  return box;
+}
+
+function settingsParts(v, reload) {
+  const s = v.settings || {};
+  const on = (v.sources || []).filter((x) => x.on).length;
+  const save = (changes) => act(null, () => post("/api/assets/settings", changes), t("Saved."), reload);
+  const toggle = (key, words, tip) => {
+    const l = h("label", { class: "small", title: tip }, h("input", { type: "checkbox", checked: !!s[key] }), " ", words);
+    l.querySelector("input").addEventListener("change", (e) => save({ [key]: e.target.checked }));
+    return l;
+  };
+  const head = h("p", {}, s.suggest ? t("The plan looks for ready-made assets in {n} places. Nothing is added until you tap.", { n: on })
+    : t("The plan doesn't look for ready-made assets."));
+  const sources = h("div", { class: "as-src" }, (v.sources || []).map((x) => {
+    const l = h("label", { title: x.how ? t(x.how) : "" }, h("input", { type: "checkbox", checked: !!x.on, disabled: !x.terms_checked }),
+      h("span", {}, h("b", {}, keep(x.name)), h("br"), h("span", { class: "muted small" },
+        !x.terms_checked ? t("Off until its terms are read") : x.needs_key ? t("Needs your account: add it under Keys") : t(x.how || ""))));
+    l.querySelector("input").addEventListener("change", (e) => save({ sources: { [x.id]: e.target.checked } }));
+    return l;
+  }));
+  const size = h("select", { "aria-label": t("Picture size"), title: t("How big the textures and skies are when they're fetched") },
+    ["1k", "2k", "4k"].map((r) => h("option", { value: r, selected: s.resolution === r }, r.toUpperCase())));
+  size.addEventListener("change", () => save({ resolution: size.value }));
+  const more = h("details", { class: "as-more" }, h("summary", { title: t("Each source, the size of what is fetched, and Git LFS") }, t("More")),
+    sources, h("div", { class: "as-acts" }, h("label", { class: "small" }, t("Picture size"), " ", size),
+      toggle("lfs", t("Big files may go in Git LFS (private repositories only)"), t("Only for a private repository, and only once you say yes for that project"))));
+  return [head, h("div", { class: "as-acts" },
+    toggle("suggest", t("Look for ready-made assets before each plan"), t("A quick search, no AI cost: the planner sees what could save work")),
+    toggle("add_cc0_without_asking", t("Add free CC0 assets without asking"), t("Only free ones anyone may use for anything; you see them in the list afterwards"))),
+  more];
+}
