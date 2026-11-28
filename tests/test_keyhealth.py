@@ -104,3 +104,63 @@ def test_nothing_works_the_job_ends_with_a_try_again_card(tmp_path, monkeypatch)
     assert r["then"] == "run" and orch2.project.meta()["status"] == "planning"
     assert orch2.run() == "awaiting_approval"
     assert not [a for a in open_asks(orch2) if a["kind"] == "key"]
+
+
+CREDIT = ("openference: out of credit for Claude Opus 5.5 - top up your balance with openference (Maintain a balance "
+          "of at least $1.00)")
+
+
+def credit_world(tmp_path, refuse_all=False):
+    brain = Brain(plan=[{"id": "T1", "title": "hello", "role": "coder", "description": "make hello.py",
+                         "acceptance": "it exists", "depends_on": []}])
+    cfg = parse_config(json.loads(json.dumps(RAW)))
+    seen = []
+
+    def provider(name):
+        def call(model, system, messages, tools):
+            seen.append(f"{name}/{model}")
+            if name == "openference":
+                raise ProviderError(CREDIT, out_of_credit=True)
+            if refuse_all:
+                raise ProviderError(f"{name}: connection error", retryable=False)
+            return brain(model, system, messages, tools)
+        return ScriptedProvider(name, call)
+
+    for name in RAW["providers"]:
+        cfg.register(name, provider(name))
+    events = []
+    return Orchestrator(cfg, tmp_path / "proj", on_event=lambda k, d: events.append((k, d))), seen, events
+
+
+def test_out_of_credit_moves_to_the_same_model_elsewhere_and_offers_to_switch(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_OF_KEY", "made-up")
+    monkeypatch.setenv("TEST_OR_KEY", "made-up")
+    assert keyhealth.is_out_of_credit(CREDIT) and not keyhealth.is_refusal(CREDIT)
+    orch, seen, events = credit_world(tmp_path)
+    orch.start("goal", require_approval=True)
+    assert orch.run() == "awaiting_approval"
+    assert seen[:2] == ["openference/Claude Opus 5.5", "openrouter/anthropic/claude-opus-5.5"]
+    assert "Openference has run out of credit: using Claude Opus 5.5 (OpenRouter) instead." in [
+        d["line"] for k, d in events if k == "key_refused"]
+    card = next(a for a in open_asks(orch) if a["kind"] == "credit")
+    assert card["question"] == "Openference has run out of credit. Top it up, or use OpenRouter instead."
+    assert [o["label"] for o in card["options"]][:2] == ["Use OpenRouter instead for this project",
+                                                         "Use OpenRouter instead for all projects"]
+    r = answer_ask(orch, card["id"], ["project"], stamp=card["stamp"])
+    assert "other service" in r["reply"] and keyhealth.avoided("openference", orch.project.root)
+    assert not [a for a in open_asks(orch) if a["kind"] == "credit"]
+    # the next job here goes straight to OpenRouter
+    orch2, seen2, _ = credit_world(tmp_path / "x")
+    orch2.project = orch.project
+    assert orch2._key_routes([ModelRef.parse("openference/Claude Opus 5.5")])[0].provider == "openrouter"
+
+
+def test_out_of_credit_with_nothing_else_ends_with_the_credit_card(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_OF_KEY", "made-up")
+    monkeypatch.delenv("TEST_OR_KEY", raising=False)
+    orch, seen, events = credit_world(tmp_path, refuse_all=True)
+    orch.start("goal", require_approval=True)
+    assert orch.run() == "blocked"
+    cards = [a for a in open_asks(orch) if a["kind"] in ("credit", "key")]
+    assert len(cards) == 1 and cards[0]["kind"] == "credit" and "run out of credit" in cards[0]["question"]
+    assert [o["id"] for o in cards[0]["options"]][-1] == "topped" and cards[0]["options"][-1]["label"] == "Try again"

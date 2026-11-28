@@ -1518,14 +1518,17 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
 
         out: list[ModelRef] = []
         for m in models:
-            if keyhealth.refused(self.cfg, m.provider):
+            refused = keyhealth.refused(self.cfg, m.provider)
+            if refused or keyhealth.avoided(m.provider, self.project.root) or m.provider in self._broke:
                 alts = [a for a in self._key_alternatives(m, models + out) if str(a) not in {str(x) for x in out}]
                 if alts:
                     self.emit("key_refused", {"model": str(m), "instead": str(alts[0]), "skipped": True,
                                               "line": self._key_line(m, alts[0], skipped=True)})
-                out += alts
-                continue
-            out.append(m)
+                    out += alts
+                    continue
+                if refused:
+                    continue  # a refused key with nowhere else to go: left out (the job's other models stay)
+            out.append(m)  # an empty account or the owner's own limit with no other route: as before
         if not out and models:  # every service refused: keep them, so the job ends with the plain card
             return models
         return out
@@ -1544,6 +1547,10 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         its key changes), the same model through another service goes next, and the log says so plainly."""
         from .. import keyhealth
 
+        if "The limit you set" in str(error):  # the owner's own limit for that service (usage.py): its own card
+            return False
+        if getattr(error, "out_of_credit", False) or keyhealth.is_out_of_credit(error):
+            return self._credit_out(ref, error, models, at)
         if not keyhealth.is_refusal(error):
             return False
         keyhealth.mark(self.cfg, ref.provider, error)
@@ -1554,6 +1561,30 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         models[at + 1:at + 1] = alts
         self.emit("key_refused", {"model": str(ref), "instead": str(alts[0]) if alts else "",
                                   "line": self._key_line(ref, alts[0] if alts else None)})
+        return True
+
+    def _credit_out(self, ref: ModelRef, error: Exception, models: list[ModelRef], at: int) -> bool:
+        """A service out of credit: skipped for this run, the same model through another service next, and a card
+        (asks.py ``credit``): top it up, or use the other service instead (1.6.1)."""
+        from ..routing import model_label, provider_name
+
+        self._broke.add(ref.provider)
+        self._credit_outs = getattr(self, "_credit_outs", [])
+        if ref.provider not in self._credit_outs:
+            self._credit_outs.append(ref.provider)
+        alts = self._key_alternatives(ref, models)
+        models[at + 1:at + 1] = alts
+        with self._lock:
+            meta = self.project.meta()
+            outs = dict(meta.get("credit_out") or {})
+            outs[ref.provider] = {"at": utcnow(), "model": str(ref), "instead": str(alts[0]) if alts else ""}
+            meta["credit_out"] = outs
+            self.project.save_meta(meta)
+        who = provider_name(ref.provider)
+        line = (f"{who} has run out of credit: using {model_label(str(alts[0]), dict(self.cfg.providers))} instead."
+                if alts else f"{who} has run out of credit: trying this job's other models.")
+        self.emit("key_refused", {"model": str(ref), "instead": str(alts[0]) if alts else "", "line": line,
+                                  "credit": True})
         return True
 
     def _words_sink(self, task_id: str | None):
@@ -2337,7 +2368,11 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         from .. import keyhealth
 
         refused = list(getattr(self, "_key_refusals", []) or [])
-        if refused:
+        credit = list(getattr(self, "_credit_outs", []) or [])
+        if credit and not refused:
+            text, pause = keyhealth.credit_words(self.cfg, credit[0], ((self.project.meta().get("credit_out") or {})
+                                                                   .get(credit[0]) or {}).get("model", "")), "key"
+        elif refused:
             text, pause = keyhealth.card_words(refused[0]), "key"
         else:
             text, pause = ("The plan couldn't be made: none of the planner's models answered. Check Settings → "
@@ -2346,6 +2381,7 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         meta = self.project.meta()
         meta["replan"] = True
         meta["key_refused"] = refused
+        meta["credit_refused"] = credit
         self.project.save_meta(meta)
         self.emit("plan_failed", {"line": text + ".", "error": str(error)[:300]})
         self._attention("plan_failed", text + ".", details=str(error)[:400])
@@ -2358,7 +2394,7 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         meta = self.project.meta()
         for pid in meta.get("key_refused") or []:
             keyhealth.clear(pid)
-        meta.update(status="planning", replan=False, key_refused=[], pause=None)
+        meta.update(status="planning", replan=False, key_refused=[], credit_refused=[], pause=None)
         self.project.save_meta(meta)
         self._key_refusals = []
         self._resolved("plan_failed", note="trying the plan again")

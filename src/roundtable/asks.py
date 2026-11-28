@@ -78,6 +78,8 @@ def open_asks(orch, answered: bool = False) -> list[dict[str, Any]]:
     from . import asktimer
 
     asks = command_asks(orch.project.root) + _money_asks(orch, meta) + _failed_asks(orch, meta, tasks)
+    if not meta.get("replan"):  # a service ran out of credit but the work went on through another (1.6.1)
+        asks += credit_asks(orch, meta)
     asks += [a for a in [donestage.not_finished_ask(orch, meta)] if a]  # the done gate stopped it
     from .harness import quiet
 
@@ -374,6 +376,9 @@ def _failed_asks(orch, meta: dict[str, Any], tasks) -> list[dict[str, Any]]:
     if meta.get("status") != "blocked":
         return []
     if meta.get("pause") in ("key", "plan_failed") and meta.get("replan"):
+        if meta.get("credit_refused") and not meta.get("key_refused"):
+            return [a for a in credit_asks(orch, meta) if a["id"] == f"credit:{meta['credit_refused'][0]}"][:1] \
+                or [_key_ask(meta)]
         return [_key_ask(meta)]
     from .harness import unstick
 
@@ -418,6 +423,50 @@ def _key_ask(meta: dict[str, Any]) -> dict[str, Any]:
     a["allow_other"] = False
     a["settings"] = "keys"  # the app shows "Open Settings → Keys" beside it
     return a
+
+
+def credit_asks(orch, meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """A service ran out of credit (1.6.1): top it up, or use the same model through another service instead, for
+    this project or for every project."""
+    from . import keyhealth
+    from .routing import provider_name
+
+    out = []
+    for pid, info in (meta.get("credit_out") or {}).items():
+        other = keyhealth.instead_name(orch.cfg, pid, str((info or {}).get("model") or ""))
+        stuck = bool(meta.get("replan")) and pid in (meta.get("credit_refused") or [])
+        opts = [{"id": "project", "label": f"Use {other} instead for this project",
+                 "description": f"{provider_name(pid)} is skipped here; the same models go through {other}."},
+                {"id": "every", "label": f"Use {other} instead for all projects",
+                 "description": f"{provider_name(pid)} is skipped everywhere until you choose it again."},
+                {"id": "topped", "label": "I've topped it up" if not stuck else "Try again",
+                 "description": "It's tried again." + (" The plan is made again." if stuck else "")}]
+        a = _ask(f"credit:{pid}", "credit", "Credit", keyhealth.credit_words(orch.cfg, pid, str((info or {})
+                 .get("model") or "")) + ".", opts, recommended="project",
+                 detail="Nothing waits on it now: the same model went through another service." if not stuck else "",
+                 source={"credit": pid, "stuck": stuck})
+        a["allow_other"] = False
+        out.append(a)
+    return out
+
+
+def _apply_credit(orch, ask, picked, other):
+    from . import keyhealth
+
+    pid, choice = ask["source"]["credit"], (picked or ["project"])[0]
+    if choice in ("project", "every"):
+        keyhealth.avoid(pid, orch.project.root, every=choice == "every")
+    meta = orch.project.meta()
+    outs = dict(meta.get("credit_out") or {})
+    outs.pop(pid, None)
+    meta["credit_out"] = outs
+    orch.project.save_meta(meta)
+    words = {"project": "This project uses the other service from now on.",
+             "every": "Every project uses the other service from now on.", "topped": "It's tried again."}[choice]
+    if orch.project.meta().get("replan"):
+        orch.try_plan_again()
+        return {"reply": words + " Making the plan again.", "then": "run"}
+    return {"reply": words, "then": None}
 
 
 def _apply_key(orch, ask, picked, other):
@@ -692,7 +741,7 @@ def _apply_kind(orch, ask, picked, other):
 
 APPLY = {"kind": _apply_kind, "command": _apply_command, "decision": _apply_decision, "question": _apply_question, "idea": _apply_idea, "look": _apply_look,
          "profile": _apply_profile, "approve": _apply_approve, "failed": _apply_failed, "money": _apply_money,
-         "key": _apply_key,
+         "key": _apply_key, "credit": _apply_credit,
          "not_finished": lambda *a: _lazy("donestage", "apply_not_finished")(*a),
          "stuck": lambda *a: _lazy("unstick", "apply_stuck")(*a),
          "quiet": lambda *a: _lazy("quiet", "apply_quiet")(*a), "ship_offer": _apply_ship_offer,

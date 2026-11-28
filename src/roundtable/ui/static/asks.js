@@ -37,7 +37,7 @@ function holdWhileTyping(ask) {
 }
 
 const KIND_WORDS = { decision: "Choice", question: "Question", look: "Look", profile: "Models", idea: "Idea", approve: "Plan",
-  failed: "Stopped", key: "Key", money: "Money", command: "Command", wizard: "", kind: "Kind" };
+  failed: "Stopped", key: "Key", credit: "Credit", money: "Money", command: "Command", wizard: "", kind: "Kind" };
 const HINTS = { decision: "Tap the choice you want.", question: "Tap an answer, or Other… to type your own.", idea: "Add it to the plan, or leave it out.",
   look: "Tap the look you like.", approve: "Nothing is built until you say so.", failed: "Try it again, or carry on without it.",
   money: "Nothing more is spent until you say so.", profile: "Which set of models does the work.",

@@ -34,9 +34,18 @@ DIRECT = {"claude": "anthropic", "deepseek": "deepseek", "gpt": "openai", "gemin
 RESELLERS = ("openrouter", "openference")
 
 
+CREDIT = re.compile(r"out of credit|insufficient (credit|balance|funds|quota)|\b402\b|payment required|"
+                    r"maintain a balance|top up", re.IGNORECASE)
+
+
+def is_out_of_credit(error: Any) -> bool:
+    """Does this provider error mean the account has no money left?"""
+    return bool(getattr(error, "out_of_credit", False)) or bool(CREDIT.search(str(error or "")))
+
+
 def is_refusal(error: Any) -> bool:
     """Does this provider error mean the key was refused?"""
-    if getattr(error, "out_of_credit", False):
+    if is_out_of_credit(error):
         return False
     return bool(REFUSAL.search(str(error or "")))
 
@@ -202,3 +211,61 @@ def card_words(provider: str) -> str:
     from .routing import provider_name
 
     return f"{provider_name(provider)} refused your key. Fix it in Settings → Keys, then tap Try again"
+
+
+# -- "use the other service instead" (out of credit, 1.6.1) ----------------------------------------------------------
+AVOID = "avoid-services.json"
+
+
+def avoided(provider: str, root: Any = None, home: Path | None = None) -> bool:
+    """The owner chose "use another service instead" for this service: in this project, or in every project."""
+    try:
+        every = json.loads((_home(home) / AVOID).read_text(encoding="utf-8")) if _home(home) else {}
+    except (OSError, ValueError):
+        every = {}
+    if provider in (every.get("every") or []):
+        return True
+    if root is not None:
+        try:
+            meta = json.loads((Path(root) / ".harness" / "project.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+        return provider in (meta.get("avoid_providers") or [])
+    return False
+
+
+def avoid(provider: str, root: Any = None, every: bool = False, home: Path | None = None) -> None:
+    if every:
+        h = _home(home)
+        if h is None:
+            return
+        try:
+            data = json.loads((h / AVOID).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        data["every"] = sorted(set(data.get("every") or []) | {provider})
+        h.mkdir(parents=True, exist_ok=True)
+        (h / AVOID).write_text(json.dumps(data, indent=2), encoding="utf-8")
+    if root is not None:
+        p = Path(root) / ".harness" / "project.json"
+        meta = json.loads(p.read_text(encoding="utf-8"))
+        meta["avoid_providers"] = sorted(set(meta.get("avoid_providers") or []) | {provider})
+        p.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def instead_name(cfg: Any, provider: str, model: str = "") -> str:
+    """The service the same model goes through instead ("OpenRouter"), or "another service"."""
+    from .routing import provider_name
+
+    if model:
+        alts = same_model(cfg, model)
+        if alts:
+            return provider_name(alts[0].provider)
+    return "another service"
+
+
+def credit_words(cfg: Any, provider: str, model: str = "") -> str:
+    from .routing import provider_name
+
+    return (f"{provider_name(provider)} has run out of credit. Top it up, or use "
+            f"{instead_name(cfg, provider, model)} instead")
