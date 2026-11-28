@@ -737,8 +737,10 @@ class UIApp:
         proj = self.project(cfg, body.get("path", ""))
         if self._busy(proj.root) and not str(body.get("id", "")).startswith(("command:", "quiet")):  # these wait on their own run
             raise ApiError("Wait for the job running on this project to finish (Activity → Background work), then try again.", 409)
+        orch = Orchestrator(cfg, proj.root)
+        orch.publish_in_background = True  # the hub's commit and push behind the tap (1.6.1)
         try:
-            r = asktimer.answer(Orchestrator(cfg, proj.root), str(body.get("id", "")), body.get("chosen"),
+            r = asktimer.answer(orch, str(body.get("id", "")), body.get("chosen"),
                                 str(body.get("other") or ""), confirmed=bool(body.get("confirmed")),
                                 stamp_seen=body.get("stamp") or None, skip=bool(body.get("skip")))
         except HarnessError as e:

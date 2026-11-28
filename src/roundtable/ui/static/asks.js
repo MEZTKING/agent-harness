@@ -79,8 +79,22 @@ export function askCard(ask, onAnswer, opts = {}) {
     const sure = !confirmed && (ask.options || []).find((o) => chosen.includes(o.id) && o.confirm);
     if (sure) { fill(card, confirmParts(sure, () => send(chosen, true), draw)); card.focus(); return; }
     busy = true; card.classList.add("sending"); card.setAttribute("aria-busy", "true");
-    try { await onAnswer({ chosen, other: text, confirmed }); }
-    catch (e) { toast(e.message, true); }
+    // the choice shows at once (1.6.1, the owner: "when pressing a card there is a long pause"); slow work runs behind
+    const before = new Set(picked);
+    picked.clear(); chosen.forEach((c) => picked.add(c));
+    draw();
+    for (const b of card.querySelectorAll(".ask-opt")) b.disabled = true;
+    const state = h("p", { class: "muted small ask-saving", role: "status" }, "Saving…");
+    card.append(state);
+    try {
+      await onAnswer({ chosen, other: text, confirmed });
+      state.textContent = "Saved";
+    } catch (e) {
+      picked.clear(); before.forEach((c) => picked.add(c));
+      draw();
+      const again = h("button", { class: "btn small", type: "button", title: "Send the same answer again", onclick: () => send(chosen, confirmed) }, "Try again");
+      card.append(h("p", { class: "ask-saving bad small", role: "alert" }, String(e.message || "That didn't save."), " ", again));
+    }
     busy = false; card.classList.remove("sending"); card.removeAttribute("aria-busy");
   }
   const confirmParts = (opt, yes, no) => [

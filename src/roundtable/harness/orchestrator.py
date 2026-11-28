@@ -316,6 +316,21 @@ def _validate_plan(raw_tasks: Any, roles: dict[str, RoleSpec], existing: list[Ta
     return new
 
 
+_PUBLISH_LOCK = threading.Lock()
+_PUBLISHING: dict[str, bool] = {}  # project -> another publish wanted after the running one
+
+
+def publish_idle(timeout: float = 10.0) -> bool:
+    """Wait until no plan is being put in the hub behind a tap (tests, and before the app quits)."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        with _PUBLISH_LOCK:
+            if not _PUBLISHING:
+                return True
+        time.sleep(0.02)
+    return False
+
+
 class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStage, AgentStage, DialStage,
                    MoneyStage, KindStage, ParallelStage, RepoStage, LookStage, ReferenceStage, ShowStage,
                    DoneStage, StagesStage, UnstickStage, FinishStage, PlayStage, ShipStage,
@@ -614,8 +629,36 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
             return name
         return self.cfg.hub["agent"]
 
+    publish_in_background = False  # the desktop's card taps: the hub's commit and push run behind (1.6.1)
+
     def _publish_plan(self) -> None:
-        """Put the readable plan in the hub (plans/<project>.md), so the phone and other sessions see it."""
+        """Put the readable plan in the hub (plans/<project>.md), so the phone and other sessions see it. With
+        ``publish_in_background`` (a card tapped in the app) it runs on its own thread, one at a time a project;
+        taps made meanwhile are folded into the next one."""
+        if not self.publish_in_background:
+            return self._publish_now()
+        if not self.cfg.hub:
+            return None
+        key = str(self.project.root)
+        with _PUBLISH_LOCK:
+            if key in _PUBLISHING:
+                _PUBLISHING[key] = True  # one more after the one running
+                return None
+            _PUBLISHING[key] = False
+
+        def work() -> None:
+            while True:
+                self._publish_now()
+                with _PUBLISH_LOCK:
+                    if not _PUBLISHING.get(key):
+                        _PUBLISHING.pop(key, None)
+                        return
+                    _PUBLISHING[key] = False
+
+        threading.Thread(target=work, daemon=True, name=f"publish-{self.project.root.name}").start()
+        return None
+
+    def _publish_now(self) -> None:
         try:
             hub = self._hub()
             doc = self.project.plan_doc()
