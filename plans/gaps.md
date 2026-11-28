@@ -8,6 +8,15 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.6.2, what the owner's PC has to prove** (28 November): the install bar reads winget's "x MB / y MB" and
+  "%" lines – whether winget prints its bar at all when its output goes to the app (a pipe, no console) is
+  untried: if it doesn't, the bar moves without numbers ("Downloading…"), still with the steps. The No in Windows'
+  box: handled as MSI 1602, 1223/0x800704C7 and winget's 0x8A15010C, and "exit code: 1602" in winget's lines –
+  the code winget really returns for LibreOffice's MSI when No is pressed needs one try. "Waiting for you to press
+  Yes" relies on `tasklist` seeing consent.exe (it runs on the secure desktop). `--scope user` for Git, Python, uv
+  and Godot (falls back to everyone if winget has no such installer). The saved-PATH reread and winget's Packages
+  folder for uv. LibreOffice's own MSI (`winget show`'s address and SHA-256, MirrorBrain's `.sha256`, `msiexec
+  /passive`) only tried with stand-ins. npm installs (Claude Code, Codex) print no sizes, so their bar only moves.
 - **1.6.1, what the owner's PC has to prove, and what was left** (28 November): the harness's own picture maker
   (the owner: "dont use edge use something else"): Google's chrome-headless-shell from Chrome for Testing, downloaded
   by `harness/picmaker.py` into `<app home>/tools/picture-maker/<version>/` (Google's list, the zip's size and MD5, the zip

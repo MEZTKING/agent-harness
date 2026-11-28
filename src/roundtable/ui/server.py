@@ -93,6 +93,7 @@ class Job:
         self.error = ""
         self.started = utcnow()
         self.ended = ""
+        self.progress: dict[str, Any] | None = None  # an install's bar (installprogress.Tracker.view), 1.6.2
 
     def line(self, text: str) -> None:
         self.log.append(f"{time.strftime('%H:%M:%S')}  {text}")
@@ -101,7 +102,7 @@ class Job:
     def view(self, since: int = 0) -> dict[str, Any]:
         return {"id": self.id, "kind": self.kind, "title": self.title, "target": self.target,
                 "status": self.status, "started": self.started, "ended": self.ended, "error": self.error,
-                "result": self.result, "log": self.log[since:], "log_size": len(self.log)}
+                "result": self.result, "log": self.log[since:], "log_size": len(self.log), "progress": self.progress}
 
 
 class Jobs:

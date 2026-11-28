@@ -8,9 +8,11 @@ import { integrationsCard, mcpCatalogue } from "./integrations.js";
 import { t as wt } from "./words.js";
 import { findAssetsCard } from "./assets.js";
 import { soundsToolCard } from "./sounds.js";
+import { installBar } from "./installbar.js";
 
 const ROW = "padding: 10px 0; border-top: 1px solid var(--color-line)";  // no stylesheet change: style.css isn't this page's
 const STATE = { found: ["Found", "good"], old: ["Too old", "warn"], broken: ["Didn't start", "bad"], missing: ["Not found", ""] };
+const LAST = {};  // tool id -> how its last install ended, kept on the row after the page is drawn again
 const pill = (state) => { const [w, c] = STATE[state] || STATE.missing; return h("span", { class: "pill " + c }, w); };
 
 export async function viewTools() {
@@ -49,13 +51,16 @@ function groups(t, draw) {
 }
 
 function toolRow(x, t, draw) {
-  const log = h("pre", { class: "log small", hidden: true, "aria-live": "polite" });
+  const log = h("pre", { class: "log small", hidden: true });
+  const bar = installBar();  // how far an install has got (1.6.2); the installer's own lines stay under More
+  bar.toolId = x.id;
+  if (LAST[x.id] && x.state !== "found") bar.show(LAST[x.id]);
   const inst = x.install || {};
   let action = null;
   if (x.state !== "found" && inst.can) {
     const label = x.state === "old" ? "Update" : "Install";
     action = h("button", { class: "small primary", disabled: !!inst.blocked, title: inst.blocked || wt("Installs {name} on this computer{v1}", { name: x.name, v1: inst.admin ? " (Windows asks you to allow it)" : "" }),
-      onclick: (ev) => install(ev.currentTarget, x, log, draw) }, label);
+      onclick: (ev) => install(ev.currentTarget, x, log, draw, bar) }, label);
   }
   const more = h("details", {}, h("summary", { class: "small muted" }, "More"),
     h("dl", { class: "small" },
@@ -64,15 +69,18 @@ function toolRow(x, t, draw) {
       (x.also || []).length ? [h("dt", {}, "Other copies"), h("dd", {}, x.also.join("; "))] : null,
       x.min_version ? [h("dt", {}, "Needs"), h("dd", {}, wt("{min_version} or newer", { min_version: x.min_version }))] : null,
       inst.shown ? [h("dt", {}, "Install command"), h("dd", {}, h("code", {}, inst.shown))] : null,
-      inst.note ? [h("dt", {}, "After installing"), h("dd", {}, inst.note)] : null));
+      inst.note ? [h("dt", {}, "After installing"), h("dd", {}, inst.note)] : null),
+    h("p", { class: "small muted", hidden: true, title: "What the installer itself printed" }, "The installer's lines"), log);
+  const said = x.state !== "found" && inst.can && inst.permission
+    ? h("p", { class: "small", title: "Windows asks before a program is installed for everyone on this PC. The harness can't press Yes for you." }, inst.permission) : null;
   return h("div", { class: "tool-row", id: `tool-${x.id}`, style: ROW },
     h("div", { class: "row" }, h("b", { title: x.why }, x.name), pill(x.state),
       x.version ? h("span", { class: "muted small" }, x.version) : null, h("span", { class: "spacer grow" }), action),
     h("p", { class: "muted small" }, x.state === "found" ? x.why : (inst.blocked || (inst.can ? x.why : inst.text) || x.why)),
-    more, log);
+    said, bar, more);
 }
 
-async function install(btn, x, log, draw) {
+async function install(btn, x, log, draw, bar) {
   let r = await act(btn, () => post("/api/tools/install", { tool: x.id }));
   if (!r) return;
   if (r.confirm) {
@@ -80,13 +88,15 @@ async function install(btn, x, log, draw) {
     r = await act(btn, () => post("/api/tools/install", { tool: x.id, confirm: true }));
     if (!r) return;
   }
-  await follow(r, btn, log, draw);
+  await follow(r, btn, log, draw, bar);
 }
 
 // shows a background job's log under the row until it ends, then looks again
-async function follow(job, btn, log, draw) {
+async function follow(job, btn, log, draw, bar = null) {
   if (!job || !job.id) return;
   log.hidden = false;
+  if (log.previousElementSibling && log.previousElementSibling.tagName === "P") log.previousElementSibling.hidden = false;
+  if (bar) bar.show({ phase: "start", words: "Getting ready…" });
   btn.disabled = true;
   const lines = [];
   let since = 0;
@@ -96,13 +106,19 @@ async function follow(job, btn, log, draw) {
     lines.push(...(j.log || []).map((l) => l.replace(/^\d\d:\d\d:\d\d\s+/, "")));
     since = j.log_size || since;
     log.textContent = lines.slice(-12).join("\n");
+    if (bar) bar.show(j.progress || (j.result && j.result.progress) || null);
     if (j.status !== "running") {
+      if (bar && j.status !== "done") bar.show({ phase: "failed", words: j.error || "It stopped." });
+      if (bar && bar.toolId) {
+        const ok = j.status === "done" && j.result && j.result.ok;
+        LAST[bar.toolId] = ok ? null : { phase: "failed", words: (j.result && j.result.words) || j.error || "It didn't install. Press Install to try again." };
+      }
       const words = (j.result && j.result.words) || j.error || "Finished.";
       toast(words, j.status !== "done" || (j.result && j.result.ok === false));
       break;
     }
     if (!log.isConnected) return;
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, bar ? 1000 : 1500));
   }
   if (btn.isConnected) btn.disabled = false;
   await draw(true);

@@ -207,3 +207,10 @@ def test_the_api_on_the_pc_and_the_phone(proj, tmp_path):
         permsapi.full_save(None, {"on": True, "confirmed": True, "_origin": "phone"})  # the phone: one tap isn't enough
     permsapi.full_save(None, {"path": str(proj), "on": False, "_origin": "phone"})  # off from the phone: fine
     assert not fullperm.active(proj)
+
+
+def test_a_cd_inside_then_dot_dot_back_is_still_inside(tmp_path):
+    from roundtable.harness import fullperm
+    (tmp_path / "app").mkdir()
+    assert fullperm.hard_reasons("cd app && cp out.log ../.harness/scratch/out.log", tmp_path) == []
+    assert fullperm.hard_reasons("cd app && cp out.log ../../out.log", tmp_path)

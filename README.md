@@ -27,6 +27,25 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.6.2
+
+Installing tools on the Tools page, made clearer.
+
+- **A bar that shows how much is done**: while a tool installs you see "Downloading 132 MB of 340 MB (39 %)",
+  then "Checking the download", "Installing…" and "Done". The installer's own lines are under **More**.
+  The picture maker's card shows the same bar while it downloads.
+- **Windows' permission box is said first**: before an install that needs it, the row says "Windows will ask for
+  permission to install LibreOffice – press Yes." While the box is up it says "Waiting for you to press Yes in
+  Windows' box". If you press No, it says so and Install tries again. Git, Python, uv and Godot now install just for
+  you first (no box at all); only if that fails do they install for everyone.
+- **New tools are found straight away**: after an install the harness reads Windows' saved list of program
+  folders again and looks in winget's own folders, so uv and the others are found without closing the app.
+- **A broken download is tried again by itself** once. If it breaks again you get one plain sentence and
+  **Install** to try again. For LibreOffice the harness then fetches LibreOffice's own installer from
+  download.documentfoundation.org, checks it against its checksum and runs it.
+- **Fix**: a command that moves into a folder of the project and writes to `../.harness/…` is no longer called
+  "outside the project".
+
 ### What's new in 1.6.1
 
 Fixes from your first day with 1.6, and a few things you asked for.
