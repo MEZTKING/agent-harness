@@ -1,7 +1,8 @@
 // Sound and music (wave 9; ui/soundapi.py). Two cards:
-//   soundServiceCard()  Settings → Services → "Sound and music": pick the service (ElevenLabs or Stable Audio),
-//                       each with its price, licence line and what $2 buys; the key through the existing key form;
-//                       Test (priced first).
+//   soundServiceCard()  Settings → Services → "Sound and music": which services make sounds, tried in order
+//                       (VoiceStudio on the PC, free; ElevenLabs, paid; Stable Audio, paid), each with its price,
+//                       licence line and what $2 buys; the key through the existing key form; Test (priced first).
+//                       VoiceStudio says whether it answers, and "on your PC only" on the phone or in the cloud.
 //   soundsCard(path)    a project's sounds: one line ("$0.42 of $2 used"), each sound with Play, who made it and
 //                       what it cost behind More, Make it again (priced first, inside the cap).
 // Short first, details behind More. Nothing shows on an older PC that hasn't the routes.
@@ -46,36 +47,51 @@ export function soundServiceCard() {
 }
 
 function serviceParts(v, reload) {
-  const picked = (v.cards || []).find((c) => c.id === v.service);
-  const head = picked
-    ? h("p", {}, t("{name} makes your sounds. A project spends at most {cap} on sound.", { name: picked.name, cap: cap(v.owner_cap) }))
+  const chosen = v.services || (v.service ? [v.service] : []);
+  const head = chosen.length
+    ? h("p", { title: t("Each sound goes to the first service that can make it. A paid one is priced first.") },
+        t("{names} make your sounds. A project spends at most {cap} on paid sound.", { names: v.words || chosen.join(", "), cap: cap(v.owner_cap) }))
     : h("p", {}, t("No service picked: sounds are made in code."));
-  const cards = h("div", { class: "snd-cards" }, (v.cards || []).map((c) => serviceCard(c, c.id === v.service, reload)));
-  const off = picked ? h("button", { class: "btn small", title: t("New sounds are made in code; bought ones stay") }, t("Stop buying sounds")) : null;
-  if (off) off.addEventListener("click", () => choose("", off, reload));
+  const cards = h("div", { class: "snd-cards" }, (v.cards || []).map((c) => serviceCard(c, chosen, v.here, reload)));
+  const off = chosen.length ? h("button", { class: "btn small", title: t("New sounds are made in code; ones already made stay") }, t("Stop making sounds")) : null;
+  if (off) off.addEventListener("click", () => choose([], off, reload));
   return [head, cards, off ? h("div", { class: "snd-acts" }, off) : null];
 }
 
-function serviceCard(c, on, reload) {
-  const pick = h("button", { class: on ? "btn small" : "btn", disabled: on, title: t("Use {name} for game sounds", { name: c.name }) },
-    on ? t("Chosen") : t("Choose"));
-  pick.addEventListener("click", () => choose(c.id, pick, reload));
-  const key = c.has_key ? h("span", { class: "pill good", title: t("The key is saved") }, t("key saved"))
-    : h("a", { class: "pill warn", href: "#/settings/keys", title: t("Add its key under Keys") }, t("no key yet"));
-  const test = h("button", { class: "btn small", title: t("Make one 1-second sound to check the key works. Priced first.") }, t("Test"));
-  test.addEventListener("click", () => tryIt(c, test));
-  const more = h("details", { class: "snd-more" }, h("summary", { title: t("What it costs and what you may do with what it makes") }, t("More")),
-    h("p", { class: "small" }, c.price), h("p", { class: "small" }, c.licence));
-  return h("div", { class: "snd-svc" + (on ? " on" : "") },
-    h("h3", {}, c.name), h("p", { class: "small" }, c.buys), more,
-    h("div", { class: "snd-acts" }, pick, key, on && c.has_key ? test : null));
+function reachPill(c, here) {
+  const st = c.state || {};
+  if (c.pc_only && (here === "phone" || here === "cloud" || st.where === "pc_only"))
+    return h("span", { class: "pill", title: t("It runs on your PC, so only the harness on your PC can use it") }, t("on your PC only"));
+  if (st.ok) return h("span", { class: "pill good", title: st.effects === false ? st.why || t("Sound effects aren't installed") : t("VoiceStudio is running") },
+    st.effects === false ? t("answering, no effects yet") : t("answering"));
+  return h("span", { class: "pill warn", title: st.why || t("Start VoiceStudio on your PC, then try again.") }, t("not answering"));
 }
 
-async function choose(id, btn, reload) {
+function serviceCard(c, chosen, here, reload) {
+  const on = chosen.includes(c.id);
+  const next = on ? chosen.filter((x) => x !== c.id) : [...chosen, c.id];
+  const pick = h("button", { class: on ? "btn small" : "btn", title: on ? t("Stop using {name} for game sounds", { name: c.name }) : t("Use {name} for game sounds", { name: c.name }) },
+    on ? t("Stop using") : t("Use"));
+  pick.addEventListener("click", () => choose(next, pick, reload));
+  const key = !c.needs_key ? (c.pc_only ? reachPill(c, here) : null)
+    : c.has_key ? h("span", { class: "pill good", title: t("The key is saved") }, t("key saved"))
+    : h("a", { class: "pill warn", href: "#/settings/keys", title: t("Add its key under Keys") }, t("no key yet"));
+  const ready = c.needs_key ? c.has_key : !!(c.state && c.state.ok);
+  const test = h("button", { class: "btn small", title: c.free ? t("Make one 1-second sound to check it works. Free.") : t("Make one 1-second sound to check the key works. Priced first.") }, t("Test"));
+  test.addEventListener("click", () => tryIt(c, test));
+  const more = h("details", { class: "snd-more" }, h("summary", { title: t("What it costs and what you may do with what it makes") }, t("More")),
+    h("p", { class: "small" }, c.buys), h("p", { class: "small" }, c.price), h("p", { class: "small" }, c.licence),
+    c.state && c.state.why ? h("p", { class: "small muted" }, c.state.why) : null);
+  return h("div", { class: "snd-svc" + (on ? " on" : "") },
+    h("h3", {}, c.name), h("p", { class: "small" }, c.short || c.buys), more,
+    h("div", { class: "snd-acts" }, pick, key, on && ready ? test : null));
+}
+
+async function choose(ids, btn, reload) {
   await act(btn, async () => {
-    const ask = await post("/api/sounds/service", { service: id });
-    if (ask && ask.confirm && !(await dialog({ title: t("Sound and music"), text: ask.question, yes: id ? t("Yes, use it") : t("Stop buying") }))) return;
-    await post("/api/sounds/service", { service: id, confirm: true });
+    const ask = await post("/api/sounds/service", { services: ids });
+    if (ask && ask.confirm && !(await dialog({ title: t("Sound and music"), text: ask.question, yes: ids.length ? t("Yes, use them") : t("Stop") }))) return;
+    await post("/api/sounds/service", { services: ids, confirm: true });
     await reload();
   });
 }
@@ -87,7 +103,8 @@ async function tryIt(c, btn) {
     const r = await post("/api/sounds/test", { service: c.id, confirm: true });
     if (!r.ok) throw new Error(t("The test didn't work: {why}", { why: r.why || t("no sound came back") }));
     const player = h("audio", { controls: true, src: r.audio, class: "pv-audio" });
-    await dialog({ title: t("It works"), text: t("{name} made a test sound for {usd}.", { name: c.name, usd: dollars(r.usd) }), body: player, yes: t("Done"), no: null });
+    const text = Number(r.usd) ? t("{name} made a test sound for {usd}.", { name: c.name, usd: dollars(r.usd) }) : t("{name} made a test sound, free.", { name: c.name });
+    await dialog({ title: t("It works"), text: r.why ? `${text} ${r.why}` : text, body: player, yes: t("Done"), no: null });
   });
 }
 
@@ -120,9 +137,11 @@ function soundParts(path, v, reload) {
 
 function soundRow(path, s, reload) {
   const src = s.file ? "/raw/pfile?" + q({ path, file: s.file }) : "";
+  const by = s.service || t("a sound service");
   const who = s.made === "bought"
-    ? t("Made by {service} for {usd}", { service: s.service || t("a sound service"), usd: dollars(s.usd) })
-    : t("Made in code");
+    ? (Number(s.usd) ? t("Made by {service} for {usd}", { service: by, usd: dollars(s.usd) }) : t("Made by {service}, free", { service: by }))
+    : (s.kind === "voice" ? t("Shown as words on screen") : t("Made in code"));
+  const said = s.kind === "voice" && s.speaker ? t("Said by {who}", { who: s.speaker }) : "";
   const again = h("button", { class: "btn small", title: t("Make this sound again with the sound service. Priced first, inside this project's sound money.") }, t("Make it again"));
   again.addEventListener("click", () => remake(path, s, again, reload));
   const more = h("details", { class: "snd-more" }, h("summary", { title: t("Where it came from, the licence and the words it was made from") }, t("More")),
@@ -131,7 +150,7 @@ function soundRow(path, s, reload) {
     s.licence && s.licence.words ? h("p", { class: "small" }, t("Licence (read {day}): {words}", { day: s.licence.read_on || "", words: s.licence.words })) : null,
     s.prompt ? h("p", { class: "small muted" }, s.prompt) : null);
   return h("div", { class: "snd-row" },
-    h("div", { class: "grow" }, h("div", {}, s.title || s.task), h("span", { class: "muted small" }, who)),
+    h("div", { class: "grow" }, h("div", {}, s.title || s.task), h("span", { class: "muted small" }, said ? `${said} · ${who}` : who)),
     src ? h("audio", { controls: true, preload: "none", src, title: s.title || s.file, class: "pv-audio" }) : null,
     again, more);
 }

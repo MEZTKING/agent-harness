@@ -10,6 +10,37 @@ read the real charge from each service's balance before and after a call, so the
 service, not this page. Lines marked *(verify)* could not be confirmed on the day and are checked again when
 the adapters are first tried for real.
 
+## VoiceStudio first, on your PC (1.5.1)
+
+The owner's words (28 November 2026): "Add ElevenLabs as an option but you can use this
+https://github.com/MEZTKING/VoiceStudio/tree/main". VoiceStudio is the owner's own desktop voice studio (their
+fork, AGPL-3.0). It runs on their PC and answers an ElevenLabs-compatible API at
+`http://127.0.0.1:3900/elevenlabs`. Darkness Harness talks to it **over HTTP only**: none of its code is in this
+project, so the AGPL stays out of this MIT one (`providers/voicestudio.py`, a subclass of the ElevenLabs adapter
+with another address).
+
+| | |
+|---|---|
+| **Price** | Free: it runs on the owner's PC. Never counted against the $2 |
+| **Makes** | Sound effects (`POST /v1/sound-generation`, MOSS-SoundEffect v2.0, 1 to 30 seconds, `loop` accepted without effect) and spoken lines (`/v1/text-to-speech/{voice_id}`, `/v1/text-to-dialogue`, voices from `/v1/voices`). **No music** |
+| **Needs** | VoiceStudio running; for effects, **Tools → Sound effects → Install** (about 11 GB) and an NVIDIA card |
+| **Key** | None from the same PC. A key (`OMNIVOICE_API_KEY`, through the key form) is sent in `xi-api-key` only when one is saved: VoiceStudio refuses a wrong key even where none is needed |
+| **Licence** | What it makes is the owner's. MOSS-SoundEffect's weights are Apache-2.0; each sound's line in `CREDITS.md` says so. Its audio carries VoiceStudio's AI-made mark when that setting is on |
+| **Where** | Only on the owner's PC: on the phone or in a cloud session it is marked "on your PC only" and passed over |
+
+**The order** the sound role tries (Settings → Services → Sound and music, each service on or off):
+VoiceStudio (free), then ElevenLabs (paid, also makes music), then Stable Audio (paid). A service that can't make
+the kind or isn't ready (`ready()`: `GET /v1/models`, then `GET /api/sfx/status` at the service root) is passed
+over with one plain line; what none can make is made in code. The estimate prices each sound at the dearest
+service that could make it, so it holds when VoiceStudio is off.
+
+**Voices.** A sound task of kind `voice` is a few short spoken lines for a game's characters: the description is
+the words, `sound_options` names the `speaker` (and may hint at a `voice`, or give `lines` [{speaker, text}] for
+several taking turns). The planner is offered it only when a service in the role can speak (VoiceStudio or
+ElevenLabs). Lines go to `assets/voices/` with their own `CREDITS.md`. The same speaker always gets the same
+voice. ElevenLabs prices a line by its characters (about $0.10 a thousand, *(verify)*); no service: the line is
+shown on screen as a subtitle instead.
+
 ## Ruled out
 
 - **Suno**: no official public API; the "Suno APIs" on sale are unofficial wrappers around a consumer account
