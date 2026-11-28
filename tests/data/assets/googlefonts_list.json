@@ -1,0 +1,39 @@
+{
+  "axisRegistry": [],
+  "familyMetadataList": [
+    {
+      "family": "Pixel Madeup",
+      "category": "Display",
+      "stroke": "Sans Serif",
+      "classifications": [
+        "display"
+      ],
+      "designers": [
+        "Dee Invented"
+      ],
+      "popularity": 40,
+      "isOpenSource": true,
+      "size": 30000
+    },
+    {
+      "family": "Madeup Serif",
+      "category": "Serif",
+      "stroke": "Serif",
+      "classifications": [],
+      "designers": [
+        "Eve Fictive"
+      ],
+      "popularity": 10,
+      "isOpenSource": true
+    },
+    {
+      "family": "Closed Pixel",
+      "category": "Display",
+      "designers": [
+        "Nobody"
+      ],
+      "popularity": 1,
+      "isOpenSource": false
+    }
+  ]
+}

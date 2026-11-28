@@ -1,0 +1,71 @@
+{
+  "mossy_oak_tree": {
+    "name": "Mossy Oak Tree",
+    "type": 2,
+    "categories": [
+      "nature",
+      "trees"
+    ],
+    "tags": [
+      "oak",
+      "forest",
+      "moss",
+      "tree"
+    ],
+    "authors": {
+      "Ann Example": "All"
+    },
+    "download_count": 900,
+    "thumbnail_url": "https://cdn.example-thumbs.test/mossy_oak_tree.png",
+    "files_hash": "abc123"
+  },
+  "pine_sapling": {
+    "name": "Pine Sapling",
+    "type": 2,
+    "categories": [
+      "nature",
+      "plants"
+    ],
+    "tags": [
+      "pine",
+      "forest",
+      "tree"
+    ],
+    "authors": {
+      "Bo Madeup": "All"
+    },
+    "download_count": 300,
+    "thumbnail_url": "https://cdn.example-thumbs.test/pine.png"
+  },
+  "office_chair_99": {
+    "name": "Office Chair 99",
+    "type": 2,
+    "categories": [
+      "furniture"
+    ],
+    "tags": [
+      "chair",
+      "office"
+    ],
+    "authors": {
+      "Cy Fiction": "All"
+    },
+    "download_count": 5000
+  },
+  "forest_floor_sky": {
+    "name": "Forest Clearing",
+    "type": 0,
+    "categories": [
+      "outdoor",
+      "skies"
+    ],
+    "tags": [
+      "forest",
+      "clearing"
+    ],
+    "authors": {
+      "Ann Example": "photography"
+    },
+    "download_count": 50
+  }
+}
