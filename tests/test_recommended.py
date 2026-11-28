@@ -243,3 +243,14 @@ def test_migration_leaves_anything_else_alone(paths):
     fresh = Paths(paths.home.parent / "fresh")
     ensure_configs(fresh)
     assert migrate_configs(fresh) == []  # a new install already has the recommended setup
+
+
+def test_migration_swaps_haiku_for_opus_in_an_edited_file(paths):
+    text = ("# mine\nroles:\n  reviewer:\n    model: \"openference/GPT-6 Luna\"\n"
+            "    fallback: [\"openference/Claude Haiku 5.5\", openrouter/anthropic/claude-haiku-5.5]\n")
+    paths.harness_yaml.write_text(text, encoding="utf-8")
+    done = migrate_configs(paths, today=date(2026, 11, 28))
+    assert done and "Opus 5.5 at medium effort instead of Haiku" in done[-1]
+    new = paths.harness_yaml.read_text(encoding="utf-8")
+    assert "Haiku" not in new and "haiku" not in new
+    assert "openference/Claude Opus 5.5" in new and "openrouter/anthropic/claude-opus-5.5" in new

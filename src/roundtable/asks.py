@@ -739,25 +739,46 @@ def wizard_asks(cfg) -> list[dict[str, Any]]:
     return asks
 
 
+OWNER_DEFAULT = "claude opus 5.5"  # the owner, 28 November 2026: "change it to opus 5.5 medium"
+
+
 def models_ask(cfg) -> dict[str, Any] | None:
-    """"Use only one model for the whole project?" (onlymodels.py): any (recommended), or one of the cheapest few
-    chat models the harness knows. None when there's only one to choose."""
+    """"Use only one model for the whole project?" (onlymodels.py): any (recommended), or one model. One entry a
+    model, whichever services sell it: the route with a working key, a direct one first (keyhealth.py). Claude
+    Opus 5.5 (medium) comes first, then the strongest others (dearest first); prices are shown. None when there's
+    only one to choose."""
     try:
+        from . import keyhealth
         from .harness import onlymodels
+        from .routing import model_label, provider_name
 
         chat = [c for c in onlymodels.view(cfg)["choices"] if c["kind"] == "chat"]
+        best: dict[str, dict[str, Any]] = {}
+        for c in chat:
+            pid = c["ref"].split("/", 1)[0]
+            if not keyhealth.usable(cfg, pid):
+                continue  # no key, or the service refused it: not offered
+            ident = keyhealth.identity(c["ref"])
+            have = best.get(ident)
+            if have is None or keyhealth.route_rank(c["ref"]) < keyhealth.route_rank(have["ref"]):
+                best[ident] = {**c, "name": model_label(c["ref"]).rsplit(" (", 1)[0], "via": provider_name(pid)}
     except Exception:  # noqa: BLE001 - a help: the wizard goes on without it
         return None
-    if len(chat) < 2:
+    if len(best) < 2:
         return None
-    chat.sort(key=lambda c: (c["input_per_m"] is None, (c["input_per_m"] or 0) + (c["output_per_m"] or 0)))
+
+    def strength(c: dict[str, Any]) -> tuple:
+        price = (c["input_per_m"] or 0) + (c["output_per_m"] or 0)
+        return (keyhealth.identity(c["ref"]) != OWNER_DEFAULT, c["input_per_m"] is None, -price, c["name"])
+
     opts = [{"id": "any", "label": "No, any of my models",
              "description": "Each job gets the model that suits it best."}]
-    for c in chat[:5]:
+    for c in sorted(best.values(), key=strength)[:6]:
         price = (f"${c['input_per_m']:.2f} to read and ${c['output_per_m']:.2f} to write a million tokens "
                  "(about 750,000 words)"
                  if c["input_per_m"] is not None and c["output_per_m"] is not None else "Price not known yet")
-        opts.append({"id": c["ref"], "label": f"Only {c['label']}", "description": price})
+        medium = " (medium)" if keyhealth.identity(c["ref"]) == OWNER_DEFAULT else ""
+        opts.append({"id": c["ref"], "label": f"Only {c['name']}{medium}", "description": f"Through {c['via']}. {price}"})
     return _ask("models", "wizard", "Models", "Use only one AI model for the whole project?", opts,
                 recommended="any", other_hint="Type a model, like deepseek/deepseek-v4-flash",
                 detail="You can change this later in the project's Settings, under Which AI models.")

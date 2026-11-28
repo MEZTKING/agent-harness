@@ -125,6 +125,9 @@ def settle(cfg: Any, values: dict[str, Any] | None) -> Any:
         return cfg
     for role in cfg.roles.values():
         role.models = models_for(cfg, values, role)
+        if (role.kind == "chat" and role.models and "claude-opus" in str(role.models[0]).lower().replace(" ", "-")
+                and not role.options.get("effort")):
+            role.options = {**role.options, "effort": "medium"}  # the owner's default for Opus (1.6.1)
     see = makers.extra(values, SEE)
     if see and see.lower() != SKIP and _ref(cfg, see) is not None:  # the owner let one model look at pictures
         cfg.sections = {**(cfg.sections or {}), "onlymodels": {SEE: see}}

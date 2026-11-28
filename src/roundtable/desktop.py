@@ -287,8 +287,13 @@ OLD_TEMPLATES = {
     "6a09857d0d99bc6b3f0ca71b8175ede7b827d84518742270acd97b9a1b5e2600",
     "91bf48195004fa9978cd95b4b70a7fc0a543eb6692252295836c20c0115039c6",
     "15be1a1687588c8afb95dba1d68785d4a618b3e1adf90a490a9b8953ebd93da0",
+    "4ee2e73b494552213ff43fdbd126643720b2402f69ba70f24b774b08a9d2fbd9",  # 1.6.0's (Claude Haiku 5.5 as a backup)
 }
 FLASH = "deepseek/deepseek-v4-flash"
+# the owner, 28 November 2026: "why is claude haiku 5.5 used so much change it to opus 5.5 medium"
+NO_HAIKU = {"openference/Claude Haiku 5.5": "openference/Claude Opus 5.5",
+            "openrouter/anthropic/claude-haiku-5.5": "openrouter/anthropic/claude-opus-5.5",
+            "anthropic/claude-haiku-5-5": "anthropic/claude-opus-5-5"}
 NO_PRO = {"deepseek/deepseek-v4-pro": FLASH, "openference/DeepSeek-V4-Pro": "openference/DeepSeek-V4.1-Flash-1017"}
 
 
@@ -303,6 +308,7 @@ def migrate_configs(paths: Paths, today=None) -> list[str]:
 
     * still exactly an older shipped template: replaced by the new one (the recommended split);
     * uses DeepSeek V4 Pro anywhere: switched to DeepSeek V4 Flash (the owner's rule);
+    * uses Claude Haiku 5.5 anywhere: switched to Claude Opus 5.5 (the owner's rule, 1.6.1);
     * otherwise nothing is touched. A backup is kept and the change goes in the hub's journal.
     """
     from datetime import date
@@ -324,6 +330,11 @@ def migrate_configs(paths: Paths, today=None) -> list[str]:
             new = new.replace(old, flash)
         done.append(f"{SWITCHED} DeepSeek V4 Pro was replaced with DeepSeek V4 Flash in harness.yaml. "
                     "Why: the owner said no DeepSeek V4 Pro for now.")
+    if any(old in new for old in NO_HAIKU):
+        for old, opus in NO_HAIKU.items():
+            new = new.replace(old, opus)
+        done.append(f"{SWITCHED} Claude Haiku 5.5 was replaced with Claude Opus 5.5 in harness.yaml. "
+                    "Why: the owner asked for Opus 5.5 at medium effort instead of Haiku.")
     if not done or new == text:
         return []
     stamp = (today or date.today()).isoformat()

@@ -191,7 +191,7 @@ class OpenAICompatProvider(Provider):
         if options.get("extra_body"):
             params["extra_body"] = options["extra_body"]
         effort = options.get("effort")  # a role's "effort: medium" (Claude's thinking effort), the same on every route
-        if effort and "reasoning_effort" not in options:
+        if effort and "reasoning_effort" not in options and "claude" in str(model).lower():  # a backup model ignores it
             if self.reports_cost:  # OpenRouter: its own reasoning setting, passed on to Anthropic as effort
                 body = dict(params.get("extra_body") or {})
                 body["reasoning"] = {"effort": str(effort), **(body.get("reasoning") or {})}
