@@ -27,6 +27,31 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.6.1
+
+Fixes from your first day with 1.6, and a few things you asked for.
+
+- **Claude Opus 5.5 at medium effort instead of Haiku**: the planner and every backup that was Claude Haiku 5.5 now
+  use Opus 5.5 at medium effort, and "medium" really reaches Claude on every service. The new-project question
+  "Use only one AI model?" lists each model once, Opus first, with its price.
+- **A refused key never leaves a job stuck**: if a service says your key is wrong, the same model is tried through
+  another service you have a key for, then the job's backups. If nothing works, the job ends and a card says
+  which service refused the key, with **Try again**. That service is skipped until you change its key.
+- **Fab, ready-made assets and VoiceStudio are easy to find**: the Tools page has **Ready-made assets** (search Fab,
+  Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more at once) and **Sounds and voices** (is VoiceStudio
+  running, ElevenLabs as the backup, **Try a sound**). New games and apps ask "Look for ready-made assets?", and a
+  project's page has **Look for ready-made assets**. Poor fits (a shooter for a cosy farm game) are left out.
+- **Example pictures on choices**: questions about how something looks (2D or 3D, the style, the world's size) show
+  a small picture for each answer, and the look card shows each look. Priced first and counted.
+- **Live view on Watch**: the app's own screen beside the steps, updated a moment after each change; a project
+  built on another computer sends a small picture to the hub.
+- **Allow everything in this project** (off unless you turn it on): builders run commands without asking, except
+  the things that always ask (deleting outside the project, keys, the computer's settings, pushing to main,
+  releases, spending money). Settings also has it for every project, for 24 hours.
+- Smaller fixes: a card answers at once (the saving runs behind it); a card for a project whose computer is off says
+  so, and the same answer isn't sent twice; "&amp;" no longer shows in a project's name; VoiceStudio's voices work on
+  AMD and Intel cards (only its sound effects need NVIDIA).
+
 ### What's new in 1.6.0
 
 Ready-made assets, free sound on your own PC, and a project kept to the models you choose.

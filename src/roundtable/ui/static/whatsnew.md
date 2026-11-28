@@ -1,5 +1,30 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.6.1
+
+Fixes from your first day with 1.6, and a few things you asked for.
+
+- **Claude Opus 5.5 at medium effort instead of Haiku**: the planner and every backup that was Claude Haiku 5.5 now
+  use Opus 5.5 at medium effort, and "medium" really reaches Claude on every service. The new-project question
+  "Use only one AI model?" lists each model once, Opus first, with its price.
+- **A refused key never leaves a job stuck**: if a service says your key is wrong, the same model is tried through
+  another service you have a key for, then the job's backups. If nothing works, the job ends and a card says
+  which service refused the key, with **Try again**. That service is skipped until you change its key.
+- **Fab, ready-made assets and VoiceStudio are easy to find**: the Tools page has **Ready-made assets** (search Fab,
+  Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more at once) and **Sounds and voices** (is VoiceStudio
+  running, ElevenLabs as the backup, **Try a sound**). New games and apps ask "Look for ready-made assets?", and a
+  project's page has **Look for ready-made assets**. Poor fits (a shooter for a cosy farm game) are left out.
+- **Example pictures on choices**: questions about how something looks (2D or 3D, the style, the world's size) show
+  a small picture for each answer, and the look card shows each look. Priced first and counted.
+- **Live view on Watch**: the app's own screen beside the steps, updated a moment after each change; a project
+  built on another computer sends a small picture to the hub.
+- **Allow everything in this project** (off unless you turn it on): builders run commands without asking, except
+  the things that always ask (deleting outside the project, keys, the computer's settings, pushing to main,
+  releases, spending money). Settings also has it for every project, for 24 hours.
+- Smaller fixes: a card answers at once (the saving runs behind it); a card for a project whose computer is off says
+  so, and the same answer isn't sent twice; "&amp;" no longer shows in a project's name; VoiceStudio's voices work on
+  AMD and Intel cards (only its sound effects need NVIDIA).
+
 ### What's new in 1.6.0
 
 Ready-made assets, free sound on your own PC, and a project kept to the models you choose.
@@ -157,28 +182,3 @@ Every model at once: several makers' models now build, check and plan together, 
 - **Beta until a real run**: the real cost of the extra checking, and how often a checker has to be asked
   again to quote the line, are only known after a real run with two makers. Each task shows who built it
   and who checked it, so you can see it as it happens.
-
-### What's new in 1.1.0
-
-Finished, not just built: the harness now checks the thing works before it calls it done.
-
-- **"Done when"**: every plan has a short list of what you can do with the finished thing ("You can start a
-  game, lose and start again"). It isn't called finished while one of them fails. Add your own lines on the
-  plan page.
-- **It tries what it built**: at the end it starts the app, uses it as a person would, and turns what's
-  broken into fix tasks, at most two rounds. Only then does it ask you, with one card: try fixing again,
-  accept it as it is, or stop.
-- **Stages**: plans start with a small slice that already works, then build on it. Each task says which files
-  it changes, so two tasks never fight over the same file.
-- **Stuck tasks are worked out**: a model from another maker looks at why a task keeps failing and retries
-  it with advice, splits it, plans around it or puts it aside. You get one card at the end, not one per task.
-- **No surprises with money**: a run that would cost well past what you agreed (a quarter more, at least
-  50 cents) stops and asks. Autopilot's spending limit now binds the runs it starts. Picture models get a
-  price in the estimate, and the estimate shows the cost of checking and fixing.
-- **The App tab can start an app** that runs with a command (Start it, Stop it), on this PC only.
-- **Games are played**: a model that can see plays a browser game for a minute and says what broke.
-- **New kinds**: Godot games and native Android apps (on trial); Java mods move to trial. An EXE, APK or mod
-  is really built at the end, checked and started once. What this computer can't build is shown as not
-  checked, with the reason, and never stops the project.
-- **Beta until tried on your PC**: playing a real Godot game, building a real EXE, APK or mod, and walking an
-  app in a real browser on Windows have only run against stand-ins so far.
