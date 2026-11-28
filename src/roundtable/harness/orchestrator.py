@@ -2181,6 +2181,9 @@ class Orchestrator(UsageStage, RouterStage, PanelStage, RivalsStage, CouncilStag
                     self.plan()
                 except HarnessError as e:  # never "Planning…" for ever: the job ends with a card (1.6.1)
                     return self._plan_failed(e)
+                from . import examplepics
+
+                examplepics.auto(self)  # the visual choices' example pictures, when the project wants them
                 meta = self.project.meta()
             if not meta.get("plan_approved"):
                 self._set_status("awaiting_approval")

@@ -47,7 +47,8 @@ fun rememberHold(help: CardHelp?, throttle: HoldThrottle = remember { HoldThrott
 @Composable
 fun rememberLooks(help: CardHelp?, path: String?, cards: List<Ask>): Map<String, LookPictures> {
     var pics by remember(path) { mutableStateOf<Map<String, LookPictures>>(emptyMap()) }
-    val wanted = cards.any { it.kind == "look" }
+    // the look card, and (1.6.1) any card whose options carry example pictures
+    val wanted = cards.any { c -> c.kind == "look" || c.options.any { !it.picture.isNullOrBlank() } }
     LaunchedEffect(help, path, wanted) {
         if (help != null && !path.isNullOrBlank() && wanted) pics = runCatching { help.looks(path) }.getOrDefault(emptyMap())
     }

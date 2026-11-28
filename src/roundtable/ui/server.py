@@ -844,7 +844,41 @@ class UIApp:
                 if p.is_file():
                     kind = "phone" if name.endswith("-phone.png") else "desktop"
                     out.setdefault(iid, {})[kind] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+        from ..harness import examplepics
+        from ..harness.orchestrator import Orchestrator
+
+        try:  # the choices' example pictures, and a stand-in for a look the designer drew no picture of (1.6.1)
+            for key, url in examplepics.pictures(Orchestrator(cfg, proj.root)).items():
+                out.setdefault(key, {}).setdefault("desktop", url)
+        except Exception:  # noqa: BLE001
+            pass
         return {"pictures": out}
+
+    def plan_examples(self, body):
+        """"Show example pictures" / "Show me the looks" on a card: {path, ask, confirmed} -> without confirmed
+        {confirm, question, usd}; with it the pictures are made (priced, counted in the spend): {made, usd, reply}."""
+        from ..harness import examplepics
+        from ..harness.orchestrator import Orchestrator
+
+        cfg = self.need_cfg()
+        proj = self.project(cfg, body.get("path", ""))
+        orch = Orchestrator(cfg, proj.root)
+        items = examplepics.missing(orch, ask=str(body.get("ask") or ""))
+        if not items:
+            return {"made": 0, "usd": 0.0, "reply": "They're all here already."}
+        usd = examplepics.price(orch, len(items))
+        if examplepics.image_ref(orch) is None:
+            raise ApiError("No picture model is set up. Add one in Models (Illustrator), then try again.")
+        if not body.get("confirmed"):
+            cost = f"about ${usd:.2f}" if usd is not None else "a price that can't be told first"
+            return {"confirm": True, "usd": usd, "question": f"Make {len(items)} example picture"
+                    f"{'s' if len(items) != 1 else ''} for {cost}? It counts in this project's spending."}
+        if self._busy(proj.root):
+            raise ApiError("Wait for the job running on this project to finish, then try again.", 409)
+        r = examplepics.make(orch, items)
+        if not r["made"]:
+            raise ApiError(r.get("why") or "The picture model didn't answer. Try again in a minute.")
+        return {**r, "reply": f"Made {r['made']} picture{'s' if r['made'] != 1 else ''} for ${r['usd']:.2f}."}
 
     # -- models & probes ------------------------------------------------------------------------
     def probes(self, q):
@@ -1533,6 +1567,7 @@ class UIApp:
             ("GET", "/api/plan"): R.plan_get,
             ("POST", "/api/plan"): R.plan_post,
             ("GET", "/api/plan/looks"): R.plan_looks,
+            ("POST", "/api/plan/examples"): R.plan_examples,
             ("GET", "/api/asks"): R.asks_get,
             ("POST", "/api/asks"): R.asks_post,
             ("GET", "/api/autopilot"): R.autopilot_get,

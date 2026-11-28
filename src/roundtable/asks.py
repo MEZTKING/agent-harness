@@ -212,10 +212,16 @@ def _plan_asks(orch, doc: dict[str, Any], meta: dict[str, Any]) -> list[dict[str
     kind = _kind_ask(orch)
     if kind:
         asks.append(kind)  # first: "This looks like a website. Right?"
-    asks += [_decision_ask(d) for d in doc.get("decisions", [])]
-    asks += [_question_ask(q) for q in doc.get("questions", [])]
+    plain = [_decision_ask(d) for d in doc.get("decisions", [])] + [_question_ask(q) for q in doc.get("questions", [])]
     if (doc.get("look") or {}).get("directions"):
-        asks.append(_look_ask(doc["look"]))
+        plain.append(_look_ask(doc["look"]))
+    try:  # example pictures on the visual choices, and the look's own pictures (examplepics.py, 1.6.1)
+        from .harness import examplepics
+
+        plain = [examplepics.decorate(orch, a, doc) for a in plain]
+    except Exception:  # noqa: BLE001 - pictures are a help: the words still show
+        pass
+    asks += plain
     if doc.get("estimates") and meta.get("status") == "awaiting_approval":
         asks.append(_answered(profile_ask(orch.base_cfg, doc), [meta["profile"]] if meta.get("profile") else None))
     asks += [_with_asset(orch, _idea_ask(i), i) for i in doc.get("ideas", [])
@@ -868,6 +874,10 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
 def apply_wizard_kind(orch, w: dict[str, Any]) -> None:
     """After ``start``: the kind the owner picked in the wizard (a guess from their words stays a guess), and the
     one model it keeps to, if the owner chose one ("Use only…")."""
+    if w.get("kind") or w.get("assets") is not None:  # games and apps: example pictures on visual choices (1.6.1)
+        meta = orch.project.meta()
+        meta.setdefault("example_pictures", True)
+        orch.project.save_meta(meta)
     if w.get("assets") is not None:  # "Look for ready-made assets?" (1.6.1): this project's own answer
         meta = orch.project.meta()
         meta.update(assets_look=bool(w["assets"]), assets_words=w.get("assets_note") or "")
