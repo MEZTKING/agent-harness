@@ -20,6 +20,7 @@ which returns the updated document and tasks, keeping the tasks that the changes
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from pathlib import Path
@@ -86,8 +87,21 @@ def _unclaimed(why: str) -> str:
     return out[:1].upper() + out[1:] if out else out
 
 
+def unescaped(obj: Any) -> Any:
+    """Every text in ``obj`` with HTML entities turned back into their letters: a planner sometimes writes
+    "Willow &amp; Wick", and the page shows text as it is (1.6.1: the owner saw "&amp;" in a project's heading)."""
+    if isinstance(obj, str):
+        return html.unescape(obj) if "&" in obj and ";" in obj else obj
+    if isinstance(obj, list):
+        return [unescaped(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: unescaped(v) for k, v in obj.items()}
+    return obj
+
+
 def doc_from_submission(args: dict[str, Any], goal: str, goal_index: int) -> dict[str, Any]:
     """Build the plan document from what the planner submitted (every part is optional)."""
+    args = unescaped(args)
     decisions = []
     for i, d in enumerate(args.get("decisions") or []):
         if not isinstance(d, dict) or not d.get("question"):
@@ -267,7 +281,8 @@ def _cut(text: str, limit: int = 60) -> str:
 def short_title(title: Any, summary: str = "", goal: str = "") -> str:
     """The plan's heading for the owner: the planner's own title (at most 8 words), else made from the summary's
     first sentence, else the goal's, at most 60 characters, without file names and tool names where possible."""
-    t = " ".join(str(title or "").split()).strip(" .")
+    t = " ".join(unescaped(str(title or "")).split()).strip(" .")
+    summary, goal = unescaped(summary or ""), unescaped(goal or "")
     if t:
         return _cut(" ".join(t.split()[:8]))
     for src in (summary, re.sub(r"^\s*(?:plan\s+v\d+\s*:\s*)", "", goal or "", flags=re.I)):
