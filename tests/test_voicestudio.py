@@ -327,7 +327,7 @@ def test_the_service_cards_put_voicestudio_first_and_keep_the_order(tmp_path, mo
     v = app.dispatch("GET", "/api/sounds/service", {}, {})
     cards = {c["id"]: c for c in v["cards"]}
     assert [c["id"] for c in v["cards"]] == ["voicestudio", "elevenlabs_sound", "stable_audio"]
-    assert cards["voicestudio"]["short"] == "VoiceStudio: free, on your PC (needs an NVIDIA card)"
+    assert cards["voicestudio"]["short"] == "VoiceStudio: free voices on your PC; sound effects need an NVIDIA card"
     assert cards["elevenlabs_sound"]["short"] == "ElevenLabs: paid, also makes music"
     assert cards["voicestudio"]["state"]["where"] == "pc_only" and v["here"] == "cloud"
     assert cards["voicestudio"]["needs_key"] is False and cards["voicestudio"]["free"] is True
@@ -346,3 +346,15 @@ def test_the_service_cards_put_voicestudio_first_and_keep_the_order(tmp_path, mo
     from roundtable.ui import soundapi
 
     assert soundapi._words(["voicestudio", "elevenlabs_sound"]) == "VoiceStudio (on your PC), then ElevenLabs"
+
+
+def test_an_amd_card_sends_effects_to_the_next_service_without_asking_for_them(studio):
+    """1.6.1: VoiceStudio says it can't make effects here (no NVIDIA card): the effect isn't even asked for, and
+    the error says the next service is tried; spoken lines still work."""
+    studio.state["sfx"] = {"installed": False, "supported": False, "reason": "no NVIDIA GPU"}
+    p = provider(studio)
+    with pytest.raises(vs.ProviderError, match="next sound service is tried"):
+        p.generate("effects", "a jump", {"kind": "effect", "seconds": 2})
+    assert not [s for s in studio.posts() if "sound-generation" in s["path"]]
+    data, ext, usage = p.generate("effects", "Hello there.", {"kind": "voice", "seconds": 2})
+    assert data and usage.cost_usd == 0.0
