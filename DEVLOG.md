@@ -6,6 +6,51 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.6: Move this project to this PC
+
+- Asked (owner, about the Music Player built on a cloud machine): "the whole point was to be able to do the entire
+  thing in the app with no problems … So let's do it through the app." A project whose folder lives only on a
+  machine that has stopped had buttons that went nowhere (plans/gaps.md, 1.6.1's "moving a project").
+- Done:
+  - `projectmove.py` (new): `pack` (a .tar.gz: `about.json`, `repo.bundle` = `git bundle create --all`, `work/` =
+    changed and new files git doesn't have yet, never ignored ones, `harness/` = `.harness/` without worktrees,
+    caches, node_modules, build output, `.tmp` files); `Scanner` / `find_secret` (the harness's own key names with a
+    real-looking value, known token shapes, private keys, the owner's stored keys) over every packed file and every
+    version in the history (`_scan_history`), `_links_inside` (no git link pointing outside); a 200 MB cap
+    (`move.max_mb`). `publish` puts it in the hub as `bundles/<hub name>/<id>.part-NNN` (40 MB parts: GitHub refuses
+    files over 100 MB, no Git LFS) with `manifest.json` (size, sha256 of each part and the whole, made_at, machine,
+    `content` digest), keeps the newest two, and writes nothing when nothing changed. `fetch` / `check_bundle` /
+    `unpack` (sha256 of every part and the whole; only plain files and folders; no absolute paths, `..`, drives,
+    links or `.git` entries; each file read by hand, never `extractall`; clone with `--template=` and no hooks;
+    `_repoint` the old folder path in `.harness/` text). `take` registers it in the lab, writes the claim as this PC
+    (`released`, `moved_from`) and `bundles/<name>/taken.json`. `view` (the card), `ask_and_take` (the one tap: a
+    `send_bundle` hub request to the giving machine when it listens, then waits up to 10 minutes; when it's off, its
+    newest copy), `moved_away` (the old machine's words), `after_run` / `idle_tick` (`move: {publish: auto}`: in a
+    cloud session, `CLAUDE_CODE_REMOTE`, a copy when a run stops and every 30 minutes while idle, only if changed;
+    `ROUNDTABLE_MOVE_PUBLISH` overrides, the tests set it off), `main` = `roundtable move publish | take | list`.
+  - `remote.py`: action `send_bundle` (LONG); `process` skips (and notes in `.harness/moved-away.json`) projects
+    moved from this machine, and runs `idle_tick` at the end. `orchestrator.py`: `_hold` refuses a moved project
+    ("This project moved to … Carry on there."), `_send_copy` after every run. `harness/config.py`: section `move`.
+    `main.py`: `roundtable move`.
+  - Desktop: `ui/moveapi.py` (GET/POST `/api/move`, GET `/api/move/here`), `static/move.js` (`moveCard`: "Move this
+    project to this PC" on another computer's project, with the job's lines and "Use that copy" when the other
+    machine is on but silent; `movedHereCard`: "Built on this PC – Moved here from …" with Carry on working),
+    `project.js` puts them first on Overview. `phone.py`: `/api/move` in PHONE_ROUTES.
+  - Phone: `data/MoveToPc.kt`, `ProjectScreen.MoveToPcRow` ("Move to my PC" through the connected PC, the PC's
+    sentence above it), `MainActivity` (`moveTo` when the project isn't on a connected machine), `/api/move` in
+    `Api.FEATURE_PREFIXES`; `MoveToPcTest`.
+  - Tests: `tests/test_v176_move.py` (19: two machines on a local bare hub; pack → publish → take → carry on, claims
+    move, the old machine refuses and stops sending; the one tap answered by the other machine's `remote.process`;
+    the saved copy when it's off; newest two kept; keys in files, in `.harness/`, and in an older commit refused;
+    too big; bad bundles (`..`, absolute, `.git` hooks, links, strange folders, other formats); a link out of the
+    repository; a damaged part; a folder already there left alone; a project building elsewhere; auto copies only
+    in a cloud session; the API end to end).
+- Decided: the bundle goes only to the owner's private hub repository; the taking PC refuses a project another
+  machine is building right now; a folder of the same name on the PC is never overwritten.
+- Open (plans/gaps.md, 1.7.6): Move from the phone in Hub mode (PC off); old parts stay in the hub's git history;
+  both machines need the same hub agent; a project inside a bigger repository moves without history; a real push of
+  40 MB parts to GitHub and an unpack on Windows untried.
+
 ## 2026-11-29 – The phone's own sentences translated (1.7.5)
 
 - The top-up the phone's languages needed (owner: "Do the phone translations"): only the missing sentences, 983–1030 a language, all eleven; nothing left English. The harness counted $0.48; the real DeepSeek balance went from $11.52 to $11.13 (39 cents).

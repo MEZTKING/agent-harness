@@ -122,6 +122,8 @@ class ProjectActions(
     val page: (String) -> Unit = {},
     /** This phone's set-up (the chat's "Set up This phone first"). */
     val setupPhone: () -> Unit = {},
+    /** "Move to my PC" (1.7.6): the connected PC, when this project is built on another computer; null otherwise. */
+    val moveTo: com.meztking.roundtable.net.Api? = null,
 )
 
 @Composable
@@ -164,6 +166,7 @@ fun ProjectScreen(ui: ProjectUi, a: ProjectActions, initialTab: Int = 0) {
             maxLines = 3, overflow = TextOverflow.Ellipsis)
         if (machine != null && folder != null) ChecksChip(folder, { machine.feature("GET", com.meztking.roundtable.data.Team.ciUrl(folder)) },
             Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+        a.moveTo?.let { pc -> ui.seat?.hubName?.ifBlank { null }?.let { name -> MoveToPcRow(pc, name, a.refresh) } }
         Spacer(Modifier.height(6.dp))
         PrimaryTabRow(selectedTabIndex = tab, containerColor = Hall.bg) {
             // one line each, even on a narrow phone
@@ -553,4 +556,36 @@ fun TipIcon(tip: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
 /** The PC's proof of one task, for the Live tab (null when it can't be read). */
 private fun proofLoader(machine: com.meztking.roundtable.net.Api, folder: String): suspend (String) -> String? = { t ->
     runCatching { machine.feature("GET", com.meztking.roundtable.data.Proof.url(folder, t)) }.getOrNull()
+}
+
+
+/** "Move to my PC" (1.7.6): one line from the PC and one button; the PC brings the project over. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoveToPcRow(pc: com.meztking.roundtable.net.Api, hubName: String, refresh: () -> Unit) {
+    var card by remember(hubName) { mutableStateOf<com.meztking.roundtable.data.MoveToPc.Card?>(null) }
+    var said by remember(hubName) { mutableStateOf("") }
+    var busy by remember(hubName) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(pc, hubName) {
+        card = runCatching { com.meztking.roundtable.data.MoveToPc.card(pc.feature("GET", com.meztking.roundtable.data.MoveToPc.cardUrl(hubName))) }.getOrNull()
+    }
+    val c = card ?: return
+    if (c.here) return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(said.ifBlank { c.words }, style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+        if (c.canMove) androidx.compose.material3.TooltipBox(androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+            tooltip = { PlainTooltip { Text(Words.t("Brings its files, plan, tasks and history to your PC through your private hub")) } },
+            state = androidx.compose.material3.rememberTooltipState()) {
+            Button(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    said = runCatching { Words.t(com.meztking.roundtable.data.MoveToPc.reply(pc.feature("POST", com.meztking.roundtable.data.MoveToPc.URL,
+                        com.meztking.roundtable.data.MoveToPc.body(hubName)))) }.getOrElse { e -> e.message ?: Words.t("Your PC didn't answer. Try again.") }
+                    busy = false
+                    refresh()
+                }
+            }) { Text(Words.t("Move to my PC")) }
+        }
+    }
 }

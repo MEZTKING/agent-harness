@@ -5,6 +5,7 @@ import pytest
 def _isolated_app_home(tmp_path_factory, monkeypatch):
     """Keep tests away from this computer's Roundtable Hold settings (saved hub, hook state)."""
     monkeypatch.setenv("ROUNDTABLE_HOME", str(tmp_path_factory.mktemp("roundtable-home")))
+    monkeypatch.setenv("ROUNDTABLE_MOVE_PUBLISH", "off")  # no project copies for moving unless a test asks (1.7.6)
 
 
 @pytest.fixture(autouse=True)

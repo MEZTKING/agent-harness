@@ -2030,6 +2030,7 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         finally:
             self._let_go(status)
             self._publish_plan()  # done, paused or failed: the hub's plan and cards always say how it ended
+            self._send_copy()  # in a cloud session: its copy for another computer to take (projectmove.py)
         if status != "awaiting_approval":
             self._learn_after_run()
         return status
@@ -2054,6 +2055,14 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         if hub is None:
             return
         try:
+            from .. import projectmove
+
+            away = projectmove.moved_away(hub, self._hub_name())
+        except Exception:  # noqa: BLE001
+            away = ""
+        if away:  # moved to another computer: only that one builds it now
+            raise HarnessError(away)
+        try:
             self._live, note = sync.hold(hub, self.project.root, self._hub_name(), self.project.root.name,
                                          {"goal": (meta.get("goals") or [""])[-1][:200]})
         except sync.ClaimedElsewhere as e:
@@ -2063,6 +2072,18 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
             return
         if note:
             self._journal("note", note)
+
+    def _send_copy(self) -> None:
+        if not self.cfg.hub:
+            return
+        try:
+            from .. import projectmove
+
+            r = projectmove.after_run(self.cfg, self._hub(), self.project.root, self._hub_name())
+        except Exception as e:  # noqa: BLE001 - never fail a run over it
+            r = {"error": str(e)}
+        if r and r.get("error"):
+            self.emit("hub_error", {"error": f"copy for moving: {r['error']}"})
 
     def _let_go(self, status: str) -> None:
         live, self._live = self._live, None
