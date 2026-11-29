@@ -86,6 +86,10 @@ class Comfort(private val prefs: SharedPreferences) {
     fun pickTrueBlack(on: Boolean) = pickLook(if (on) Look.PITCH else Look.ECLIPSE)
     fun pickTextScale(s: Float) { textScale = clampScale(s); prefs.edit().putFloat(K_SCALE, textScale).apply() }
     fun pickHaptics(h: Haptics) { haptics = h; prefs.edit().putString(K_HAPTICS, h.name).apply() }
+    /** Which language the phone shows (Settings → Language): "" follows the phone's own language (the usual),
+     *  "pc" follows the PC's choice in the shared settings, anything else is a language code from [Words.LANGS]. */
+    var language by mutableStateOf(prefs.getString(K_LANGUAGE, null).orEmpty()); private set
+    fun pickLanguage(choice: String) { language = choice; prefs.edit().putString(K_LANGUAGE, choice).apply() }
     fun pickDetail(d: Detail) { detail = d; prefs.edit().putString(K_DETAIL, d.name).apply() }
 
     /** Pins a project to the top of the Table (and brings it back if it was put away). */
@@ -140,6 +144,7 @@ class Comfort(private val prefs: SharedPreferences) {
         private const val K_SCALE = "text_scale"
         private const val K_HAPTICS = "haptics"
         private const val K_DETAIL = "detail"
+        private const val K_LANGUAGE = "language"
         private const val K_PINNED = "pinned"
         private const val K_AWAY = "put_away"
         private const val K_ORDER = "table_order"

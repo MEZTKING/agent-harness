@@ -208,7 +208,7 @@ private fun ChatLineView(l: ChatLine, ui: ChatUiState, onTap: (ChatLine, String,
             }
         }
         "agent" -> Column(Modifier.fillMaxWidth()) {
-            Folded("${l.from ?: Words.t("An agent")} → ${l.to ?: Words.t("another agent")}: " + l.text.take(60).replace('\n', ' '), ChatThread.shown(l.text))
+            Folded("${l.from ?: Words.t("An agent")} ${Words.arrow} ${l.to ?: Words.t("another agent")}: " + l.text.take(60).replace('\n', ' '), ChatThread.shown(l.text))
         }
         "app" -> Column(Modifier.fillMaxWidth().background(Hall.bgDeep, RoundedCornerShape(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (l.card == null || l.card.line != l.text) Text(l.text, color = Hall.text, style = MaterialTheme.typography.bodyMedium)

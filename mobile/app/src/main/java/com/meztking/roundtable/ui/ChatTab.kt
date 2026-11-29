@@ -51,6 +51,7 @@ import com.meztking.roundtable.ui.theme.Mono
 import com.meztking.roundtable.ui.theme.Panel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /** What the chat with the planner reads and does (the PC or this phone); tests give made-up ones. */
 interface ChatSource {
@@ -187,10 +188,10 @@ fun ChatTab(source: ChatSource, running: String? = null) {
     confirm?.let { c ->
         AlertDialog(
             onDismissRequest = { confirm = null },
-            title = { Text("Are you sure?") },
+            title = { Text(Words.t("Are you sure?")) },
             text = { Text(c.confirm) },
-            confirmButton = { TextButton(onClick = { confirm = null; run(c.command, confirmed = true) }) { Text("Do it") } },
-            dismissButton = { TextButton(onClick = { confirm = null; notice = "Not done." }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { confirm = null; run(c.command, confirmed = true) }) { Text(Words.t("Do it")) } },
+            dismissButton = { TextButton(onClick = { confirm = null; notice = "Not done." }) { Text(Words.t("Cancel")) } },
         )
     }
 }
@@ -224,7 +225,7 @@ fun ChatView(ui: ChatUi, onText: (String) -> Unit = {}, onSend: () -> Unit = {},
     Transcript(keys, composer = { ChatBox(ui, onText, onSend, onTalk) }) {
         ui.messages.error?.let { e -> item(key = "error") { ErrorLine(e, onRefresh) } }
         if (list.isEmpty()) item(key = "empty") {
-            Text(if (ui.messages.loading) "Reading the chat…" else "Nothing said yet. Ask the planner anything about this project, or type / for the commands.",
+            Text(if (ui.messages.loading) Words.t("Reading the chat…") else Words.t("Nothing said yet. Ask the planner anything about this project, or type / for the commands."),
                 color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
         }
         list.forEachIndexed { i, m -> item(key = "m$i:${m.at}") { Said(m) } }
@@ -237,7 +238,7 @@ fun ChatView(ui: ChatUi, onText: (String) -> Unit = {}, onSend: () -> Unit = {},
 private fun Said(m: ChatMessage) {
     val mine = m.who == "owner"
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-        Text(if (mine) "You" + if (m.steer) " · to the task working now" else "" else "Planner", style = Label, color = Hall.muted)
+        Text(if (mine) (if (m.steer) Words.t("You · to the task working now") else Words.t("You")) else Words.t("Planner"), style = Label, color = Hall.muted)
         Box(Modifier.padding(top = 2.dp).background(if (mine) Hall.accentSoft else Hall.panel, RoundedCornerShape(12.dp))
             .border(1.dp, Hall.line, RoundedCornerShape(12.dp)).padding(10.dp)) {
             if (mine) Text(m.text, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
@@ -253,15 +254,15 @@ private fun ChatBox(ui: ChatUi, onText: (String) -> Unit, onSend: () -> Unit, on
         if (menu.isNotEmpty()) SlashMenu(menu) { onText(Slash.pick(it)) }
         ui.notice?.let { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         OutlinedTextField(ui.text, onText, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !ui.sending,
-            placeholder = { Text("Ask the planner, or type / for commands") })
+            placeholder = { Text(Words.t("Ask the planner, or type / for commands")) })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TipIcon("Talk: say a question and hear the answer. Say “slash” and a command's name to give a command.", onTalk) {
-                Text("Talk", color = Hall.gold)
+            TipIcon(Words.t("Talk: say a question and hear the answer. Say “slash” and a command's name to give a command."), onTalk) {
+                Text(Words.t("Talk"), color = Hall.gold)
             }
             Box(Modifier.weight(1f))
             Button(onSend, enabled = !ui.sending && ui.text.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
-                Text(if (ui.sending) "Sending…" else if (Slash.isCommand(ui.text)) "Do it" else "Send")
+                Text(if (ui.sending) Words.t("Sending…") else if (Slash.isCommand(ui.text)) Words.t("Do it") else Words.t("Send"))
             }
         }
     }
@@ -272,12 +273,12 @@ private fun ChatBox(ui: ChatUi, onText: (String) -> Unit, onSend: () -> Unit, on
 fun SlashMenu(items: List<SlashCommand>, onPick: (SlashCommand) -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).background(Hall.panel, RoundedCornerShape(10.dp))
         .border(1.dp, Hall.line, RoundedCornerShape(10.dp)).padding(4.dp)) {
-        Text("COMMANDS", style = Label, modifier = Modifier.padding(6.dp))
+        Text(Words.t("Commands").uppercase(), style = Label, modifier = Modifier.padding(6.dp))
         androidx.compose.foundation.lazy.LazyColumn {
             items(items, key = { it.name }) { c ->
                 Row(Modifier.fillMaxWidth().clickable { onPick(c) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("/${c.name}", color = Hall.gold, fontFamily = Mono, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
-                    Text(c.words + if (c.confirm) " · asks first" else "", Modifier.weight(1f), color = Hall.text,
+                    Text(c.words + if (c.confirm) Words.t(" · asks first") else "", Modifier.weight(1f), color = Hall.text,
                         style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -291,22 +292,22 @@ fun QueueCard(v: QueueView, onQueue: (action: String, item: QueueItem, text: Str
     var editing by remember { mutableStateOf<String?>(null) }
     var words by remember { mutableStateOf("") }
     Panel(Modifier.fillMaxWidth()) {
-        Text("WAITING FOR THE NEXT TASK", style = Label, color = Hall.muted)
+        Text(Words.t("Waiting for the next task").uppercase(), style = Label, color = Hall.muted)
         Text(Queue.title(v), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
         for (it in v.items) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 if (editing == it.id) {
                     OutlinedTextField(words, { w -> words = w }, Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton({ onQueue("change", it, words); editing = null }, enabled = words.isNotBlank()) { Text("Keep the new words") }
-                        TextButton({ editing = null }) { Text("Cancel") }
+                        TextButton({ onQueue("change", it, words); editing = null }, enabled = words.isNotBlank()) { Text(Words.t("Keep the new words")) }
+                        TextButton({ editing = null }) { Text(Words.t("Cancel")) }
                     }
                 } else {
                     Text(it.text, color = Hall.text, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton({ editing = it.id; words = it.text }) { Text("Change") }
-                        TextButton({ onQueue("remove", it, null) }) { Text("Remove") }
-                        if (v.running) OutlinedButton({ onQueue("send_now", it, null) }) { Text("Send it now") }
+                        TextButton({ editing = it.id; words = it.text }) { Text(Words.t("Change")) }
+                        TextButton({ onQueue("remove", it, null) }) { Text(Words.t("Remove")) }
+                        if (v.running) OutlinedButton({ onQueue("send_now", it, null) }) { Text(Words.t("Send it now")) }
                     }
                 }
             }

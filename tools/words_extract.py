@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 SRC = ROOT / "src" / "roundtable"
 STATIC = SRC / "ui" / "static"
 TABLE = STATIC / "lang" / "en-GB.json"
@@ -372,8 +373,9 @@ def html_sentences(path: Path) -> set[str]:
     return out
 
 
-def extract(static: Path = STATIC, src: Path = SRC) -> tuple[list[str], dict[str, list[Site]]]:
-    """(every sentence, sorted; {file name: places not through the table})."""
+def extract(static: Path = STATIC, src: Path = SRC, phone: bool = True) -> tuple[list[str], dict[str, list[Site]]]:
+    """(every sentence, sorted; {file name: places not through the table}). With [phone], the phone's sentences
+    (``Words.t`` in ``mobile/``) are in it too; the places counted are the desktop's only."""
     found: set[str] = set()
     left: dict[str, list[Site]] = {}
     for p in sorted(static.glob("*.js")):
@@ -388,6 +390,10 @@ def extract(static: Path = STATIC, src: Path = SRC) -> tuple[list[str], dict[str
         found |= py_sentences(p)
     for p in (src / "words.py", src / "translate.py"):
         found |= py_sentences(p)
+    if phone:  # the phone's own sentences (tools/words_kotlin.py): one table for both apps
+        import words_kotlin
+
+        found |= set(words_kotlin.extract()[0])
     return sorted(found), left
 
 

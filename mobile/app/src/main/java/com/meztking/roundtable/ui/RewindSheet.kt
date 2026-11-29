@@ -38,6 +38,7 @@ import com.meztking.roundtable.data.UNDO_TASK
 import com.meztking.roundtable.net.Api
 import com.meztking.roundtable.ui.theme.Hall
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /**
  * Undo a finished task from the phone (the PC's /api/rewind): the two ways back, the files that change, then
@@ -94,7 +95,7 @@ fun RewindBody(preview: RewindPreview?, mode: String, error: String, busy: Boole
                onMode: (String) -> Unit = {}, onApply: () -> Unit = {}, onTryAnother: () -> Unit = {}, onCancel: () -> Unit = {}) {
     var more by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(preview?.title?.let { "Undo “$it”?" } ?: "Undo this task?", style = MaterialTheme.typography.titleLarge,
+        Text(preview?.title?.let { "Undo “$it”?" } ?: Words.t("Undo this task?"), style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold, color = Hall.text)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Rewind.MODES.forEach { (m, label, _) ->
@@ -107,26 +108,26 @@ fun RewindBody(preview: RewindPreview?, mode: String, error: String, busy: Boole
             error.isNotBlank() -> Text(error, color = Hall.bad)
             preview == null -> Row { CircularProgressIndicator(color = Hall.gold) }
             else -> {
-                Text(preview.words, color = if (preview.blocked.isBlank()) Hall.text else Hall.bad)
+                Text(Words.t(preview.words), color = if (preview.blocked.isBlank()) Hall.text else Hall.bad)
                 if (preview.blocked.isBlank()) {
                     val (first, folded) = Rewind.firstFiles(preview.files)
                     (if (more) preview.files else first).forEach { Text(Rewind.fileLine(it), style = MaterialTheme.typography.bodySmall, color = Hall.text) }
-                    if (folded > 0 && !more) TextButton(onClick = { more = true }) { Text("More ($folded)", color = Hall.gold) }
+                    if (folded > 0 && !more) TextButton(onClick = { more = true }) { Text(Words.t("More ({folded})", "folded" to folded), color = Hall.gold) }
                     Rewind.handEdits(preview)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Hall.muted) }
                 }
             }
         }
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel", color = Hall.muted) }
+            TextButton(onClick = onCancel, enabled = !busy) { Text(Words.t("Cancel"), color = Hall.muted) }
             Spacer(Modifier.weight(1f))
             Button(onClick = onApply, enabled = !busy && Rewind.canApply(preview),
-                colors = ButtonDefaults.buttonColors(containerColor = Hall.bad, contentColor = Hall.text)) { Text("Undo it") }
+                colors = ButtonDefaults.buttonColors(containerColor = Hall.bad, contentColor = Hall.text)) { Text(Words.t("Undo it")) }
         }
         TextButton(onClick = onTryAnother, enabled = !busy && preview != null) {
-            Text("Or try another way: a separate copy from here (costs nothing until you run it)", color = Hall.gold)
+            Text(Words.t("Or try another way: a separate copy from here (costs nothing until you run it)"), color = Hall.gold)
         }
-        Text("Nothing is lost: Put it back undoes this, from the project's history on the PC.", style = MaterialTheme.typography.bodySmall,
+        Text(Words.t("Nothing is lost: Put it back undoes this, from the project's history on the PC."), style = MaterialTheme.typography.bodySmall,
             color = Hall.muted)
     }
 }

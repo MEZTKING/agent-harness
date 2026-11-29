@@ -101,6 +101,7 @@ import com.meztking.roundtable.ui.theme.ParchmentButtons
 import com.meztking.roundtable.ui.theme.Serif
 import kotlin.math.cos
 import kotlin.math.sin
+import com.meztking.roundtable.data.Words
 
 /** Above this many seats the table becomes a list (the round table fits about eight). */
 const val TABLE_MAX = 8
@@ -191,20 +192,20 @@ fun TableScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (hall.error != null) item { ErrorLine(hall.error, onRefresh) }
                 when {
-                    data == null && hall.loading -> item { Loading("Waking up…") }
+                    data == null && hall.loading -> item { Loading(Words.t("Waking up…")) }
                     data == null -> {}
                     all.isEmpty() -> item {
                         Panel(Modifier.fillMaxWidth()) {
-                            Text("No projects yet", style = MaterialTheme.typography.titleMedium, color = Hall.goldBright)
-                            Text("No projects in the hub yet. Add them under agents: in hub.yaml (or with darkness connect on your PC), then pull down to refresh.",
+                            Text(Words.t("No projects yet"), style = MaterialTheme.typography.titleMedium, color = Hall.goldBright)
+                            Text(Words.t("No projects in the hub yet. Add them under agents: in hub.yaml (or with darkness connect on your PC), then pull down to refresh."),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     seats.size > TABLE_MAX || arranging -> {
                         if (arranging && seats.size <= TABLE_MAX) item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Press, hold and drag a project to move it.", Modifier.weight(1f), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { arranging = false }) { Text("Done") }
+                                Text(Words.t("Press, hold and drag a project to move it."), Modifier.weight(1f), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { arranging = false }) { Text(Words.t("Done")) }
                             }
                         }
                         if (needs.isNotEmpty() && !arranging) item { CentreBanner(needs.size) { onShowNeeds(true) } }
@@ -221,12 +222,12 @@ fun TableScreen(
                         item {
                             val s = seats.firstOrNull { it.id == selected }
                             if (s != null) SeatSummary(s, waits[s.id], pins) { onOpen(s) }
-                            else Text("Tap a light to see where a project stands. Tap it again to open it.", color = Hall.muted,
+                            else Text(Words.t("Tap a light to see where a project stands. Tap it again to open it."), color = Hall.muted,
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                         }
                         if (reorder != null && seats.size > 1) item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                TextButton(onClick = { arranging = true }) { Text("Arrange the table", color = Hall.gold) }
+                                TextButton(onClick = { arranging = true }) { Text(Words.t("Arrange the table"), color = Hall.gold) }
                             }
                         }
                     }
@@ -275,9 +276,9 @@ private fun Header(where: String, mode: Mode?, loading: Boolean, onRefresh: () -
         }
         // The word buttons get a row of their own, so the title is never squeezed (owner's screenshot, 27 Nov).
         if (onNewIdea != null || onNotes != null || onGallery != null) Row(Modifier.fillMaxWidth().padding(start = 36.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onNewIdea != null) TextButton(onClick = onNewIdea) { Text("+ New idea", color = Hall.gold, maxLines = 1) }
-            if (onNotes != null) TextButton(onClick = onNotes) { Text("My notes", color = Hall.gold, maxLines = 1) }
-            if (onGallery != null) TextButton(onClick = onGallery) { Text("Gallery", color = Hall.gold, maxLines = 1) }
+            if (onNewIdea != null) TextButton(onClick = onNewIdea) { Text(Words.t("+ New idea"), color = Hall.gold, maxLines = 1) }
+            if (onNotes != null) TextButton(onClick = onNotes) { Text(Words.t("My notes"), color = Hall.gold, maxLines = 1) }
+            if (onGallery != null) TextButton(onClick = onGallery) { Text(Words.t("Gallery"), color = Hall.gold, maxLines = 1) }
         }
     }
 }
@@ -297,7 +298,7 @@ fun ErrorLine(text: String, onRetry: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f).padding(vertical = 6.dp), color = Hall.bad, style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = { if (failure == null || failure.action == com.meztking.roundtable.data.FailureAction.TRY_AGAIN || !act(failure.action)) onRetry() }) {
-            Text(failure?.button ?: "Try again")
+            Text(failure?.button ?: Words.t("Try again"))
         }
     }
 }
@@ -391,16 +392,16 @@ fun RoundTable(
             }
             Column(
                 Modifier.offset(cx - r * 0.62f, cy - r * 0.62f).size(r * 1.24f).clip(CircleShape).clickable(onClick = onCentre)
-                    .semantics { contentDescription = if (needCount == 0) "Nothing needs you. Open the list." else "$needCount things need you. Open the list." },
+                    .semantics { contentDescription = if (needCount == 0) Words.t("Nothing needs you. Open the list.") else Words.plural(needCount, "{n} thing needs you. Open the list.", "{n} things need you. Open the list.") },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 if (needCount > 0) {
                     Text("$needCount", fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = (r.value * 0.42f).sp, color = Hall.onWood,
                         letterSpacing = (-1).sp)
-                    Text("need you", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = flareOnDisc(flare))
+                    Text(Words.t("need you"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = flareOnDisc(flare))
                 } else {
-                    Text("All quiet", fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Hall.onWood)
-                    Text("nothing needs you", fontSize = 12.sp, color = Hall.onWood.copy(alpha = 0.75f))
+                    Text(Words.t("All quiet"), fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Hall.onWood)
+                    Text(Words.t("nothing needs you"), fontSize = 12.sp, color = Hall.onWood.copy(alpha = 0.75f))
                 }
             }
             ring.forEachIndexed { i, s ->
@@ -411,7 +412,7 @@ fun RoundTable(
                 val lx = (x - label / 2).coerceIn(0.dp, full - label)
                 Box(Modifier.offset(x - light / 2, y - light / 2)
                     .clickable(remember { MutableInteractionSource() }, indication = null) { onSeat(s) }
-                    .semantics { contentDescription = "${s.id}, ${s.statusText}" + (if (s.lives.isNotBlank()) ", ${s.lives}" else "") + (waits[s.id]?.let { ", waiting: $it" } ?: if (s.badge > 0) ", ${s.badge} waiting" else "") + if (s.autopilot) ", on autopilot" else "" }) {
+                    .semantics { contentDescription = "${s.id}, ${s.statusText}" + (if (s.lives.isNotBlank()) ", ${s.lives}" else "") + (waits[s.id]?.let { ", waiting: $it" } ?: if (s.badge > 0) ", ${s.badge} waiting" else "") + if (s.autopilot) Words.t(", on autopilot") else "" }) {
                     SeatRing(s, s.id == selected, light, waits[s.id])
                     if (s.autopilot) AutopilotDot(Modifier.align(Alignment.TopStart))
                 }
@@ -457,7 +458,7 @@ fun SeatRing(s: SeatView, selected: Boolean, size: Dp, badgeTip: String? = null)
         val count = badgeTip?.let { Regex("\\d+").findAll(it).sumOf { m -> m.value.toInt() } } ?: s.badge
         if (count > 0) {
             // long-press the badge: what waits, in words ("2 questions, 1 to-do")
-            TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(badgeTip ?: "$count waiting") } },
+            TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(badgeTip ?: Words.t("{n} waiting", "n" to count)) } },
                 state = rememberTooltipState(), modifier = Modifier.align(Alignment.TopEnd)) {
                 Box(Modifier.offset(16.dp, (-12).dp).size(22.dp).background(flareOnDisc(flare), CircleShape)
                     .border(1.5.dp, disc, CircleShape), contentAlignment = Alignment.Center) {
@@ -500,7 +501,7 @@ fun SeatSummary(s: SeatView, waits: String? = null, pins: TablePins? = null, onO
             Text(s.progress?.takeIf { it.total > 0 }?.let { "${it.done} of ${it.total} tasks" }.orEmpty(), style = MaterialTheme.typography.bodySmall,
                 color = Hall.muted, modifier = Modifier.weight(1f))
             TextButton(onClick = onOpen) {
-                Text("Open project")
+                Text(Words.t("Open project"))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
         }
@@ -533,13 +534,13 @@ fun SeatRow(
                     overflow = TextOverflow.Ellipsis)
                 if (pins != null && s.id in pins.pinned) { Spacer(Modifier.width(6.dp)); PinMark() }
             }
-            if (!waits.isNullOrBlank()) Text("Waits for you: $waits", style = MaterialTheme.typography.bodySmall, color = Hall.candle, maxLines = 1,
+            if (!waits.isNullOrBlank()) Text(Words.t("Waits for you: {waits}", "waits" to waits), style = MaterialTheme.typography.bodySmall, color = Hall.candle, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
             Text(listOf(s.statusText, if (s.building.isBlank()) s.lives else "").filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = Hall.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (s.high > 0) Chip("${s.high} high", Hall.bad)
-                if (s.unread > 0) Chip("${s.unread} unread", Hall.amber)
+                if (s.high > 0) Chip(Words.t("{high} high", "high" to s.high), Hall.bad)
+                if (s.unread > 0) Chip(Words.t("{unread} unread", "unread" to s.unread), Hall.amber)
                 if (s.openTodos > 0) Chip("${s.openTodos} to-do", Hall.goldDim)
                 if (s.autopilot) AutopilotMark()
             }
@@ -561,7 +562,7 @@ fun PinMark() {
 private fun SeatMenu(s: SeatView, pins: TablePins) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        TipIcon("Pin or put away", { menu = true }) { Icon(Icons.Filled.MoreVert, "Pin or put away", tint = Hall.gold) }
+        TipIcon(Words.t("Pin or put away"), { menu = true }) { Icon(Icons.Filled.MoreVert, "Pin or put away", tint = Hall.gold) }
         SeatMenuItems(s, pins, menu) { menu = false }
     }
 }
@@ -571,13 +572,13 @@ private fun SeatMenuItems(s: SeatView, pins: TablePins, open: Boolean, close: ()
     val buzz = com.meztking.roundtable.ui.theme.rememberHaptics()
     androidx.compose.material3.DropdownMenu(open, close, containerColor = Hall.panel) {
         val pinned = s.id in pins.pinned
-        androidx.compose.material3.DropdownMenuItem(text = { Text(if (pinned) "Unpin" else "Pin to the top") },
+        androidx.compose.material3.DropdownMenuItem(text = { Text(if (pinned) Words.t("Unpin") else Words.t("Pin to the top")) },
             onClick = { pins.pin(s.id, !pinned); buzz(); close() })
         androidx.compose.material3.DropdownMenuItem(
             text = {
                 Column {
-                    Text("Put away")
-                    Text("Hidden from the Table on this phone. Nothing is deleted.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+                    Text(Words.t("Put away"))
+                    Text(Words.t("Hidden from the Table on this phone. Nothing is deleted."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
                 }
             },
             onClick = { pins.putAway(s.id, true); buzz(); close() })
@@ -587,13 +588,13 @@ private fun SeatMenuItems(s: SeatView, pins: TablePins, open: Boolean, close: ()
 /** Put-away projects, folded at the bottom: each can be opened or brought back. */
 @Composable
 private fun PutAway(seats: List<SeatView>, pins: TablePins, onOpen: (SeatView) -> Unit) {
-    Fold("Put away (${seats.size})") {
-        Text("Hidden from the Table on this phone; nothing was deleted.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    Fold(Words.t("Put away ({seats})", "seats" to seats.size)) {
+        Text(Words.t("Hidden from the Table on this phone; nothing was deleted."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         seats.forEach { s ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.id, Modifier.weight(1f).clickable { onOpen(s) }.padding(vertical = 8.dp), color = Hall.text,
                     style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = { pins.putAway(s.id, false) }) { Text("Bring back") }
+                TextButton(onClick = { pins.putAway(s.id, false) }) { Text(Words.t("Bring back")) }
             }
         }
     }
@@ -605,7 +606,7 @@ private fun CentreBanner(n: Int, onClick: () -> Unit) {
         .border(1.dp, Hall.line, RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("$n", fontFamily = Serif, fontSize = 30.sp, color = Hall.text, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(12.dp))
-        Text("NEED YOU", style = Label, modifier = Modifier.weight(1f))
+        Text(Words.t("Need you").uppercase(), style = Label, modifier = Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Hall.gold)
     }
 }
@@ -620,11 +621,11 @@ private fun NeedsPeek(needs: List<NeedView>, modifier: Modifier, onOpen: () -> U
             .clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("NEEDS YOU", style = Label)
+        Text(Words.t("Needs you").uppercase(), style = Label)
         Spacer(Modifier.width(8.dp))
         CountBadge(needs.size)
         Spacer(Modifier.width(12.dp))
-        Text(if (needs.isEmpty()) "Nothing waits for you" else needs.joinToString(" · ") { it.title }, style = MaterialTheme.typography.bodySmall,
+        Text(if (needs.isEmpty()) Words.t("Nothing waits for you") else needs.joinToString(" · ") { it.title }, style = MaterialTheme.typography.bodySmall,
             color = Hall.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
@@ -663,12 +664,12 @@ fun NeedsList(
     LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("NEEDS YOU", style = Label)
+                Text(Words.t("Needs you").uppercase(), style = Label)
                 Spacer(Modifier.width(8.dp))
                 CountBadge(needs.size)
                 Spacer(Modifier.weight(1f))
-                if (letters.isNotEmpty()) TextButton(onClick = { onMarkAllRead(letters) }) { Text("Mark all read") }
-                if (onClose != null) TextButton(onClick = onClose) { Text("Handle later") }
+                if (letters.isNotEmpty()) TextButton(onClick = { onMarkAllRead(letters) }) { Text(Words.t("Mark all read")) }
+                if (onClose != null) TextButton(onClick = onClose) { Text(Words.t("Handle later")) }
             }
         }
         if (severalApi != null && several != null && com.meztking.roundtable.data.AnswerThese.shown(several.second)) item(key = "answer-these") {
@@ -676,7 +677,7 @@ fun NeedsList(
                 onAlone = { c -> needs.firstOrNull { it.ask?.id == c.id }?.let(onOpen) })
         }
         if (needs.isEmpty()) item {
-            Text("Nothing waits for you. The Table will tell you when something does.", color = Hall.muted,
+            Text(Words.t("Nothing waits for you. The Table will tell you when something does."), color = Hall.muted,
                 modifier = Modifier.padding(vertical = 24.dp))
         }
         projects.forEach { p ->
@@ -694,7 +695,7 @@ fun NeedsList(
                         .clickable { folded = if (shut) folded - gk else folded + gk }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("${sec.group.label.uppercase()} (${sec.items.size})", style = Label.copy(fontSize = 11.sp), modifier = Modifier.weight(1f))
-                        Text(if (shut) "Show" else "Hide", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+                        Text(if (shut) Words.t("Show") else Words.t("Hide"), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
                     }
                 }
                 if (!shut && sec.group == com.meztking.roundtable.data.NeedsOrder.Group.LETTER) {
@@ -710,11 +711,11 @@ fun NeedsList(
                             val placed = ask.copy(project = n.project, path = ask.path ?: n.path)
                             AskCard(placed, { onAnswer(n, it) }, busy = n.key in busy, showProject = false,
                                 onTyping = rememberHold(help)?.let { h -> { h(placed) } })
-                            if (n.asks > 1) TextButton({ onOpen(n) }) { Text("${n.asks - 1} more on the plan") }
+                            if (n.asks > 1) TextButton({ onOpen(n) }) { Text(Words.t("{v} more on the plan", "v" to (n.asks - 1))) }
                         } else NeedCard(n, mode, n.key in busy, onAct, onOpen)
                     }
                     if (sec.items.size > 3 && !all) item(key = "m:$gk") {
-                        TextButton({ opened = opened + gk }) { Text("${sec.items.size - 3} more") }
+                        TextButton({ opened = opened + gk }) { Text(Words.t("{v} more", "v" to (sec.items.size - 3))) }
                     }
                 }
             }
@@ -763,9 +764,9 @@ fun NeedCard(n: NeedView, mode: Mode?, busy: Boolean, onAct: (NeedView, String) 
                         else -> onAct(n, action)
                     }
                 }
-                if (i == 0) Button(onClick = click, enabled = !busy, colors = ParchmentButtons.main(), contentPadding = PaddingValues(horizontal = 14.dp)) { Text(label) }
+                if (i == 0) Button(onClick = click, enabled = !busy, colors = ParchmentButtons.main(), contentPadding = PaddingValues(horizontal = 14.dp)) { Text(Words.t(label)) }
                 else OutlinedButton(onClick = click, enabled = !busy, colors = ParchmentButtons.other(), border = ParchmentButtons.otherBorder,
-                    contentPadding = PaddingValues(horizontal = 14.dp)) { Text(label) }
+                    contentPadding = PaddingValues(horizontal = 14.dp)) { Text(Words.t(label)) }
             }
         }
     }
@@ -830,7 +831,7 @@ fun rememberMachines(): (String) -> com.meztking.roundtable.net.Api? {
 /** The one small line under the title: which way the phone talks to the harness, with a tooltip saying what it means. */
 @Composable
 fun LinkStatus(link: com.meztking.roundtable.data.LinkLine, modifier: Modifier = Modifier) {
-    TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(link.tip) } },
+    TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(Words.t(link.tip)) } },
         state = rememberTooltipState()) {
         Row(modifier.semantics(mergeDescendants = true) { contentDescription = "${link.text}. ${link.tip}" },
             verticalAlignment = Alignment.CenterVertically) {

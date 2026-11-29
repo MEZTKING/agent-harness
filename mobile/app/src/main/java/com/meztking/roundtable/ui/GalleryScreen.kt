@@ -57,6 +57,7 @@ import com.meztking.roundtable.net.Api
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Panel
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /**
  * The Gallery: everything finished, and what Roundtable can make. It reads the PC (or this phone's
@@ -96,31 +97,31 @@ fun GalleryScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit = {}, onSt
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Hall.gold) }
-            Text("Gallery", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+            Text(Words.t("Gallery"), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
         }
         TabRow(selectedTabIndex = tab) {
-            Tab(tab == 0, { tab = 0 }, text = { Text("Finished") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("What it can make") })
+            Tab(tab == 0, { tab = 0 }, text = { Text(Words.t("Finished")) })
+            Tab(tab == 1, { tab = 1 }, text = { Text(Words.t("What it can make")) })
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (api == null) {
-                item { Text("The Gallery needs your PC, or the harness on this phone. Connect one in Settings.", color = Hall.muted) }
+                item { Text(Words.t("The Gallery needs your PC, or the harness on this phone. Connect one in Settings."), color = Hall.muted) }
                 return@LazyColumn
             }
             if (tab == 0) {
                 list.error?.let { e -> item { ErrorLine(e) { tick++ } } }
                 val d = list.data
-                if (d == null && list.loading) item { Loading("Opening the Gallery…") }
+                if (d == null && list.loading) item { Loading(Words.t("Opening the Gallery…")) }
                 if (d != null) {
-                    if (d.entries.isEmpty()) item { Text(d.words, color = Hall.muted) }
+                    if (d.entries.isEmpty()) item { Text(Words.t(d.words), color = Hall.muted) }
                     items(d.entries, key = { "${it.project}/${it.goal}" }) { t -> Tile(t) { open = t } }
                 }
             } else {
                 kinds.error?.let { e -> item { ErrorLine(e) { tick++ } } }
                 val d = kinds.data
-                if (d == null && kinds.loading) item { Loading("Reading the kinds…") }
+                if (d == null && kinds.loading) item { Loading(Words.t("Reading the kinds…")) }
                 if (d != null) {
-                    item { Text(d.words, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+                    item { Text(Words.t(d.words), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
                     d.groups.forEach { g ->
                         item(key = "g-${g.group}") { Text(g.group, color = Hall.goldBright, style = MaterialTheme.typography.titleMedium) }
                         items(g.kinds, key = { "k-${it.id}" }) { k -> KindTile(k, onStart) }
@@ -135,12 +136,12 @@ fun GalleryScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit = {}, onSt
 private fun DataImage(src: String, label: String, modifier: Modifier) {
     val bmp = remember(src) { Kinds.pictureBytes(src)?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() } }
     if (bmp != null) Image(bmp.asImageBitmap(), label, modifier, contentScale = ContentScale.Crop)
-    else Box(modifier) { Text("No picture", Modifier.padding(12.dp), color = Hall.muted) }
+    else Box(modifier) { Text(Words.t("No picture"), Modifier.padding(12.dp), color = Hall.muted) }
 }
 
 @Composable
 private fun Tile(t: GalleryTile, onOpen: () -> Unit) {
-    Panel(Modifier.fillMaxWidth().clickable(onClickLabel = "Open") { onOpen() }) {
+    Panel(Modifier.fillMaxWidth().clickable(onClickLabel = Words.t("Open")) { onOpen() }) {
         DataImage(t.cover, t.title, Modifier.fillMaxWidth().aspectRatio(16f / 10f))
         Spacer(Modifier.height(6.dp))
         Text((if (t.starred) "★ " else "") + t.title, color = Hall.text, style = MaterialTheme.typography.titleSmall,
@@ -156,18 +157,18 @@ private fun KindTile(k: KindInfo, onStart: (String, String) -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
         Row { Text(k.name, Modifier.weight(1f), color = Hall.text, style = MaterialTheme.typography.titleSmall); KindStatus(k.status, k.statusWords) }
         Text(k.blurb, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
-        if (k.typical.isNotBlank()) Text("Usually ${k.typical}", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-        if (k.missing.isNotEmpty()) Text("Needs ${k.missing.joinToString(" and ")} on the PC: install it from the Tools page there.",
+        if (k.typical.isNotBlank()) Text(Words.t("Usually {typical}", "typical" to k.typical), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        if (k.missing.isNotEmpty()) Text(Words.t("Needs {tools} on the PC: install it from the Tools page there.", "tools" to k.missing.joinToString(" · ")),
             color = Hall.warn, style = MaterialTheme.typography.bodySmall)
         if (k.usable) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 k.examples.forEach { ex -> TextButton(onClick = { onStart(k.id, ex) }) { Text(ex, style = MaterialTheme.typography.bodySmall) } }
             }
-            Button(onClick = { onStart(k.id, "") }) { Text("Start one") }
+            Button(onClick = { onStart(k.id, "") }) { Text(Words.t("Start one")) }
         }
-        Fold("More") {
+        Fold(Words.t("More")) {
             k.proof.forEach { p ->
-                Text("• ${p.words}" + if (p.notYet) " (not checked yet)" else if (p.optional) " (when there are tests)" else "",
+                Text("• ${p.words}" + if (p.notYet) Words.t(" (not checked yet)") else if (p.optional) Words.t(" (when there are tests)") else "",
                     color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -196,7 +197,7 @@ private fun GalleryEntryScreen(api: Api, tile: GalleryTile, onBack: () -> Unit, 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             entry.error?.let { e -> item { ErrorLine(e) { tick++ } } }
             val e = entry.data
-            if (e == null && entry.loading) item { Loading("Opening it…") }
+            if (e == null && entry.loading) item { Loading(Words.t("Opening it…")) }
             if (e != null) {
                 item { Text(listOf(e.kindName, e.line).filter { it.isNotBlank() }.joinToString(" · "), color = Hall.muted) }
                 if (e.summary.isNotBlank()) item { Text(e.summary, color = Hall.text) }
@@ -204,17 +205,17 @@ private fun GalleryEntryScreen(api: Api, tile: GalleryTile, onBack: () -> Unit, 
                 item { Text(e.proofWords.ifBlank { Kinds.proofWords(e.proof) }, color = Hall.text, style = MaterialTheme.typography.bodyMedium) }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onOpenProject(e.path) }) { Text("Open the project") }
-                        OutlinedButton(onClick = { flag("starred", !e.starred) }) { Text(if (e.starred) "Unstar" else "Star") }
-                        OutlinedButton(onClick = { flag("hidden", !e.hidden) }) { Text(if (e.hidden) "Show again" else "Hide") }
+                        Button(onClick = { onOpenProject(e.path) }) { Text(Words.t("Open the project")) }
+                        OutlinedButton(onClick = { flag("starred", !e.starred) }) { Text(if (e.starred) Words.t("Unstar") else Words.t("Star")) }
+                        OutlinedButton(onClick = { flag("hidden", !e.hidden) }) { Text(if (e.hidden) Words.t("Show again") else Words.t("Hide")) }
                     }
                 }
-                item { Text("Hiding keeps it: nothing is ever deleted here.", color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+                item { Text(Words.t("Hiding keeps it: nothing is ever deleted here."), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
                 item {
-                    Fold("More") {
+                    Fold(Words.t("More")) {
                         e.more.models.forEach { m -> Text("${m.task} ${m.role}: ${m.model}", color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
-                        e.outputs.forEach { o -> Text("Made: ${o.path}", color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
-                        if (e.more.commit.isNotBlank()) Text("Version ${e.more.commit.take(10)}", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+                        e.outputs.forEach { o -> Text(Words.t("Made: {path}", "path" to o.path), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+                        if (e.more.commit.isNotBlank()) Text(Words.t("Version {v}", "v" to (e.more.commit.take(10))), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

@@ -70,7 +70,7 @@ object Letters {
     fun replyText(body: String): String = body.trim()
         .replace(Regex("(\\d+) change\\(s\\) waiting: send 'revise' \\(Update plan\\) to apply them\\.?")) { m ->
             val n = m.groupValues[1].toInt()
-            "$n change${if (n != 1) "s" else ""} wait${if (n == 1) "s" else ""} for you to press Update plan."
+            Words.plural(n, "{n} change waits for you to press Update plan.", "{n} changes wait for you to press Update plan.")
         }
         .replace("The new plan is in plans/ in the hub.", "The new plan is ready to look at.")
         .replace(Regex("They're in the plan in the hub; send 'look' with your pick\\.?"), "Pick the one you like in the plan.")

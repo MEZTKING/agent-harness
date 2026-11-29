@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.meztking.roundtable.data.Tandem
 import com.meztking.roundtable.data.TandemTask
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 /**
  * Who built a task and who checked it, in one line under the task ("Built by Claude Opus · checked by GPT and
@@ -29,7 +30,7 @@ fun TandemLine(task: TandemTask?) {
         Text(line, Modifier.semantics { contentDescription = line }, color = if (t.disagreed) Hall.warn else Hall.muted,
             style = MaterialTheme.typography.bodySmall)
         val more = Tandem.foldLines(t)
-        if (more.isNotEmpty()) Fold("More") {
+        if (more.isNotEmpty()) Fold(Words.t("More")) {
             more.forEach { Text(it, color = Hall.text, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(vertical = 2.dp)) }
         }

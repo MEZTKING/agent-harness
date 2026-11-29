@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.meztking.roundtable.data.Council
 import com.meztking.roundtable.data.CouncilView
+import com.meztking.roundtable.data.Words
 
 /**
  * Where the planners disagreed, under the plan's summary: one line ("Three planners agreed on most of it; they
@@ -32,7 +33,7 @@ fun CouncilFold(v: CouncilView) {
     val c = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Fold(Council.line(v)) {
-            if (v.disagreements.isEmpty()) Text("They didn't differ on anything that mattered.", color = c.onSurfaceVariant,
+            if (v.disagreements.isEmpty()) Text(Words.t("They didn't differ on anything that mattered."), color = c.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             v.disagreements.forEach { p ->
                 Text(p.topic, Modifier.padding(top = 6.dp), color = c.onSurface, style = MaterialTheme.typography.bodyMedium)
@@ -41,7 +42,7 @@ fun CouncilFold(v: CouncilView) {
                 }
             }
             val more = Council.moreLines(v)
-            if (more.isNotEmpty()) Fold("More") {
+            if (more.isNotEmpty()) Fold(Words.t("More")) {
                 more.forEach { Text(it, color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             }
         }

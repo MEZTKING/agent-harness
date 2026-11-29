@@ -19,8 +19,11 @@ code, for builders.
 | Project | Features | Have | Partly | Missing | Planned (was Not wanted) | Not wanted |
 |---|---|---|---|---|---|---|
 | Munder Difflin | 93 | 90 | 1 | 0 | 0 | 2 |
-| DSH Mobile + the DeepSeek Harness | 83 | 79 | 3 | 0 | 0 | 1 |
-| **Both** | **176** | **169** | **4** | **0** | **0** | **3** |
+| DSH Mobile + the DeepSeek Harness | 83 | 80 | 2 | 0 | 0 | 1 |
+| **Both** | **176** | **170** | **3** | **0** | **0** | **3** |
+
+*1.7.5 (29 November 2026): DS-73 to Have (the phone in eleven languages: the tables in the APK, `Words.t` on
+every screen string, plural forms, Settings → Language, right to left).*
 
 *1.6.0 (28 November 2026): MD-90 to Have (the eleven tables are made). DS-73 stays Partly (the phone's own tables).
 New in 1.6.0 beyond both projects: the asset finder (ready-made art, models, sounds and fonts, with thumbnails),
@@ -320,7 +323,7 @@ calls are in `docs/PROTOCOL.md` (`session/*`, `subagents/*`, `job/*`, `terminal/
 | DS-70 | iPhone | The same app on iOS | `iosApp/`, `docs/IOS.md` | **Partly: built, switched off until the owner's yes** (1.5.0, wave 9, w9-local): no real iPhone app; the phone's screens as a page an iPhone on the same Wi-Fi opens at `/m/` (`webphone.py`, `ui/webphoneapi.py`, `static/webphone/`), built switched off (`webphone.ADVISED = False`) until Fable's advice on the certificate warning and the owner's yes |
 | DS-71 | A theme you tune | Accent colour, true black, text size | `ui/screens/settings`, `PRODUCT.md` | **Have**: accent colour, true black and text size (phone Comfort, wave 3) |
 | DS-72 | Haptics | The phone confirms a tap | CHANGELOG "Haptic strength" | **Have**: off, light or strong (phone Comfort, wave 3) |
-| DS-73 | Eleven languages, right to left | | `sharedUi/.../composeResources/values-*` | **Partly** (1.5.0, wave 9): the desktop half is built (as MD-90) and right to left is switched on the phone (`data/Words.kt` `rtl`); the desktop's eleven tables are made (1.6.0); left: the phone's Part B (the tables in the APK, plural forms, checked on a real screen) |
+| DS-73 | Eleven languages, right to left | | `sharedUi/.../composeResources/values-*` | **Have** (1.7.5): the desktop's eleven tables ship in the APK (`assets/lang/`, copied from `ui/static/lang/` when it is built); the phone's words go through `data/Words.kt` (`Words.t`, `Words.plural` with CLDR plural forms for the eleven), Settings → Language (the phone's language by default, a pick, or the PC's through the shared settings), right to left for Arabic with the arrows mirrored; the phone's own sentences are in `en-GB.json` for the next top-up (about $0.40 for all eleven), English until then; checked on Robolectric screenshots, not yet on a real phone |
 | DS-74 | Dictation | Speak a message into the box; nothing sent until you send | `ui/voice/`, `ComposerDictation.kt` | **Have**: Speak in the message box (wave 2) |
 | DS-75 | One search field everywhere | Sessions, models, commands, plugins, schedules, files | CHANGELOG "One search field everywhere" | **Have**: one search field on the desktop and the phone (wave 2) |
 | DS-76 | Pull down to reload | | CHANGELOG 0.21.0 | **Have**: the Table refreshes (`TableScreen.kt`) |

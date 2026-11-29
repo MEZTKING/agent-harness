@@ -54,6 +54,7 @@ import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import com.meztking.roundtable.ui.theme.hallBackground
+import com.meztking.roundtable.data.Words
 
 /** Plain words for where Roundtable on this phone stands. */
 fun runtimeStatus(state: RuntimeState): String = when (state) {
@@ -86,11 +87,11 @@ fun HarnessScreen(onBack: () -> Unit, onSetUp: () -> Unit, vm: RuntimeViewModel 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text("Harness on this phone", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+            Text(Words.t("Harness on this phone"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("ROUNDTABLE ON THIS PHONE", style = Label)
+            Text(Words.t("Roundtable on this phone").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(runtimeStatus(state), style = MaterialTheme.typography.titleMedium,
@@ -105,12 +106,12 @@ fun HarnessScreen(onBack: () -> Unit, onSetUp: () -> Unit, vm: RuntimeViewModel 
             (state as? RuntimeState.Failed)?.let { Text(it.failure.plain(), color = Hall.bad, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(8.dp))
             if (state is RuntimeState.NotInstalled) {
-                Button(onClick = onSetUp, colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text("Set up") }
+                Button(onClick = onSetUp, colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(Words.t("Set up")) }
             } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = vm::start, enabled = !state.busy && state !is RuntimeState.Running) { Text("Start") }
-                OutlinedButton(onClick = vm::stop, enabled = state is RuntimeState.Running || state is RuntimeState.Starting) { Text("Stop") }
-                OutlinedButton(onClick = vm::restart, enabled = !state.busy && state !is RuntimeState.NotInstalled) { Text("Restart") }
-                TextButton(onClick = { vm.showLog(true) }) { Text("Show log") }
+                Button(onClick = vm::start, enabled = !state.busy && state !is RuntimeState.Running) { Text(Words.t("Start")) }
+                OutlinedButton(onClick = vm::stop, enabled = state is RuntimeState.Running || state is RuntimeState.Starting) { Text(Words.t("Stop")) }
+                OutlinedButton(onClick = vm::restart, enabled = !state.busy && state !is RuntimeState.NotInstalled) { Text(Words.t("Restart")) }
+                TextButton(onClick = { vm.showLog(true) }) { Text(Words.t("Show log")) }
             }
         }
 
@@ -125,14 +126,14 @@ fun HarnessScreen(onBack: () -> Unit, onSetUp: () -> Unit, vm: RuntimeViewModel 
         if (state !is RuntimeState.NotInstalled) PhoneProjectsCard(vm.phoneProjects, vm::projectNames, running = state is RuntimeState.Running)
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("STORAGE", style = Label)
+            Text(Words.t("Storage").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
-            Text("Used on this phone: " + (ui.storage?.let { RuntimeFailure.mb(it) } ?: "…"))
-            Text("Of that, your projects: " + (ui.projects?.let { RuntimeFailure.mb(it) } ?: "…"), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            Text(Words.t("Used on this phone: {size}", "size" to (ui.storage?.let { RuntimeFailure.mb(it) } ?: "…")))
+            Text(Words.t("Of that, your projects: {size}", "size" to (ui.projects?.let { RuntimeFailure.mb(it) } ?: "…")), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { confirm = "remove" }, enabled = !state.busy) { Text("Remove (keeps projects)") }
-                TextButton(onClick = { confirm = "delete" }, enabled = !state.busy) { Text("Delete everything", color = Hall.bad) }
+                OutlinedButton(onClick = { confirm = "remove" }, enabled = !state.busy) { Text(Words.t("Remove (keeps projects)")) }
+                TextButton(onClick = { confirm = "delete" }, enabled = !state.busy) { Text(Words.t("Delete everything"), color = Hall.bad) }
             }
         }
 
@@ -143,14 +144,14 @@ fun HarnessScreen(onBack: () -> Unit, onSetUp: () -> Unit, vm: RuntimeViewModel 
     ui.log?.let { text ->
         AlertDialog(
             onDismissRequest = { vm.showLog(false) },
-            title = { Text("Log") },
+            title = { Text(Words.t("Log")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("The secret ${Brand.NAME} uses is hidden.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+                    Text(Words.t("The secret {app} uses is hidden.", "app" to Brand.NAME), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
                     Text(text, fontFamily = com.meztking.roundtable.ui.theme.Mono, style = MaterialTheme.typography.bodySmall)
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.showLog(false) }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { vm.showLog(false) }) { Text(Words.t("Close")) } },
             containerColor = Hall.panelHi,
         )
     }
@@ -158,17 +159,17 @@ fun HarnessScreen(onBack: () -> Unit, onSetUp: () -> Unit, vm: RuntimeViewModel 
     confirm?.let { what ->
         AlertDialog(
             onDismissRequest = { confirm = null },
-            title = { Text(if (what == "remove") "Remove ${Brand.NAME} from this phone?" else "Delete everything?") },
+            title = { Text(if (what == "remove") Words.t("Remove {app} from this phone?", "app" to Brand.NAME) else Words.t("Delete everything?")) },
             text = {
-                Text(if (what == "remove") "The download goes (it can be set up again). Your projects and its settings stay."
-                else "${Brand.NAME}, your projects on this phone and its settings, keys included, are deleted. This can't be undone.")
+                Text(if (what == "remove") Words.t("The download goes (it can be set up again). Your projects and its settings stay.")
+                else Words.t("{app}, your projects on this phone and its settings, keys included, are deleted. This can't be undone.", "app" to Brand.NAME))
             },
             confirmButton = {
                 TextButton(onClick = { vm.remove(keepProjects = what == "remove"); confirm = null }) {
-                    Text(if (what == "remove") "Remove" else "Delete everything", color = Hall.bad)
+                    Text(if (what == "remove") Words.t("Remove") else Words.t("Delete everything"), color = Hall.bad)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(Words.t("Keep")) } },
             containerColor = Hall.panelHi,
         )
     }
@@ -182,9 +183,9 @@ private fun KeepRunning(onChanged: () -> Unit) {
     val battery = runCatching { ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == true }.getOrDefault(false)
     val maker = Build.MANUFACTURER.orEmpty()
     Panel(Modifier.fillMaxWidth()) {
-        Text("KEEP IT RUNNING", style = Label)
+        Text(Words.t("Keep it running").uppercase(), style = Label)
         Spacer(Modifier.height(6.dp))
-        Text("Android stops apps in the background. These keep ${Brand.NAME} building while the phone is locked.",
+        Text(Words.t("Android stops apps in the background. These keep {app} building while the phone is locked.", "app" to Brand.NAME),
             style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         Spacer(Modifier.height(8.dp))
         Check(notifications, "Notifications on", "So Android lets ${Brand.NAME} keep its \"running\" notice.", "Turn on") {
@@ -198,14 +199,14 @@ private fun KeepRunning(onChanged: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         if (strictMaker(maker)) {
             Text(if (maker.equals("oppo", true) || maker.equals("realme", true) || maker.equals("oneplus", true))
-                "On OPPO phones (ColorOS) also: in the app's settings, Battery, turn on Allow background activity; and in Recent apps, " +
-                    "pull ${Brand.NAME} down to lock it. Step by step:"
-            else "Your phone's maker adds its own battery saver. Step by step:", style = MaterialTheme.typography.bodySmall)
-        } else Text("Some phones add their own battery saver. Step by step:", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+                Words.t("On OPPO phones (ColorOS) also: in the app's settings, Battery, turn on Allow background activity; and in Recent apps, " +
+                    "pull {app} down to lock it. Step by step:", "app" to Brand.NAME)
+            else Words.t("Your phone's maker adds its own battery saver. Step by step:"), style = MaterialTheme.typography.bodySmall)
+        } else Text(Words.t("Some phones add their own battery saver. Step by step:"), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         TextButton(onClick = {
             val page = if (strictMaker(maker)) "https://dontkillmyapp.com/${maker.lowercase()}" else "https://dontkillmyapp.com"
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)))
-        }) { Text("Open dontkillmyapp.com") }
+        }) { Text(Words.t("Open dontkillmyapp.com")) }
     }
 }
 
@@ -230,29 +231,30 @@ fun RuntimeUpdate(
     notice: String? = null, onTryAgain: () -> Unit = {},
 ) {
     Panel(Modifier.fillMaxWidth()) {
-        Text("UPDATES", style = Label)
+        Text(Words.t("Updates").uppercase(), style = Label)
         Spacer(Modifier.height(8.dp))
         if (notice != null) {
             Text(notice, color = Hall.ember, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
         }
         when (check) {
-            null -> Text("The harness on this phone is updated separately from the app.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
-            RuntimeCheck.Checking -> Text("Checking…", color = Hall.muted)
-            is RuntimeCheck.UpToDate -> Text("You have the newest one" + (if (check.version.isNotBlank()) " (${check.version})." else "."), color = Hall.good)
+            null -> Text(Words.t("The harness on this phone is updated separately from the app."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            RuntimeCheck.Checking -> Text(Words.t("Checking…"), color = Hall.muted)
+            is RuntimeCheck.UpToDate -> Text(if (check.version.isNotBlank()) Words.t("You have the newest one ({version}).", "version" to check.version) else Words.t("You have the newest one."), color = Hall.good)
             is RuntimeCheck.Newer -> {
-                Text("A newer one is ready" + (if (check.version.isNotBlank()) ": ${check.version}" else "") + ", ${RuntimeFailure.mb(check.bytes)} to download.")
-                Text("${Brand.NAME} stops for a moment while it swaps over, then starts again. Your projects and keys stay.",
+                Text(if (check.version.isNotBlank()) Words.t("A newer one is ready: {version}, {size} to download.", "version" to check.version, "size" to RuntimeFailure.mb(check.bytes))
+                    else Words.t("A newer one is ready, {size} to download.", "size" to RuntimeFailure.mb(check.bytes)))
+                Text(Words.t("{app} stops for a moment while it swaps over, then starts again. Your projects and keys stay.", "app" to Brand.NAME),
                     style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             }
             is RuntimeCheck.Problem -> Text(check.text, color = Hall.bad, style = MaterialTheme.typography.bodySmall)
-            is RuntimeCheck.HeldBack -> Text("The newest one" + (if (check.version.isNotBlank()) " (${check.version})" else "") +
-                " didn't start on this phone before, so it isn't tried again by itself.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            is RuntimeCheck.HeldBack -> Text(Words.t("The newest one{version} didn't start on this phone before, so it isn't tried again by itself.",
+                "version" to (if (check.version.isNotBlank()) " (${check.version})" else "")), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         }
         Spacer(Modifier.height(8.dp))
-        if (notice != null || check is RuntimeCheck.HeldBack) OutlinedButton(onClick = onTryAgain, enabled = !busy) { Text("Try the new one again") }
+        if (notice != null || check is RuntimeCheck.HeldBack) OutlinedButton(onClick = onTryAgain, enabled = !busy) { Text(Words.t("Try the new one again")) }
         else if (check is RuntimeCheck.Newer) Button(onClick = onUpdate, enabled = !busy,
-            colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text("Update now") }
-        else OutlinedButton(onClick = onCheck, enabled = !busy && check != RuntimeCheck.Checking) { Text("Check for a newer runtime") }
+            colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(Words.t("Update now")) }
+        else OutlinedButton(onClick = onCheck, enabled = !busy && check != RuntimeCheck.Checking) { Text(Words.t("Check for a newer runtime")) }
     }
 }

@@ -28,6 +28,16 @@ fun runtimeKey(path: String): String {
 val runtimeTestKey = runtimeKey("../runtime/test-key/public.b64").ifBlank { "tvwd6ngxHYEox9BF0fwscb+LDIfen8G2td97hTEmKnc=" }
 val runtimeReleaseKey = runtimeKey("../runtime/release-key/public.b64")
 
+// The phone's words: the desktop's language tables (src/roundtable/ui/static/lang/*.json, keyed by the British
+// sentence) are copied into the APK's assets/lang/ at build time, so both apps always ship the same tables and
+// nothing is kept twice in git. No network: the files are in this repository.
+val desktopLang = rootProject.file("../src/roundtable/ui/static/lang")
+val langAssets = layout.buildDirectory.dir("generated/langAssets")
+val copyLanguageTables = tasks.register<Sync>("copyLanguageTables") {
+    from(desktopLang) { include("*.json") }
+    into(langAssets.map { it.dir("lang") })
+}
+
 val signingProps = Properties().apply {
     val f = rootProject.file("signing/signing.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -97,6 +107,7 @@ android {
         )
     }
     buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("main").assets.srcDir(langAssets)
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
         jniLibs {
@@ -121,6 +132,11 @@ android {
             }
         }
     }
+}
+
+tasks.named("preBuild") { dependsOn(copyLanguageTables) }
+tasks.matching { it.name.endsWith("Assets") || it.name.startsWith("lint") }.configureEach {
+    if (name != "copyLanguageTables") dependsOn(copyLanguageTables)
 }
 
 dependencies {

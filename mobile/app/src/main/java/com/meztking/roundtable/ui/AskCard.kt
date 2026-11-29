@@ -42,6 +42,7 @@ import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Parchment
 import com.meztking.roundtable.ui.theme.ParchmentButtons
 import com.meztking.roundtable.ui.theme.Serif
+import com.meztking.roundtable.data.Words
 
 /**
  * A question to answer by tapping (Roundtable Hold's asks.py): the header chip, the question, one big
@@ -79,13 +80,13 @@ fun AskCard(askIn: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modif
         Spacer(Modifier.height(4.dp))
         val confirm = confirming?.let { ids -> ask.options.firstOrNull { it.id in ids.split(",") && it.confirm != null } }
         if (confirm != null) {
-            Text("Are you sure?", fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Hall.ink)
+            Text(Words.t("Are you sure?"), fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Hall.ink)
             Text(confirm.confirm.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
             Spacer(Modifier.height(8.dp))
-            OptionButton("Yes, go ahead", confirm.label, recommended = true, enabled = !busy) {
+            OptionButton(Words.t("Yes, go ahead"), confirm.label, recommended = true, enabled = !busy) {
                 onAnswer(AskReply(confirming!!.split(","), other, confirmed = true)); confirming = null
             }
-            OptionButton("No, go back", "Nothing is changed.", enabled = !busy) { confirming = null }
+            OptionButton(Words.t("No, go back"), "Nothing is changed.", enabled = !busy) { confirming = null }
             return@Parchment
         }
         val asset = ask.asset
@@ -108,15 +109,15 @@ fun AskCard(askIn: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modif
         }
         ask.options.forEach { o ->
             val on = o.id in picked
-            if (o.disabled) { GreyedOption(o.label, o.description, o.tip); return@forEach }
-            OptionButton(o.label, o.description, recommended = o.id == ask.recommended, selected = on, enabled = !busy,
+            if (o.disabled) { GreyedOption(Words.t(o.label), o.description, o.tip); return@forEach }
+            OptionButton(Words.t(o.label), o.description, recommended = o.id == ask.recommended, selected = on, enabled = !busy,
                 tick = if (ask.multi) on else null) {
                 if (ask.multi) picked = if (on) picked - o.id else picked + o.id
                 else send(AskReply(listOf(o.id), other))
             }
         }
         if (ask.allow_other && ask.options.isNotEmpty() && !otherOpen) {
-            OptionButton("Other…", ask.other_hint, enabled = !busy) { otherOpen = true }
+            OptionButton(Words.t("Other…"), ask.other_hint, enabled = !busy) { otherOpen = true }
         }
         if (ask.allow_other && otherOpen) {
             OutlinedTextField(other, { other = it; if (TimerHold.holdable(ask)) onTyping?.invoke() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), placeholder = { Text(ask.other_hint) },
@@ -127,10 +128,10 @@ fun AskCard(askIn: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modif
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ask.multi) Button({ send(AskReply(picked, other)) }, enabled = !busy && (picked.isNotEmpty() || other.isNotBlank()),
-                colors = ParchmentButtons.main()) { Text("Done") }
+                colors = ParchmentButtons.main()) { Text(Words.t("Done")) }
             else if (otherOpen && ask.allow_other) Button({ send(AskReply(emptyList(), other)) }, enabled = !busy && other.isNotBlank(),
-                colors = ParchmentButtons.main()) { Text("Send") }
-            if (otherOpen && ask.options.isNotEmpty()) TextButton({ otherOpen = false; other = "" }) { Text("Cancel", color = Hall.inkSoft) }
+                colors = ParchmentButtons.main()) { Text(Words.t("Send")) }
+            if (otherOpen && ask.options.isNotEmpty()) TextButton({ otherOpen = false; other = "" }) { Text(Words.t("Cancel"), color = Hall.inkSoft) }
         }
     }
 }
@@ -144,12 +145,12 @@ private fun CommandMore(ask: Ask) {
     val task = ask.task
     if (ask.why.isBlank() && ask.command.isBlank() && task?.id.isNullOrBlank()) return
     var open by rememberSaveable(ask.id, "more") { mutableStateOf(false) }
-    TextButton({ open = !open }) { Text(if (open) "Less" else "More", color = Hall.ink, fontWeight = FontWeight.SemiBold) }
+    TextButton({ open = !open }) { Text(if (open) Words.t("Less") else Words.t("More"), color = Hall.ink, fontWeight = FontWeight.SemiBold) }
     if (!open) return
-    if (ask.why.isNotBlank()) Text("Why it asks: ${ask.why}", style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+    if (ask.why.isNotBlank()) Text(Words.t("Why it asks: {why}", "why" to ask.why), style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
     if (ask.command.isNotBlank()) CommandBlock(ask)
-    if (task != null && task.id.isNotBlank()) Text("Task ${task.id}: ${task.title}", style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
-    if (ask.kind == "command" && ask.remember.isNotBlank()) Text("Always allow keeps: ${ask.remember}", style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+    if (task != null && task.id.isNotBlank()) Text(Words.t("Task {id}: {title}", "id" to task.id, "title" to task.title), style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+    if (ask.kind == "command" && ask.remember.isNotBlank()) Text(Words.t("Always allow keeps: {remember}", "remember" to ask.remember), style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
 }
 
 /** An answer that can't work from here: greyed, with why on a tap (the phone's tooltip). */
@@ -159,7 +160,7 @@ private fun GreyedOption(label: String, description: String, tip: String) {
     val shape = RoundedCornerShape(14.dp)
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Hall.line.copy(alpha = 0.18f), shape)
         .border(1.dp, Hall.line.copy(alpha = 0.5f), shape)
-        .clickable(enabled = tip.isNotBlank(), role = Role.Button, onClickLabel = "Why") { why = !why }
+        .clickable(enabled = tip.isNotBlank(), role = Role.Button, onClickLabel = Words.t("Why")) { why = !why }
         .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Text(label, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Hall.inkSoft.copy(alpha = 0.7f))
         if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
@@ -175,7 +176,7 @@ private fun CommandBlock(ask: Ask) {
     Text(ask.commandShown(all), Modifier.fillMaxWidth().background(Hall.line.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
         .border(1.dp, Hall.line, RoundedCornerShape(10.dp)).padding(10.dp),
         fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 13.sp, lineHeight = 17.sp, color = Hall.ink)
-    if (ask.folded) TextButton({ all = !all }) { Text(if (all) "Show less" else "Show all (${ask.lines} lines)", color = Hall.ink) }
+    if (ask.folded) TextButton({ all = !all }) { Text(if (all) Words.t("Show less") else Words.t("Show all ({lines} lines)", "lines" to ask.lines), color = Hall.ink) }
     if (ask.commandFoot.isNotBlank()) Text(ask.commandFoot, style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
 }
 
@@ -204,7 +205,7 @@ private fun OptionButton(label: String, description: String, recommended: Boolea
         }
         if (recommended) {
             Spacer(Modifier.width(8.dp))
-            Text("RECOMMENDED", Modifier.border(1.dp, fg, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp),
+            Text(Words.t("Recommended").uppercase(), Modifier.border(1.dp, fg, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp),
                 color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
         }
     }

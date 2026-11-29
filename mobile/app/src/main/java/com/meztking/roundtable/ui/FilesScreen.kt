@@ -80,6 +80,7 @@ import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /*
  * The Files screen: a project's folder, any file opened (code lightly coloured, markdown drawn, CSV as a table, JSON
@@ -206,7 +207,7 @@ fun FilesBody(ui: FilesUi, a: FilesActions) {
         Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = if (ui.opened != null) a.closeFile else a.back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Hall.gold) }
             Column(Modifier.weight(1f)) {
-                Text(ui.opened?.data?.name?.ifBlank { null } ?: "Files", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright,
+                Text(ui.opened?.data?.name?.ifBlank { null } ?: Words.t("Files"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(ui.title, style = MaterialTheme.typography.bodySmall, color = Hall.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -214,15 +215,15 @@ fun FilesBody(ui: FilesUi, a: FilesActions) {
         }
         when {
             ui.elsewhere != null -> Panel(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("WHERE THE FILES ARE", style = Label, color = Hall.muted)
+                Text(Words.t("Where the files are").uppercase(), style = Label, color = Hall.muted)
                 Spacer(Modifier.height(6.dp))
                 Text(ui.elsewhere, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
             }
             ui.opened != null -> Viewer(ui.opened, ui.said, a, ui.preview)
             else -> {
                 PrimaryTabRow(selectedTabIndex = ui.tab, containerColor = Color.Transparent, contentColor = Hall.gold) {
-                    Tab(ui.tab == 0, { a.tab(0) }, text = { Text("Files") })
-                    Tab(ui.tab == 1, { a.tab(1) }, text = { Text("Commands") })
+                    Tab(ui.tab == 0, { a.tab(0) }, text = { Text(Words.t("Files")) })
+                    Tab(ui.tab == 1, { a.tab(1) }, text = { Text(Words.t("Commands")) })
                 }
                 if (ui.tab == 0) Folder(ui.folder, a) else Commands(ui, a)
             }
@@ -239,7 +240,7 @@ private fun Folder(folder: Load<FolderView>, a: FilesActions) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         folder.error?.let { e -> item { ErrorLine(e, a.refresh) } }
         val v = folder.data
-        if (v == null) { if (folder.loading) item { Loading("Fetching the files…") }; return@LazyColumn }
+        if (v == null) { if (folder.loading) item { Loading(Words.t("Fetching the files…")) }; return@LazyColumn }
         item {
             FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.Center) {
                 v.crumbs.forEachIndexed { i, c ->
@@ -250,7 +251,7 @@ private fun Folder(folder: Load<FolderView>, a: FilesActions) {
                 }
             }
         }
-        if (v.items.isEmpty()) item { Text("This folder is empty.", color = Hall.muted, modifier = Modifier.padding(vertical = 16.dp)) }
+        if (v.items.isEmpty()) item { Text(Words.t("This folder is empty."), color = Hall.muted, modifier = Modifier.padding(vertical = 16.dp)) }
         items(v.items, key = { it.path }) { it ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { if (it.folder) a.openDir(it.path) else a.openFile(it) }
                 .padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -259,8 +260,8 @@ private fun Folder(folder: Load<FolderView>, a: FilesActions) {
                 if (!it.folder) Text(Files.size(it.size), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (v.more > 0) item { Text("And ${v.more} more, not shown.", color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
-        item { Text("Hidden files, keys and the harness's own records are never shown.", Modifier.padding(top = 12.dp), color = Hall.muted,
+        if (v.more > 0) item { Text(Words.t("And {more} more, not shown.", "more" to v.more), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+        item { Text(Words.t("Hidden files, keys and the harness's own records are never shown."), Modifier.padding(top = 12.dp), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall) }
     }
 }
@@ -276,16 +277,16 @@ private fun Viewer(opened: Load<OpenedFile>, said: String?, a: FilesActions, pre
     var find by rememberSaveable(f?.file) { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         opened.error?.let { e -> item { ErrorLine(e, a.closeFile) } }
-        if (f == null) { if (opened.loading) item { Loading("Opening it…") }; return@LazyColumn }
+        if (f == null) { if (opened.loading) item { Loading(Words.t("Opening it…")) }; return@LazyColumn }
         item {
-            Text(listOf(Files.KIND_WORDS[f.kind] ?: "File", Files.size(f.size), f.file).joinToString(" · "), color = Hall.muted,
+            Text(listOf(Words.t(Files.KIND_WORDS[f.kind] ?: "File"), Files.size(f.size), f.file).joinToString(" · "), color = Hall.muted,
                 style = MaterialTheme.typography.bodySmall)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (f.kind == "pdf" && f.data != null) Button(onClick = { a.openOutside(f) }) { Text("Open") }
-                OutlinedButton(onClick = { a.saveCopy(f) }) { Text("Save a copy") }
+                if (f.kind == "pdf" && f.data != null) Button(onClick = { a.openOutside(f) }) { Text(Words.t("Open")) }
+                OutlinedButton(onClick = { a.saveCopy(f) }) { Text(Words.t("Save a copy")) }
             }
             said?.let { Text(it, Modifier.padding(top = 4.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
-            if (f.words.isNotBlank()) Text(f.words, Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
+            if (f.words.isNotBlank()) Text(Words.t(f.words), Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
         }
         if (preview != null && preview.preview.isNotBlank()) { item { PreviewBody(preview) { a.play(f) } }; return@LazyColumn }
         if (f.too_big) return@LazyColumn
@@ -295,7 +296,7 @@ private fun Viewer(opened: Load<OpenedFile>, said: String?, a: FilesActions, pre
         if (find.isNotBlank()) return@LazyColumn
         when (f.kind) {
             "image" -> item { Picture(f) }
-            "pdf" -> item { Text("Tap Open to read it with the phone's own PDF viewer.", color = Hall.text) }
+            "pdf" -> item { Text(Words.t("Tap Open to read it with the phone's own PDF viewer."), color = Hall.text) }
             "markdown" -> item { MdBlocks(Markdown.parse(cut(f.text.orEmpty()))) }
             "csv" -> item { Table(f.rows) }
             "json" -> item { JsonView(f.text.orEmpty()) }
@@ -304,7 +305,7 @@ private fun Viewer(opened: Load<OpenedFile>, said: String?, a: FilesActions, pre
                 val lines = coloured(text, if (f.kind == "code") f.lang else "").lines()
                 item { CodeBox(lines) }
                 if (text.length < (f.text?.length ?: 0)) item {
-                    Text("Only the start is shown here: Save a copy for the rest.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+                    Text(Words.t("Only the start is shown here: Save a copy for the rest."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -316,7 +317,7 @@ private fun cut(s: String) = if (s.length > PHONE_TEXT_MAX) s.take(PHONE_TEXT_MA
 @Composable
 private fun Picture(f: OpenedFile) {
     val img = remember(f.data) { f.bytes()?.let { b -> runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull() } }
-    if (img == null) Text("This picture can't be drawn on the phone (an SVG, or a kind Android doesn't know). Save a copy to open it with another app.",
+    if (img == null) Text(Words.t("This picture can't be drawn on the phone (an SVG, or a kind Android doesn't know). Save a copy to open it with another app."),
         color = Hall.muted)
     else Image(img, f.name, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, Hall.line, RoundedCornerShape(10.dp)),
         contentScale = ContentScale.FillWidth)
@@ -324,7 +325,7 @@ private fun Picture(f: OpenedFile) {
 
 @Composable
 private fun Table(rows: List<List<String>>) {
-    if (rows.isEmpty()) { Text("This table is empty.", color = Hall.muted); return }
+    if (rows.isEmpty()) { Text(Words.t("This table is empty."), color = Hall.muted); return }
     Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         rows.take(PHONE_CSV_ROWS).forEachIndexed { i, row ->
             Row(Modifier.padding(vertical = 3.dp)) {
@@ -337,7 +338,7 @@ private fun Table(rows: List<List<String>>) {
         }
     }
     if (rows.size > PHONE_CSV_ROWS || rows.any { it.size > PHONE_CSV_COLS })
-        Text("The phone shows the first $PHONE_CSV_ROWS rows and $PHONE_CSV_COLS columns.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        Text(Words.t("The phone shows the first {PHONE_CSV_ROWS} rows and {PHONE_CSV_COLS} columns.", "PHONE_CSV_ROWS" to PHONE_CSV_ROWS, "PHONE_CSV_COLS" to PHONE_CSV_COLS), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -358,7 +359,7 @@ private fun JsonRow(n: JsonNode, depth: Int) {
         }, fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 12.sp)
         return
     }
-    Text((if (open) "▾ " else "▸ ") + keyPart + n.summary, Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 2.dp),
+    Text((Words.folded(open) + " ") + keyPart + n.summary, Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 2.dp),
         color = Hall.text, fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 12.sp)
     if (open) Column(Modifier.padding(start = 14.dp)) { n.kids.forEach { JsonRow(it, depth + 1) } }
 }
@@ -409,19 +410,19 @@ private fun Commands(ui: FilesUi, a: FilesActions) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         log.error?.let { e -> item { ErrorLine(e, a.refresh) } }
         val v = log.data
-        if (v == null) { if (log.loading) item { Loading("Fetching the commands…") }; return@LazyColumn }
+        if (v == null) { if (log.loading) item { Loading(Words.t("Fetching the commands…")) }; return@LazyColumn }
         item {
             Panel(Modifier.fillMaxWidth()) {
-                Text("COMMANDS IT RAN", style = Label, color = Hall.muted)
+                Text(Words.t("Commands it ran").uppercase(), style = Label, color = Hall.muted)
                 Spacer(Modifier.height(4.dp))
-                Text(Files.summary(v) + if (v.commands.isNotEmpty()) " Tap one to see its output." else "", color = Hall.text,
+                Text(Files.summary(v) + if (v.commands.isNotEmpty()) Words.t(" Tap one to see its output.") else "", color = Hall.text,
                     style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
                 if (v.test_command.isNotBlank()) {
                     Button(onClick = a.runTests, enabled = v.can_run && !ui.testsRunning) {
-                        Text(if (ui.testsRunning) "Running the tests…" else "Run the tests")
+                        Text(if (ui.testsRunning) Words.t("Running the tests…") else Words.t("Run the tests"))
                     }
-                    Text(if (!v.can_run) v.why_not else "Runs the project's own test command: ${v.test_command}", Modifier.padding(top = 4.dp),
+                    Text(if (!v.can_run) v.why_not else Words.t("Runs the project's own test command: {test_command}", "test_command" to v.test_command), Modifier.padding(top = 4.dp),
                         color = Hall.muted, style = MaterialTheme.typography.bodySmall)
                 } else Text(v.why_not, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
                 ui.said?.let { Text(it, Modifier.padding(top = 6.dp), color = Hall.text, style = MaterialTheme.typography.bodyMedium) }
@@ -434,20 +435,20 @@ private fun Commands(ui: FilesUi, a: FilesActions) {
 @Composable
 private fun CommandRow(c: CommandRun, startOpen: Boolean = false) {
     var open by rememberSaveable(c.at, c.command) { mutableStateOf(startOpen) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = if (open) "Hide the output" else "Show the output") { open = !open }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = if (open) Words.t("Hide the output") else Words.t("Show the output")) { open = !open }
         .padding(horizontal = 4.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Files.mark(c), Modifier.width(24.dp), fontWeight = FontWeight.Bold,
                 color = when (c.passed) { true -> Hall.good; false -> Hall.bad; null -> Hall.muted })
             Text(c.command.ifBlank { "(no command)" }, Modifier.weight(1f), color = Hall.text, fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 13.sp,
                 maxLines = if (open) 6 else 1, overflow = TextOverflow.Ellipsis)
-            Text(if (open) "▾" else "▸", color = Hall.gold)
+            Text(Words.folded(open), color = Hall.gold)
         }
         Text(Files.detail(c), Modifier.padding(start = 24.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall,
             maxLines = if (open) 4 else 1, overflow = TextOverflow.Ellipsis)
         if (open) {
             Spacer(Modifier.height(6.dp))
-            if (c.output.isBlank()) Text("No output was kept.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            if (c.output.isBlank()) Text(Words.t("No output was kept."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             else Text(c.output.takeLast(PHONE_TEXT_MAX / 10), Modifier.fillMaxWidth().background(TermBg, RoundedCornerShape(10.dp)).padding(10.dp),
                 color = TermText, fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 11.sp, lineHeight = 15.sp)
         }

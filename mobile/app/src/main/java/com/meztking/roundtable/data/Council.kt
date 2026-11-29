@@ -55,7 +55,7 @@ object Council {
             !v.merged && v.best.isNotBlank() -> "$who each made a plan; the one the others liked best (${v.best}) was used"
             !v.merged -> "$who each made a plan"
             k == 0 -> "$who agreed on the whole plan"
-            else -> "$who agreed on most of it; they differed on $k thing${if (k == 1) "" else "s"}"
+            else -> Words.plural(k, "{who} agreed on most of it; they differed on {n} thing", "{who} agreed on most of it; they differed on {n} things", "who" to who)
         }
     }
 
@@ -68,8 +68,8 @@ object Council {
     /** Behind More: who planned, the chair, and what it cost. */
     fun moreLines(v: CouncilView): List<String> = buildList {
         v.planners.forEach { p ->
-            add("Plan ${p.label} · ${p.model} · ${p.tasks} task${if (p.tasks == 1) "" else "s"}" +
-                if (p.votes > 0) " · liked best by ${p.votes}" else "")
+            add(Words.t("Plan {label}", "label" to p.label) + " · ${p.model} · " + Words.plural(p.tasks, "{n} task", "{n} tasks") +
+                if (p.votes > 0) " · " + Words.t("liked best by {n}", "n" to p.votes) else "")
         }
         if (v.chair.isNotBlank()) add("Merged by ${v.chair}, your own planner")
         if (v.stopped == "cap") add("The planners reached their spending cap, so the best plan so far was used")

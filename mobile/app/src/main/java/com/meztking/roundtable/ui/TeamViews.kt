@@ -56,6 +56,7 @@ import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /** The checks on GitHub for one project, as a small chip ("Checks passing"); nothing for a project not on GitHub. */
 @Composable
@@ -88,14 +89,14 @@ fun BoardFold(path: String, load: suspend () -> String) {
 @Composable
 fun BoardFoldView(v: BoardView) {
     if (v.shown.isEmpty()) return
-    Fold("The board · ${v.summary}") {
+    Fold(Words.t("The board · {summary}", "summary" to v.summary)) {
         v.state?.line?.takeIf { it.isNotBlank() }?.let { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         for (c in v.shown) {
             Text(c.title.uppercase() + " (${c.cards.size})", Modifier.padding(top = 8.dp), style = Label, color = Hall.muted)
             for (card in c.cards) Text("${card.number} · ${card.title}", color = Hall.text, style = MaterialTheme.typography.bodySmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("Cards are moved on your PC.", Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        Text(Words.t("Cards are moved on your PC."), Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -103,23 +104,23 @@ fun BoardFoldView(v: BoardView) {
 @Composable
 fun ListeningLine(v: Listening, modifier: Modifier = Modifier) {
     if (v.words.isBlank()) return
-    Text(v.words, modifier, color = if (v.stale) Hall.warn else Hall.muted, style = MaterialTheme.typography.bodySmall)
+    Text(Words.t(v.words), modifier, color = if (v.stale) Hall.warn else Hall.muted, style = MaterialTheme.typography.bodySmall)
 }
 
 /** What each service used this month, one line; each service on a tap. Limits are set on the PC. */
 @Composable
 fun UsageCard(v: UsageView) {
     Panel(Modifier.fillMaxWidth()) {
-        Text("WHAT IT HAS USED", style = Label, color = Hall.muted)
+        Text(Words.t("What it has used").uppercase(), style = Label, color = Hall.muted)
         Text(Team.usageLine(v), Modifier.padding(top = 4.dp), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
-        if (v.words.isNotBlank()) Text(v.words, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-        if (v.services.isNotEmpty()) Fold("More") {
+        if (v.words.isNotBlank()) Text(Words.t(v.words), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        if (v.services.isNotEmpty()) Fold(Words.t("More")) {
             for (s in v.services) {
-                Text(s.words, color = if (s.reached.isNotBlank()) Hall.bad else Hall.text, style = MaterialTheme.typography.bodySmall)
+                Text(Words.t(s.words), color = if (s.reached.isNotBlank()) Hall.bad else Hall.text, style = MaterialTheme.typography.bodySmall)
                 if (s.unpriced_words.isNotBlank()) Text(s.unpriced_words, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             }
             if (v.note.isNotBlank()) Text(v.note, Modifier.padding(top = 4.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-            Text("Limits are set on your PC.", Modifier.padding(top = 4.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            Text(Words.t("Limits are set on your PC."), Modifier.padding(top = 4.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -132,19 +133,19 @@ fun AgentsCard(v: AgentsView, onPick: ((Agent) -> Unit)? = null,
                onHire: ((agent: Agent, job: String) -> Unit)? = null, hiring: Boolean = false, hireSaid: String? = null) {
     var choosing by remember { mutableStateOf<String?>(null) }
     Panel(Modifier.fillMaxWidth()) {
-        Text("YOUR TEAM", style = Label, color = Hall.muted)
-        if (v.words.isNotBlank()) Text(v.words, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        Text(Words.t("Your team").uppercase(), style = Label, color = Hall.muted)
+        if (v.words.isNotBlank()) Text(Words.t(v.words), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         for (job in v.jobs) {
             val a = v.hiredFor(job.job)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Face(a)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(a?.name ?: "Nobody yet", color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    Text(a?.name ?: Words.t("Nobody yet"), color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     Text(job.name + " · " + job.words, color = Hall.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
                 }
-                if (onPick != null && a != null) TextButton({ onPick(a) }) { Text("Pick") }
+                if (onPick != null && a != null) TextButton({ onPick(a) }) { Text(Words.t("Pick")) }
                 if (onHire != null && Team.canTake(v, job.job).isNotEmpty())
                     TextButton({ choosing = if (choosing == job.job) null else job.job }, enabled = !hiring) {
                         Text(com.meztking.roundtable.data.Words.t("Give this job to…"))
@@ -158,10 +159,10 @@ fun AgentsCard(v: AgentsView, onPick: ((Agent) -> Unit)? = null,
         }
         hireSaid?.let { Text(it, Modifier.padding(top = 6.dp), color = Hall.text, style = MaterialTheme.typography.bodySmall) }
         val spare = v.agents.filter { !it.hired }
-        if (spare.isNotEmpty()) Fold("Not doing a job (${spare.size})") {
+        if (spare.isNotEmpty()) Fold(Words.t("Not doing a job ({spare})", "spare" to spare.size)) {
             for (a in spare) Text("${a.name} · ${a.job_name}", color = Hall.text, style = MaterialTheme.typography.bodySmall)
         }
-        if (onPick == null && onHire == null) Text("Who does which job is changed on your PC.", Modifier.padding(top = 6.dp), color = Hall.muted,
+        if (onPick == null && onHire == null) Text(Words.t("Who does which job is changed on your PC."), Modifier.padding(top = 6.dp), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -213,31 +214,31 @@ fun DocumentsView(words: String, found: RecallFound?, price: RecallAnswer?, answ
                   onWords: (String) -> Unit = {}, onFind: () -> Unit = {}, onAsk: () -> Unit = {}, onAskYes: () -> Unit = {},
                   onAskNo: () -> Unit = {}) {
     Panel(Modifier.fillMaxWidth()) {
-        Text("YOUR DOCUMENTS AND PROJECTS", style = Label, color = Hall.muted)
-        Text("Find by meaning, or Ask a question: the answer quotes where it came from.", color = Hall.muted,
+        Text(Words.t("Your documents and projects").uppercase(), style = Label, color = Hall.muted)
+        Text(Words.t("Find by meaning, or Ask a question: the answer quotes where it came from."), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(words, onWords, Modifier.fillMaxWidth().padding(top = 6.dp), enabled = !busy,
-            placeholder = { Text("What are you looking for?") })
+            placeholder = { Text(Words.t("What are you looking for?")) })
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onFind, enabled = !busy && words.isNotBlank()) { Text("Find") }
-            TextButton(onAsk, enabled = !busy && words.isNotBlank()) { Text("Ask…") }
+            Button(onFind, enabled = !busy && words.isNotBlank()) { Text(Words.t("Find")) }
+            TextButton(onAsk, enabled = !busy && words.isNotBlank()) { Text(Words.t("Ask…")) }
         }
         said?.let { Text(it, color = Hall.bad, style = MaterialTheme.typography.bodySmall) }
         if (price != null) {
             Text(Recall.priceLine(price), Modifier.padding(top = 6.dp), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onAskYes, enabled = !busy) { Text("Ask it") }
-                TextButton(onAskNo) { Text("Not now") }
+                Button(onAskYes, enabled = !busy) { Text(Words.t("Ask it")) }
+                TextButton(onAskNo) { Text(Words.t("Not now")) }
             }
         }
         if (answer != null) {
             Text(answer.answer.ifBlank { answer.words }, Modifier.padding(top = 6.dp), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
-            if (answer.quotes.isNotEmpty()) Fold("Where it came from (${answer.quotes.size})") {
+            if (answer.quotes.isNotEmpty()) Fold(Words.t("Where it came from ({quotes})", "quotes" to answer.quotes.size)) {
                 for (q in answer.quotes) Text("“${q.text}” · ${q.title}", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
         found?.let { f ->
-            if (f.pieces.isEmpty()) Text("Nothing found. Try other words.", Modifier.padding(top = 6.dp), color = Hall.muted,
+            if (f.pieces.isEmpty()) Text(Words.t("Nothing found. Try other words."), Modifier.padding(top = 6.dp), color = Hall.muted,
                 style = MaterialTheme.typography.bodySmall)
             for (p in f.pieces.take(12)) Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(p.title, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
@@ -253,7 +254,7 @@ fun DocumentsView(words: String, found: RecallFound?, price: RecallAnswer?, answ
 fun DocumentsListCard(v: com.meztking.roundtable.data.DocumentsList) {
     Panel(Modifier.fillMaxWidth()) {
         Text(com.meztking.roundtable.data.Words.t("YOUR DOCUMENTS"), style = Label, color = Hall.muted)
-        if (v.words.isNotBlank()) Text(v.words, color = Hall.text, style = MaterialTheme.typography.bodyMedium)
+        if (v.words.isNotBlank()) Text(Words.t(v.words), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
         for (d in v.documents.take(40)) Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(d.heading, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -288,9 +289,9 @@ fun TeamScreen(api: Api?, onBack: () -> Unit) {
         } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = friendly(e) }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onBack) { Text("← Back", color = Hall.muted) }
-        Text("Your team", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
-        if (api == null) { Text("Connect your PC or start the harness on this phone to see your team.", color = Hall.warn); return@Column }
+        TextButton(onBack) { Text(Words.t("← Back"), color = Hall.muted) }
+        Text(Words.t("Your team"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+        if (api == null) { Text(Words.t("Connect your PC or start the harness on this phone to see your team."), color = Hall.warn); return@Column }
         listening?.let { ListeningLine(it) }
         problem?.let { ErrorLine(it) {} }
         agents?.let { v ->

@@ -193,7 +193,7 @@ class HubBackend(private val hub: GitHubHub, override val identity: String) : Ba
                 status = if (high > 0 || (p.id == identity && unread > 0)) "waiting" else "idle",
                 statusText = when {
                     doc.isEmpty -> "no status page yet"
-                    high > 0 -> "$high high-priority to-do" + if (high > 1) "s" else ""
+                    high > 0 -> Words.plural(high, "{n} high-priority to-do", "{n} high-priority to-dos")
                     doc.updated.isNotEmpty() -> "idle · ${ago(doc.updated)}"
                     else -> "idle"
                 },

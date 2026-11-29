@@ -115,10 +115,14 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
   above the chat but no longer the old planner chat with / commands (`ui/ChatTab.kt` kept, not shown); the day files
   grow (folding months is 1.5.1); the phone answering by itself can't open a project's files, only what the hub
   holds. → 1.5.1.
-- **The phone in other languages and right to left** (28 November, wave 9): the desktop's language tables and the
-  sweep are in; the phone's Part B (the tables copied into the APK, plural forms, right to left checked on a real
-  screen) was not started, and the tables themselves are made by the coordinator's paid translation run. → wave 9,
-  helper 4 Part B.
+- **The phone in other languages, what 1.7.5 leaves** (29 November): the phone's Part B is built (the tables in
+  the APK, `Words.t` on every screen string, plural forms, Settings → Language, right to left). Left: the phone's
+  own sentences (about 720 a language) show in English until a top-up run (`python -m roundtable.translate --config
+  … --lang <code> --confirm`, only the missing ones; priced at about $0.40 for all eleven, nothing run yet); sentences
+  the phone builds in `data/` (status lines such as "1 question, 1 to-do", plan states, group headings) and what the
+  PC sends are translated only where they match a table sentence exactly; right to left was checked on Robolectric
+  screenshots, not on a real phone; the PC shares its language through `settings/shared.yaml` from 1.7.5, so an
+  older PC never offers it. → 1.7.x.
 - **Wave 8 untried on real machines** (27 November, 1.4.0): a real EXE's window picture (`winshot`), an
   emulator started, an APK opened and pictured; links into a task's copy on a real `node_modules` (Windows
   junctions); the editor, Open as PDF and Talk in the frozen app's window; engines installing themselves; the

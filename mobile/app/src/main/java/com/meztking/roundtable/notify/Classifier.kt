@@ -1,5 +1,6 @@
 package com.meztking.roundtable.notify
 
+import com.meztking.roundtable.data.Words
 import com.meztking.roundtable.data.Ask
 import com.meztking.roundtable.data.HallState
 import com.meztking.roundtable.data.NeedView
@@ -23,7 +24,9 @@ object NewsKind {
     const val IDLE = "idle"
     val ALL = listOf(FINISHED, NEEDS_YOU, FAILED, MONEY, IDLE)
 
-    fun name(kind: String) = when (kind) {
+    fun name(kind: String): String = Words.t(nameInEnglish(kind))
+
+    private fun nameInEnglish(kind: String) = when (kind) {
         FINISHED -> "Finished"
         NEEDS_YOU -> "Needs you"
         FAILED -> "Something stopped"
@@ -32,7 +35,9 @@ object NewsKind {
         else -> kind
     }
 
-    fun hint(kind: String) = when (kind) {
+    fun hint(kind: String): String = Words.t(hintInEnglish(kind))
+
+    private fun hintInEnglish(kind: String) = when (kind) {
         FINISHED -> "A project has built everything in its plan."
         NEEDS_YOU -> "A question, a plan to approve, a command to allow, a to-do or letters."
         FAILED -> "A task didn't work and waits for you to say what to do."
@@ -126,18 +131,18 @@ object Classifier {
 
     private fun forAWhile(secs: Long): String {
         val mins = secs / 60
-        if (mins < 120) return "$mins minutes"
+        if (mins < 120) return Words.plural(mins, "{n} minute", "{n} minutes")
         val hours = mins / 60
-        return if (hours < 48) "$hours hours" else "${hours / 24} days"
+        return if (hours < 48) Words.plural(hours, "{n} hour", "{n} hours") else Words.plural(hours / 24, "{n} day", "{n} days")
     }
 
     private fun words(n: NeedSnap): Pair<String, String> = when {
-        n.kind == NewsKind.MONEY && "credit" in n.text && "ran out" in n.text -> "${n.name}: an account is out of credit" to n.text
-        n.kind == NewsKind.MONEY -> "${n.name} reached its money limit" to n.text
-        n.kind == NewsKind.FAILED -> "${n.name}: a task stopped" to n.text
-        n.ask?.kind == "approve" -> "${n.name}: the plan is ready" to "Look at it, then approve it to start building."
-        n.ask?.kind == "command" -> "${n.name}: allow this step?" to (n.ask?.question?.ifBlank { null } ?: n.text)
-        else -> "${n.name} needs you" to n.text
+        n.kind == NewsKind.MONEY && "credit" in n.text && "ran out" in n.text -> Words.t("{name}: an account is out of credit", "name" to n.name) to n.text
+        n.kind == NewsKind.MONEY -> Words.t("{name} reached its money limit", "name" to n.name) to n.text
+        n.kind == NewsKind.FAILED -> Words.t("{name}: a task stopped", "name" to n.name) to n.text
+        n.ask?.kind == "approve" -> Words.t("{name}: the plan is ready", "name" to n.name) to Words.t("Look at it, then approve it to start building.")
+        n.ask?.kind == "command" -> Words.t("{name}: allow this step?", "name" to n.name) to (n.ask?.question?.ifBlank { null } ?: n.text)
+        else -> Words.t("{name} needs you", "name" to n.name) to n.text
     }
 
     /** The news between two snapshots. With no old one (the first look), only what waits now is news. */
@@ -149,13 +154,13 @@ object Classifier {
         for (p in new.projects) {
             val was = before[p.id]
             if (was != null && was.status != "done" && p.status == "done") {
-                out += News("finished:${p.id}:${p.last_activity}", NewsKind.FINISHED, p.id, p.name, "${p.name} is finished",
-                    if (p.total > 0) "All ${p.total} tasks done. Open it to try it." else "Everything is done. Open it to try it.")
+                out += News("finished:${p.id}:${p.last_activity}", NewsKind.FINISHED, p.id, p.name, Words.t("{name} is finished", "name" to p.name),
+                    if (p.total > 0) Words.plural(p.total, "All {n} tasks done. Open it to try it.", "All {n} tasks done. Open it to try it.") else Words.t("Everything is done. Open it to try it."))
             }
             val quiet = idleFor(p, at)
             if (quiet != null && was != null && idleFor(was, old?.at.orEmpty()) == null) {
-                out += News("idle:${p.id}:${p.last_activity}", NewsKind.IDLE, p.id, p.name, "${p.name} has been paused a while",
-                    "Nothing has happened for ${forAWhile(quiet)}. Open it to carry on.")
+                out += News("idle:${p.id}:${p.last_activity}", NewsKind.IDLE, p.id, p.name, Words.t("{name} has been paused a while", "name" to p.name),
+                    Words.t("Nothing has happened for {time}. Open it to carry on.", "time" to forAWhile(quiet)))
             }
         }
         val seen = mutableSetOf<String>()
