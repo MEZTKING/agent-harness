@@ -18,9 +18,9 @@ code, for builders.
 
 | Project | Features | Have | Partly | Missing | Planned (was Not wanted) | Not wanted |
 |---|---|---|---|---|---|---|
-| Munder Difflin | 93 | 90 | 1 | 0 | 0 | 2 |
+| Munder Difflin | 93 | 91 | 0 | 0 | 0 | 2 |
 | DSH Mobile + the DeepSeek Harness | 83 | 80 | 2 | 0 | 0 | 1 |
-| **Both** | **176** | **170** | **3** | **0** | **0** | **3** |
+| **Both** | **176** | **171** | **2** | **0** | **0** | **3** |
 
 *1.7.5 (29 November 2026): DS-73 to Have (the phone in eleven languages: the tables in the APK, `Words.t` on
 every screen string, plural forms, Settings → Language, right to left).*

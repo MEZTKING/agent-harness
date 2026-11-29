@@ -27,6 +27,13 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.5
+
+- **The office has its pictures.** On Home, tap Office beside Ring: each project gets a pixel-art room where the agents walk to their desks, work, and show a bubble when they need you. Made by Retro Diffusion and GPT's image model, and shipped with the app.
+- **The phone speaks eleven languages.** It follows the phone's own language, or one you pick in Settings → Language, or the same as your PC; Arabic reads right to left.
+- **Look at your projects on an iPhone** (off until you switch it on in Settings → Your phone): open the address in Safari and type the code from the PC. It only shows plans, progress, the feed and the chat; answering, approving and spending stay on the PC and the Android app.
+- **Pictures:** when an image model won't make a see-through background, the harness asks again with a plain colour and cuts it out itself.
+
 ### What's new in 1.7.4
 
 - **Work on your own GitHub projects.** In New project, tap **Work on something I already have**: choose one of your
