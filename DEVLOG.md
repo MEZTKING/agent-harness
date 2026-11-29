@@ -6,6 +6,12 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – The office's working figures: a stack of frames on a desk (the owner's screenshot) and how it's caught now
+
+- Seen by the owner on 1.7.5: a working figure drawn as a stack of frames. Cause: Retro Diffusion's `rd_animation__any_animation` returns a 4×4 sheet of 64-pixel frames; the manifest still said one row of 4, and `office.js` only stepped row 0. Fixed: `sheet: {cols: 4, rows: 4}` and the work loop steps all 16 frames.
+- Seen on looking again (it should have been seen before shipping): the working figures came with their own little desks and chairs, in front of the room's desks. Fixed: the work pieces asked for the figure alone, the desk spots moved behind the desks, and `office.js` draws seated figures first, then the desks over them, then everyone else. Remade the eight working loops (Retro Diffusion, about $2).
+- So it doesn't happen again: `test_every_shipped_picture_matches_its_frame_layout` (each picture splits into whole frames of the piece's size); `officeart.room_preview` draws the finished room as the app will (figures at desks, a walker, a bubble); pictures made on the PC are used only after the owner's "Use it" on that room (`room_ask`, `room_ok`, `art_dir`).
+
 ## 2026-11-29 – 1.7.6: Move this project to this PC
 
 - Asked (owner, about the Music Player built on a cloud machine): "the whole point was to be able to do the entire

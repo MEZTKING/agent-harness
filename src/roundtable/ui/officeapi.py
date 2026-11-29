@@ -75,6 +75,10 @@ def answer(app, body: dict[str, Any]) -> dict[str, Any]:
 
     choice = str(body.get("choice") or "")
     out, spent_file = officeart.paths(app)
+    if choice in ("use", "keep"):  # the finished room's card (officeart.room_ask)
+        officeart.room_ok(spent_file, choice == "use")
+        return {"done": True, "reply": "The office is in use on Home." if choice == "use"
+                else "The Ring stays. Remake a piece from its card, then look again."}
     if choice == "stop":
         officeart.stop(spent_file)
         return {"reply": "Stopped. Nothing more is made; the Ring stays on Home."}

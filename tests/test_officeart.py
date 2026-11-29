@@ -246,3 +246,70 @@ def test_the_sample_card_has_confirm_is_pc_only_and_goes_once_answered(tmp_path)
     assert ask["route"] == "/api/office/answer"
     officeart.stop(spent)
     assert officeart.sample_ask(app) is None
+
+
+def test_every_shipped_picture_matches_its_frame_layout():
+    """Each shipped office picture splits into whole frames of the piece's own size (29 November 2026: the
+    working animations came back as 4×4 sheets while the manifest said one row of 4, and a stack of frames was
+    drawn on a desk)."""
+    from PIL import Image
+
+    from roundtable import officeart
+
+    shipped = officeart.MANIFEST.parent
+    for p in officeart.manifest():
+        f = shipped / p["file"]
+        if not f.is_file():
+            continue
+        w, h = Image.open(f).size
+        sheet = p.get("sheet") or {"cols": 1, "rows": 1}
+        cols, rows = int(sheet.get("cols") or 1), int(sheet.get("rows") or 1)
+        assert w % cols == 0 and h % rows == 0, f"{p['id']}: {w}x{h} doesn't split into {cols}x{rows}"
+        if p.get("sheet"):
+            assert (w // cols, h // rows) == (int(p["width"]), int(p["height"])), (
+                f"{p['id']}: frames of {w // cols}x{h // rows}, the piece is {p['width']}x{p['height']}")
+
+
+def test_the_room_preview_draws_the_shipped_office(tmp_path):
+    """The finished-room picture is made from the shipped pieces: seated figures, desks, a walker and a bubble."""
+    import shutil
+
+    from PIL import Image
+
+    from roundtable import officeart
+
+    for f in officeart.MANIFEST.parent.glob("*.png"):
+        shutil.copy(f, tmp_path / f.name)
+    path = officeart.room_preview(tmp_path)
+    assert path is not None and path.is_file()
+    w, h = Image.open(path).size
+    room = officeart.layout()["room"]
+    assert (w, h) == (room["width"] * 3, room["height"] * 3)
+
+
+def test_made_art_is_used_only_after_a_look_at_the_finished_room(tmp_path):
+    import shutil
+
+    from roundtable import officeart
+
+    spent = tmp_path / "spend.jsonl"
+    for f in officeart.MANIFEST.parent.glob("*.png"):
+        shutil.copy(f, tmp_path / f.name)
+    st = officeart.state(spent)
+    st.update(approved=True, rest={"at": "now"}, room_asked="now", room_ok=False)
+    officeart._save_state(spent, st)
+
+    class App:  # paths(app) → the made pictures and the spend file
+        pass
+
+    import roundtable.officeart as oa
+    real = oa.paths
+    oa.paths = lambda app: (tmp_path, spent)
+    try:
+        assert oa.art_dir(App()) == oa.MANIFEST.parent  # not yet: the shipped room is used
+        ask = oa.sample_ask(App())
+        assert ask and ask["options"][0]["id"] == "use" and ask["picture"].startswith("data:image/png")
+        oa.room_ok(spent)
+        assert oa.art_dir(App()) == tmp_path  # after "Use it": the pictures made here
+    finally:
+        oa.paths = real

@@ -417,6 +417,7 @@ def make(provider, stage: str, out, spent_file) -> dict[str, Any]:
         else:
             st["rest"] = {"at": utcnow(), "usd": round(usd, 6), "made": len(made),
                           "missing": [x["id"] for x in skipped + failed]}
+            st["room_asked"], st["room_ok"] = utcnow(), False  # used once the owner has seen the finished room
         _save_state(spent_file, st)
     what = "sample sheet" if stage == "sample" else "rest of the office"
     words = f"Made {len(made)} piece{'s' if len(made) != 1 else ''} of the {what} for {_money(usd)}"
@@ -465,6 +466,79 @@ def _first_frame_size(im, piece: dict[str, Any]) -> tuple[int, int]:
     sheet = piece.get("sheet") or {}
     cols, rows = int(sheet.get("cols") or 1), int(sheet.get("rows") or 1)
     return max(1, im.width // cols), max(1, im.height // rows)
+
+
+def room_preview(out, files: dict[str, str] | None = None) -> Path | None:
+    """The finished room as the app draws it (office.js): the wall, windows, floor and props, every figure seated
+    behind a desk on its working loop's first frame, one walking in front, and a bubble – the picture to look at
+    before the art is used (29 November 2026: a working loop drawn as a stack of frames and figures with their own
+    desks were only seen once shipped). ``room-preview.png`` in ``out``, scaled up 3 times; None without Pillow or
+    without the pieces it needs."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    out = Path(out)
+    doc = {**layout(), "pieces": {p["id"]: p for p in manifest()}}
+    room = doc.get("room") or {}
+    W, H = int(room.get("width") or 384), int(room.get("height") or 216)
+
+    def pic(pid):
+        f = _find(out, pid, files) if pid else None
+        return Image.open(f).convert("RGBA") if f else None
+
+    def frame(pid, col=0, row=0):
+        im = pic(pid)
+        if im is None:
+            return None
+        sh = doc["pieces"].get(pid, {}).get("sheet") or {"cols": 1, "rows": 1}
+        fw, fh = im.width // int(sh.get("cols") or 1), im.height // int(sh.get("rows") or 1)
+        return im.crop((col * fw, row * fh, col * fw + fw, row * fh + fh))
+
+    def put(canvas, im, x, y, w=None, h=None):
+        if im is not None:
+            canvas.alpha_composite(im.resize((int(w or im.width), int(h or im.height)), Image.NEAREST), (int(x), int(y)))
+
+    wall, floor = pic(room.get("wall")), pic(room.get("floor"))
+    if wall is None or floor is None:
+        return None
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    wh = int(room.get("wall_height") or 64)
+    for x in range(0, W, 64):
+        put(img, wall, x, 0, 64, wh)
+    for x in room.get("windows_at") or []:
+        put(img, pic(room.get("window")), x, 0, 64, wh)
+    for y in range(wh, H, 64):
+        for x in range(0, W, 64):
+            put(img, floor, x, y, 64, 64)
+    props = doc.get("props") or []
+
+    def prop(p):
+        d = doc["pieces"].get(p["piece"], {}).get("draw")
+        put(img, pic(p["piece"]), p["x"], p["y"], *(d or (None, None)))
+
+    for p in props:
+        if p["piece"] != "desk":
+            prop(p)
+    actor = doc.get("actor") or {}
+    aw, ah = actor.get("draw") or [48, 48]
+    fx, fy = actor.get("feet") or [24, 44]
+    agents = list((doc.get("agents") or {}).values())
+    for (sx, sy), ag in zip((doc.get("spots") or {}).get("desk") or [], agents):
+        put(img, frame(ag.get("work")), sx - fx, sy - fy, aw, ah)
+    for p in props:
+        if p["piece"] == "desk":
+            prop(p)
+    mid = ((doc.get("spots") or {}).get("middle") or [[W // 2, H - 40]])[0]
+    if agents:
+        put(img, frame(agents[-1].get("walk")), mid[0] - fx, mid[1] - fy, aw, ah)
+        bub = next(iter((doc.get("bubbles") or {}).values()), None)
+        if bub:
+            d = doc["pieces"].get(bub, {}).get("draw") or [20, 20]
+            put(img, pic(bub), mid[0] - d[0] / 2, mid[1] - fy - d[1] - int(actor.get("bubble_above") or 0) + 12, *d)
+    path = out / "room-preview.png"
+    img.resize((W * 3, H * 3), Image.NEAREST).save(path)
+    return path
 
 
 def sample_sheet(out, files: dict[str, str] | None = None) -> Path | None:
@@ -529,7 +603,12 @@ def art_dir(app=None) -> Path | None:
     dirs = []
     if app is not None:
         try:
-            dirs.append(paths(app)[0])
+            out, spent_file = paths(app)
+            st = state(spent_file)
+            # pictures made here are used once the owner has looked at the finished room (room_ok); older
+            # installs that finished before this check keep theirs
+            if st.get("room_ok") or not st.get("rest") or st.get("room_ok") is None and not st.get("room_asked"):
+                dirs.append(out)
         except Exception:  # noqa: BLE001 - no home folder (a bare app in tests)
             pass
     dirs.append(MANIFEST.parent)
@@ -549,6 +628,37 @@ def _complete(d: Path) -> bool:
 def ready(app=None) -> bool:
     """Whether the office has its pictures (else the switch is hidden and the Ring stays)."""
     return art_dir(app) is not None
+
+
+def room_ask(out: Path, spent_file: Path, st: dict[str, Any]) -> dict[str, Any] | None:
+    """The finished room to look at before the made pictures are used (29 November 2026: mistakes were only seen
+    once shipped). Use it, or keep the Ring and remake pieces from their cards."""
+    from .asks import _ask
+
+    pic = room_preview(out, st.get("files"))
+    if pic is None:
+        return None
+    with _LOCK:
+        st2 = state(spent_file)
+        if not st2.get("room_asked"):
+            st2["room_asked"] = utcnow()
+            _save_state(spent_file, st2)
+    opts = [{"id": "use", "label": "Use it", "description": "Home's Office view shows this room from now on."},
+            {"id": "keep", "label": "Not yet", "description": "The Ring stays. Remake any piece that looks wrong, "
+                                                             "then look again."}]
+    ask = _ask("officeart", "office_art", "Office art", "Here is the finished office. Use it?", opts,
+               recommended="use", detail="Every agent at a desk, one walking with a bubble – as Home will show it.",
+               source={"room_at": st.get("rest", {}).get("at", "")}, pc_only=True, route="/api/office/answer")
+    ask["allow_other"] = False
+    ask["picture"] = data_url(pic)
+    return ask
+
+
+def room_ok(spent_file, ok: bool = True) -> None:
+    with _LOCK:
+        st = state(spent_file)
+        st["room_ok"] = bool(ok)
+        _save_state(spent_file, st)
 
 
 def data_url(p: Path) -> str:
@@ -583,6 +693,8 @@ def sample_ask(app) -> dict[str, Any] | None:
         return None
     st = state(spent_file)
     sample = st.get("sample") or {}
+    if st.get("approved") and st.get("rest") and not st.get("room_ok") and not st.get("stopped"):
+        return room_ask(out, spent_file, st)
     if not sample or st.get("approved") or st.get("stopped"):
         return None
     spent_now = spent(spent_file)
