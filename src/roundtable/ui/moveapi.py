@@ -1,6 +1,7 @@
 """Move this project to this PC (1.7.6; projectmove.py). Registered through FEATURE_APIS.
 
     GET  /api/move?name=<hub name>              the card: {name, folder, here, can_move, words, bundle, builder}
+    POST /api/move {name, check: true}         the card again, nothing moved (the phone's conformance check)
     POST /api/move {name, use_saved?}           one tap: a job that asks the other computer for a fresh copy (or uses
                                                 the newest one it sent, when it's off), unpacks it into the projects
                                                 folder and claims the project; its result {path, folder, words}
@@ -63,6 +64,9 @@ def move(app, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "")
     if not name:
         raise _err("Say which project to move.")
+    if body.get("check"):
+        with app.hub_lock:
+            return projectmove.view(hub, name, app.projects_dir)
     if not app.agent:
         raise _err("This computer has no name in the hub yet. Connect the hub in Settings first.")
     with app.hub_lock:

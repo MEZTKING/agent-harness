@@ -800,7 +800,7 @@ def view(hub, hub_name: str, projects_dir: Path, me: dict[str, str] | None = Non
         out.update(can_move=True, words=f"Brings it here from the copy {who} sent on {out['bundle']['when']}: "
                                         "its files, plan, tasks and history.")
     else:
-        out.update(can_move=False, words=f"{who} hasn't sent a copy yet. Open {sync.NAME} there once and it sends one.")
+        out.update(can_move=False, words=f"{who[:1].upper() + who[1:]} hasn't sent a copy yet. Open {sync.NAME} there once and it sends one.")
     return out
 
 
