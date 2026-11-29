@@ -64,6 +64,7 @@ import com.meztking.roundtable.data.Source
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
+import com.meztking.roundtable.data.Words
 
 /** A button with a tooltip (long-press) saying what it does. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,8 +93,8 @@ private fun TopBar(title: String, onBack: () -> Unit, onRefresh: (() -> Unit)? =
 @Composable
 fun ConnectionsContent(rows: List<ConnectionRow>, hubSet: Boolean, phoneJoined: Boolean, busy: String?, onBack: () -> Unit, onAction: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TopBar("Your computers", onBack, onRefresh = { onAction("refresh") }, busy = busy == "refresh")
-        Text("Everything set up here works at once. The Table shows each project once, read from the most direct place: this phone, then your PC, then the hub.",
+        TopBar(Words.t("Your computers"), onBack, onRefresh = { onAction("refresh") }, busy = busy == "refresh")
+        Text(Words.t("Everything set up here works at once. The Table shows each project once, read from the most direct place: this phone, then your PC, then the hub."),
             style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         for (r in rows) Panel(Modifier.fillMaxWidth(), highlight = r.set && r.ok == false) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -105,30 +106,30 @@ fun ConnectionsContent(rows: List<ConnectionRow>, hubSet: Boolean, phoneJoined: 
             Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 when (r.source) {
-                    Source.PHONE -> if (!r.set) TipButton("Set up on this phone", "Downloads ${Brand.NAME} to run on the phone itself.", main = true) { onAction("phone.setup") }
+                    Source.PHONE -> if (!r.set) TipButton(Words.t("Set up on this phone"), "Downloads ${Brand.NAME} to run on the phone itself.", main = true) { onAction("phone.setup") }
                     else {
-                        if (hubSet && !phoneJoined) TipButton(if (busy == "join") "Joining…" else "Join my hub",
+                        if (hubSet && !phoneJoined) TipButton(if (busy == "join") Words.t("Joining…") else Words.t("Join my hub"),
                             "Gives the harness on this phone your hub's address and GitHub token, so it syncs with your PC. Nothing to type.",
                             main = true, enabled = busy == null) { onAction("phone.join") }
-                        TipButton("Harness on this phone", "Start, stop, its log and updates.") { onAction("phone.open") }
+                        TipButton(Words.t("Harness on this phone"), "Start, stop, its log and updates.") { onAction("phone.open") }
                     }
-                    Source.PC -> if (!r.set) TipButton("Pair with your PC", "Opens the camera: point it at the code ${Brand.NAME} shows on your PC.", main = true) { onAction("pc.pair") }
+                    Source.PC -> if (!r.set) TipButton(Words.t("Pair with your PC"), "Opens the camera: point it at the code ${Brand.NAME} shows on your PC.", main = true) { onAction("pc.pair") }
                     else {
-                        if (r.ok == false) TipButton(if (busy == "find") "Looking…" else "Look for it",
+                        if (r.ok == false) TipButton(if (busy == "find") Words.t("Looking…") else Words.t("Look for it"),
                             "Looks for your PC on this Wi-Fi, in case its address changed. Only your own PC's answer is used.",
                             main = true, enabled = busy == null) { onAction("pc.find") }
-                        TipButton("Pair again", "Scan a new code, for example after reinstalling ${Brand.NAME}.") { onAction("pc.pair") }
-                        TextButton(onClick = { onAction("pc.remove") }) { Text("Unpair", color = Hall.bad) }
+                        TipButton(Words.t("Pair again"), "Scan a new code, for example after reinstalling ${Brand.NAME}.") { onAction("pc.pair") }
+                        TextButton(onClick = { onAction("pc.remove") }) { Text(Words.t("Unpair"), color = Hall.bad) }
                     }
-                    Source.HUB -> if (!r.set) TipButton("Add the hub", "Paste a GitHub token that can read and write your hub repository.", main = true) { onAction("hub.add") }
+                    Source.HUB -> if (!r.set) TipButton(Words.t("Add the hub"), "Paste a GitHub token that can read and write your hub repository.", main = true) { onAction("hub.add") }
                     else {
-                        TipButton("Replace token", "Paste a new GitHub token, for example when the old one expires.") { onAction("hub.add") }
-                        TextButton(onClick = { onAction("hub.remove") }) { Text("Remove", color = Hall.bad) }
+                        TipButton(Words.t("Replace token"), "Paste a new GitHub token, for example when the old one expires.") { onAction("hub.add") }
+                        TextButton(onClick = { onAction("hub.remove") }) { Text(Words.t("Remove"), color = Hall.bad) }
                     }
                 }
             }
         }
-        Text("Commands go to the computer that has the project. When it's off they wait in the hub, and it picks them up when it's on.",
+        Text(Words.t("Commands go to the computer that has the project. When it's off they wait in the hub, and it picks them up when it's on."),
             style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         Spacer(Modifier.height(24.dp))
     }
@@ -160,10 +161,10 @@ private fun num(v: Double?, whole: Boolean): String = when {
 fun SharedSettingsContent(load: Load<SharedSettings>, from: String, saving: Boolean, onBack: () -> Unit, onRefresh: () -> Unit, onSave: (SharedSettings) -> Unit) {
     val s = load.data
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TopBar("Shared settings", onBack, onRefresh, busy = load.loading)
-        Text("The same on every computer: your PC, this phone and any other that joins the hub.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+        TopBar(Words.t("Shared settings"), onBack, onRefresh, busy = load.loading)
+        Text(Words.t("The same on every computer: your PC, this phone and any other that joins the hub."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         if (load.error != null) ErrorLine(load.error, onRefresh)
-        if (s == null) { if (load.loading) Loading("Reading the settings…"); return@Column }
+        if (s == null) { if (load.loading) Loading(Words.t("Reading the settings…")); return@Column }
         val limits = remember(s) { mutableStateMapOf<String, String>().apply { SharedSettings.LIMITS.keys.forEach { k -> put(k, num(s.limits[k], SharedSettings.whole(k))) } } }
         var pilot by remember(s) { mutableStateOf(s.autopilot) }
         var cap by remember(s) { mutableStateOf(num(s.autopilotCap, false)) }
@@ -171,42 +172,42 @@ fun SharedSettingsContent(load: Load<SharedSettings>, from: String, saving: Bool
         val roles = remember(s) { mutableStateMapOf<String, String>().apply { s.roles.forEach { put(it.role, it.model) } } }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("SPENDING LIMITS", style = Label)
+            Text(Words.t("Spending limits").uppercase(), style = Label)
             Spacer(Modifier.height(6.dp))
             SharedSettings.LIMITS.forEach { (k, words) ->
                 OutlinedTextField(limits[k].orEmpty(), { limits[k] = it.filter { c -> c.isDigit() || c == '.' } }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(words) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    label = { Text(Words.t(words)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         }
         Panel(Modifier.fillMaxWidth()) {
-            Text("AUTOPILOT", style = Label)
+            Text(Words.t("Autopilot").uppercase(), style = Label)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Answer questions while I'm away")
-                    Text("It picks the recommended answer; money pauses always wait for you.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+                    Text(Words.t("Answer questions while I'm away"))
+                    Text(Words.t("It picks the recommended answer; money pauses always wait for you."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
                 }
                 Switch(pilot, { pilot = it })
             }
             OutlinedTextField(cap, { cap = it.filter { c -> c.isDigit() || c == '.' } }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Most it may spend while on (US \$)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                label = { Text(Words.t("Most it may spend while on (US \$)")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         }
         Panel(Modifier.fillMaxWidth()) {
-            Text("SET OF MODELS", style = Label)
-            Text("Which set builds a project unless the project says otherwise.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            Text(Words.t("Set of models").uppercase(), style = Label)
+            Text(Words.t("Which set builds a project unless the project says otherwise."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             Spacer(Modifier.height(6.dp))
             val opts = (s.profiles + profile).filter { it.isNotBlank() }.distinct()
-            if (opts.isEmpty()) Text("No sets of models named yet.", color = Hall.muted)
+            if (opts.isEmpty()) Text(Words.t("No sets of models named yet."), color = Hall.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 opts.forEach { p -> FilterChip(profile == p, { profile = p }, label = { Text(p.replaceFirstChar { it.uppercase() }) }) }
             }
         }
         Panel(Modifier.fillMaxWidth()) {
-            Text("WHO DOES WHICH JOB", style = Label)
-            Text("Tap a model to choose another. If it fails, the job falls back to the next model it knows.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
-            if (s.roles.isEmpty()) Text("No jobs listed yet.", color = Hall.muted)
+            Text(Words.t("Who does which job").uppercase(), style = Label)
+            Text(Words.t("Tap a model to choose another. If it fails, the job falls back to the next model it knows."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            if (s.roles.isEmpty()) Text(Words.t("No jobs listed yet."), color = Hall.muted)
             s.roles.forEach { r: RoleChoice ->
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Text(r.label, style = MaterialTheme.typography.titleSmall, color = Hall.text)
+                    Text(Words.t(r.label), style = MaterialTheme.typography.titleSmall, color = Hall.text)
                     Text(r.role, style = MaterialTheme.typography.bodySmall, color = Hall.muted)
                     Picker(roles[r.role].orEmpty(), r.choices) { roles[r.role] = it }
                 }
@@ -219,10 +220,11 @@ fun SharedSettingsContent(load: Load<SharedSettings>, from: String, saving: Bool
                 roles = s.roles.map { it.copy(model = roles[it.role] ?: it.model) },
             ))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Save for every computer")
+            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(Words.t("Save for every computer"))
         }
-        Text(listOf(from, if (s.updatedAt.isNotBlank()) "changed ${com.meztking.roundtable.data.ago(s.updatedAt)}" + (if (s.updatedBy.isNotBlank()) " by ${s.updatedBy}" else "") else "")
-            .filter { it.isNotBlank() }.joinToString(" · ") + ". Changes go straight to your PC, or through the hub when it's off.",
+        Text(listOf(from, if (s.updatedAt.isNotBlank()) (if (s.updatedBy.isNotBlank()) Words.t("changed {ago} by {who}", "ago" to com.meztking.roundtable.data.ago(s.updatedAt), "who" to s.updatedBy)
+            else Words.t("changed {ago}", "ago" to com.meztking.roundtable.data.ago(s.updatedAt))) else "")
+            .filter { it.isNotBlank() }.joinToString(" · ") + ". " + Words.t("Changes go straight to your PC, or through the hub when it's off."),
             style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         Spacer(Modifier.height(24.dp))
     }
@@ -233,10 +235,10 @@ fun SharedSettingsContent(load: Load<SharedSettings>, from: String, saving: Bool
 fun ProjectSettingsContent(id: String, load: Load<ProjectSettingsView>, saving: Boolean, onBack: () -> Unit, onRefresh: () -> Unit, onSave: (Map<String, String>) -> Unit) {
     val v = load.data
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TopBar("Settings: $id", onBack, onRefresh, busy = load.loading)
-        Text("This project only. They win over the shared settings.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+        TopBar(Words.t("Settings: {id}", "id" to id), onBack, onRefresh, busy = load.loading)
+        Text(Words.t("This project only. They win over the shared settings."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         if (load.error != null) ErrorLine(load.error, onRefresh)
-        if (v == null) { if (load.loading) Loading("Reading the settings…"); return@Column }
+        if (v == null) { if (load.loading) Loading(Words.t("Reading the settings…")); return@Column }
         v.errors.forEach { Text(it, color = Hall.bad, style = MaterialTheme.typography.bodySmall) }
         val drafts = remember(v) { mutableStateMapOf<String, String>().apply { v.items.forEach { put(it.key, ProjectSettings.draft(it)) } } }
         // the money and the checking first; the rest behind More (short first, details on request)
@@ -250,7 +252,7 @@ fun ProjectSettingsContent(id: String, load: Load<ProjectSettingsView>, saving: 
         }
         Button(onClick = { onSave(drafts.toMap()) }, enabled = !saving, modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Save")
+            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(Words.t("Save"))
         }
         v.warnings.forEach { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         Spacer(Modifier.height(24.dp))
@@ -280,7 +282,7 @@ private fun ModelsPanel(m: com.meztking.roundtable.data.ProjectModels, draft: St
                     FilterChip(picked.size == 1 && picked[0].equals(c.ref, ignoreCase = true), { onPick(c.ref) },
                         label = {
                             Column {
-                                Text(c.label)
+                                Text(Words.t(c.label))
                                 Text(c.price, style = MaterialTheme.typography.labelSmall, color = Hall.muted)
                             }
                         })
@@ -293,7 +295,7 @@ private fun ModelsPanel(m: com.meztking.roundtable.data.ProjectModels, draft: St
 @Composable
 private fun SettingField(s: ProjectSetting, text: String, onChange: (String) -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
-        Text(s.label, style = MaterialTheme.typography.titleSmall, color = Hall.text)
+        Text(Words.t(s.label), style = MaterialTheme.typography.titleSmall, color = Hall.text)
         Text(s.description, style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         Spacer(Modifier.height(6.dp))
         when (s.type) {
@@ -355,19 +357,19 @@ fun ConnectionsScreen(
     confirm?.let { what ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirm = null },
-            title = { Text(if (what == "pc.remove") "Unpair this phone?" else "Remove the GitHub token?") },
+            title = { Text(if (what == "pc.remove") Words.t("Unpair this phone?") else Words.t("Remove the GitHub token?")) },
             text = {
-                Text(if (what == "pc.remove") "The phone forgets your PC. To use it again, pair again from ${Brand.NAME}."
-                else "The phone forgets the token. Delete it on GitHub too if you no longer need it.")
+                Text(if (what == "pc.remove") Words.t("The phone forgets your PC. To use it again, pair again from {app}.", "app" to Brand.NAME)
+                else Words.t("The phone forgets the token. Delete it on GitHub too if you no longer need it."))
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (what == "pc.remove") vm.unpair() else vm.removeHub()
                     confirm = null
                     onChanged()
-                }) { Text(if (what == "pc.remove") "Unpair" else "Remove", color = Hall.bad) }
+                }) { Text(if (what == "pc.remove") Words.t("Unpair") else Words.t("Remove"), color = Hall.bad) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(Words.t("Keep")) } },
             containerColor = Hall.panelHi,
         )
     }

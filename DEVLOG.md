@@ -6,6 +6,26 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – The phone's own sentences translated (1.7.5)
+
+- The top-up the phone's languages needed (owner: "Do the phone translations"): only the missing sentences, 983–1030 a language, all eleven; nothing left English. The harness counted $0.48; the real DeepSeek balance went from $11.52 to $11.13 (39 cents).
+
+## 2026-11-29 – The office has its pictures (MD-29 to Have)
+
+- Asked (owner): the office art sample and the rest, "thorough and very good", GPT's image model allowed.
+- Retro Diffusion: the sample ($0.70) and two remakes ($0.31) after the first working animation drew another person; the rest ($2.58), four pieces again after the owner's top-up ($0.62), the floor twice ($0.12, it read as bricks, then too bright). GPT (`openai/gpt-5.4-image-2` through OpenRouter, `providers/chat_images.py`, the magenta cut-out, then shrunk to the sprite sizes on a palette taken from the Retro Diffusion pieces): nine props tried ($2.30 with one test). Chosen by eye in the real app (Home → Office): GPT's desk, shelf, terminal, door, sofa, whiteboard and plant; Retro Diffusion's figures, bubbles, wall, floor, window (GPT drew a cupboard) and mailbox.
+- Shipped next to the manifest (`ui/static/office/*.png`, `officeart.art_dir` finds them), so every install shows the office without paying again. About $6.63 in all (Retro Diffusion $4.33, OpenRouter $2.30).
+- Open (plans/gaps.md): GPT pieces were made by a script outside the harness (scratchpad `gpt_props.py`); the office-art command should offer a second image model per piece itself.
+
+## 2026-11-29 – The office art: renamed styles, the working figure drawn from its own walk
+
+- Asked (owner): "Do … the office art sample and the rest". The quote first: Retro Diffusion now names its animation styles with `rd_` in front (`rd_animation__four_angle_walking`, `rd_animation__any_animation`, the latter 64×64 only). The manifest uses the new names (work pieces 64×64; office.js scales a frame to its draw box), and `officeart.quote` takes the `rd_` name when only that is offered. Quote: $3.90 in all ($0.70 sample, $3.20 rest).
+- Sample ($0.70): good wall, desk, shelf and walk; the working animation was another person in a painted room, the tick faint. Fixed: a work piece has `from: {piece: <agent>-walk}` – `officeart._input_from` sends the walk's first frame as the input image, `remove_bg`; a bolder tick prompt. Remade maelin-work ($0.25) and bubble-tick ($0.06): the same figure now. Spent $1.01 of the $10 cap. The rest waits for the owner's yes to the new sheet.
+
+## 2026-11-29 – Two timing-tight PC-main tests loosened (1.7.4's release run)
+
+- `test_writes_are_kept_at_once_and_pushed_together` used a 0.3 s quiet window; on Windows CI each git write took longer, so the push went before the third write and the release run (v1.7.4) stopped. Now 3 s (at most 30 s), waiting up to 20 s. Earlier today `test_the_phones_github_copy_of_a_tap_the_pc_already_did_is_skipped` was made to wait for the first reply. Neither was a fault in the app.
+
 ## 2026-11-29 – 1.7.4 on Windows: the GitHub key helper is a .cmd there
 
 - The pull request's Windows tests failed `test_the_askpass_helper_has_no_key_and_answers_from_memory` with WinError 193: Windows can't start a `#!/bin/sh` file. `ghrepos._Login` now writes `askpass.cmd` on Windows (`_ASKPASS_CMD`: Username → x-access-token, else the key from git's own environment; no key in the file).

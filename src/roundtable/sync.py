@@ -793,7 +793,20 @@ def local_snapshot(harness_path: Path | None, home: Path) -> dict[str, Any]:
                         for r, spec in roles.items()}
     st = autopilot.load(home)
     out["autopilot"] = {"on": bool(st["on"]), "until": st["until"], "cap": float(st["spend_cap_usd"])}
+    lang = _language_here()
+    if lang:
+        out["language"] = lang  # the app's language (Settings → Language): the phone can follow it
     return out
+
+
+def _language_here() -> str | None:
+    """The language this machine's app shows (None when it can't be read)."""
+    try:
+        from . import words
+
+        return words.load_settings()["lang"] or None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def read_shared(hub) -> dict[str, Any] | None:
@@ -837,6 +850,13 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
         from .improve import wallet
 
         out["learning"] = {"allowance_usd_per_week": wallet.clean_allowance(learning["allowance_usd_per_week"])}
+    lang = values.get("language")
+    if isinstance(lang, str) and lang.strip():
+        from . import words
+
+        code = lang.strip()
+        if code == words.DEFAULT or code in words.LANGS:
+            out["language"] = code
     roles = values.get("roles")
     if isinstance(roles, dict):
         out["roles"] = {}
@@ -867,6 +887,7 @@ def for_apps(shared: dict[str, Any] | None, profiles: list[str]) -> dict[str, An
             "autopilot": {"on": bool(ap.get("on")), "cap": ap.get("cap"), "until": ap.get("until")},
             "default_profile": shared.get("default_profile"), "profiles": profiles, "roles": roles,
             "style": shared.get("style"), "learning": shared.get("learning"),
+            "language": shared.get("language") or "",
             "updated_at": shared.get("changed_at", ""), "updated_by": shared.get("changed_by_name")
             or shared.get("changed_by", ""), "updated_by_seat": shared.get("changed_by", "")}
 
@@ -936,6 +957,14 @@ def apply_shared(shared: dict[str, Any], harness_path: Path | None, home: Path, 
             if here != values["learning"]["allowance_usd_per_week"]:
                 wallet.save_allowance(harness_path, values["learning"]["allowance_usd_per_week"])
                 done.append("learning's allowance")
+    if values.get("language") and values["language"] != _language_here():
+        try:
+            from . import words
+
+            words.save_settings(lang=values["language"])
+            done.append("language")
+        except Exception:  # noqa: BLE001
+            pass
     ap = values.get("autopilot")
     if ap is not None:
         st = autopilot.load(home)
@@ -993,7 +1022,7 @@ def change_shared(hub, changes: dict[str, Any], harness_path: Path | None, home:
     """The owner changed shared settings in the app: this machine first, then the hub (last change wins)."""
     current = {**local_snapshot(harness_path, home), **{k: v for k, v in (read_shared(hub) or {}).items()
                                                          if k in ("limits", "autopilot", "default_profile", "roles",
-                                                                  "style", "learning")}}
+                                                                  "style", "learning", "language")}}
     clean = _clean(changes)
     if "limits" in clean:
         clean["limits"] = {**(current.get("limits") or {}), **clean["limits"]}

@@ -99,7 +99,7 @@ def test_the_quote_sums_right_and_spends_nothing():
 
 
 def test_a_quote_over_eight_dollars_trims_and_says_what_went():
-    rd = FakeRD(prices={"rd_core__topdown": 0.35, "animation__four_angle_walking": 0.3, "animation__any_animation": 0.3})
+    rd = FakeRD(prices={"rd_core__topdown": 0.35, "rd_animation__four_angle_walking": 0.3, "rd_animation__any_animation": 0.3})
     q = officeart.quote(rd)
     assert q["ok"] and q["total_usd"] <= officeart.TRIM_AT
     gone = [x["id"] for x in q["left_out"]]
@@ -111,7 +111,7 @@ def test_a_quote_over_eight_dollars_trims_and_says_what_went():
 
 
 def test_a_quote_that_cannot_get_under_the_line_is_not_ok():
-    q = officeart.quote(FakeRD(prices={"animation__any_animation": 1.2}))
+    q = officeart.quote(FakeRD(prices={"rd_animation__any_animation": 1.2}))
     assert not q["ok"] and "Even with pieces left out" in q["words"] and q["left_out"]
 
 

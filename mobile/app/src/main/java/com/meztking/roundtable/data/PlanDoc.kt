@@ -47,7 +47,7 @@ data class PlanDoc(
         val done = tasks.count { it.status == "done" }
         val n = tasks.size
         return when {
-            finished -> if (n > 0) "Finished – $n task${if (n == 1) "" else "s"}" else "Finished"
+            finished -> if (n > 0) Words.plural(n, "Finished – {n} task", "Finished – {n} tasks") else Words.t("Finished")
             waitingForOwner -> openChoices.let { if (it > 0) "Waiting for you: $it to answer" else "Ready for you to approve" }
             tasks.any { it.status == "failed" } -> "Stopped: a task needs you"
             tasks.any { it.status == "running" } -> "Building task ${(done + 1).coerceAtMost(n)} of $n"

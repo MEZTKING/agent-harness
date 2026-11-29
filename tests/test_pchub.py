@@ -54,13 +54,15 @@ def _wait(cond, s=10.0):
 def test_writes_are_kept_at_once_and_pushed_together(tmp_path):
     bare = _bare(tmp_path)
     store = GitStore(tmp_path / "pc", remote=str(bare))
-    bg = store.background(quiet_s=0.3, most_s=5)
+    # a quiet window wide enough that a slow CI machine's three writes all land inside it (0.3 s was too tight on
+    # Windows: each write took longer than the window, so the first push went before the third write)
+    bg = store.background(quiet_s=3, most_s=30)
     try:
         for i in range(3):
             store.write_json({f"messages/m{i}.json": {"n": i}}, f"message {i}")
         assert store.read_json("messages/m2.json") == {"n": 2}  # kept on the PC straight away
         assert bg.waiting == 3 and "message 0" not in _remote_log(bare)  # not on GitHub yet
-        assert _wait(lambda: bg.waiting == 0)
+        assert _wait(lambda: bg.waiting == 0, s=20.0)
         assert {"message 0", "message 1", "message 2"} <= set(_remote_log(bare))
         assert bg.pushes == 1  # three changes, one push
         assert pchub.words(bg.status()) == "GitHub has a copy of everything."

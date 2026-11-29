@@ -18,9 +18,12 @@ code, for builders.
 
 | Project | Features | Have | Partly | Missing | Planned (was Not wanted) | Not wanted |
 |---|---|---|---|---|---|---|
-| Munder Difflin | 93 | 90 | 1 | 0 | 0 | 2 |
-| DSH Mobile + the DeepSeek Harness | 83 | 79 | 3 | 0 | 0 | 1 |
-| **Both** | **176** | **169** | **4** | **0** | **0** | **3** |
+| Munder Difflin | 93 | 91 | 0 | 0 | 0 | 2 |
+| DSH Mobile + the DeepSeek Harness | 83 | 80 | 2 | 0 | 0 | 1 |
+| **Both** | **176** | **171** | **2** | **0** | **0** | **3** |
+
+*1.7.5 (29 November 2026): DS-73 to Have (the phone in eleven languages: the tables in the APK, `Words.t` on
+every screen string, plural forms, Settings → Language, right to left).*
 
 *1.6.0 (28 November 2026): MD-90 to Have (the eleven tables are made). DS-73 stays Partly (the phone's own tables).
 New in 1.6.0 beyond both projects: the asset finder (ready-made art, models, sounds and fonts, with thumbnails),
@@ -29,7 +32,7 @@ VoiceStudio sound and voices, and a project kept to the models the owner chooses
 *Wave 9 (1.5.0, 28 November 2026): every Planned row is built. To Have: MD-64, MD-91, DS-06 (not needed: This
 phone does it), DS-38, DS-44 and DS-46. Partly: MD-29 (the office waits for its pictures, the coordinator's paid
 run), MD-90 and DS-73 (the language tables, the coordinator's paid run, and the phone's Part B), DS-70 (built,
-off until the owner's yes) and DS-47 (the owner's own no).*
+off until the owner's yes; 1.7.5: off unless switched on in Settings, read-only) and DS-47 (the owner's own no).*
 
 *Wave 9, step 0 (28 November 2026): the phone's Part B (commit 4d0e2e6) brought DS-13, DS-16, DS-31 and
 DS-83 to Have. Still Partly: DS-44 (the phone's countdown and hold, wave 9 helper 4) and DS-47 (the owner's
@@ -100,7 +103,7 @@ it's first in the ranking below.
 
 | # | Feature | What it does for you | Theirs | Roundtable |
 |---|---|---|---|---|
-| MD-29 | The office floor in pixel art | Agents walk to the shelf, the terminal, the mailbox | `src/renderer/src/scene/office`, LimeZu tiles | **Partly: built, waiting for its pictures** (1.5.0, wave 9, w9-office): the scene from what the harness knows (`office.py` `scene`), the art's manifest, quote, sample sheet and $10 cap (`officeart.py`, `ui/officeapi.py`, `roundtable office-art`), the view that only places pictures (`ui/static/office.js`) and the Ring or Office switch on Home (`hall.js`). The pictures are made by Retro Diffusion in the coordinator's paid run (the sample first, the rest only after the owner's yes); until then Home shows the Ring |
+| MD-29 | The office floor in pixel art | Agents walk to the shelf, the terminal, the mailbox | `src/renderer/src/scene/office`, LimeZu tiles | **Have** (1.7.5: the pictures made and shipped, 29 November 2026; built in 1.5.0, wave 9, w9-office): the scene from what the harness knows (`office.py` `scene`), the art's manifest, quote, sample sheet and $10 cap (`officeart.py`, `ui/officeapi.py`, `roundtable office-art`), the view that only places pictures (`ui/static/office.js`) and the Ring or Office switch on Home (`hall.js`). The pictures are made by Retro Diffusion in the coordinator's paid run (the sample first, the rest only after the owner's yes); until then Home shows the Ring |
 | MD-30 | What each agent is doing, at a glance | Thinking, working, blocked, done | `SPEC.md` §4, `components/AgentCard.tsx` | **Have**: seat status in words (`ui/hall.py`, `ui/roundtable.py`) |
 | MD-31 | "Looping" and "compacting" states | The floor shows when the safety layer steps in | CHANGELOG "New avatar states" | **Have** (1.4.0, wave 8): Watch has a line for each safety stop and each compaction (`session.py` step kind "guard", `guard_line`) |
 | MD-32 | Live terminal for every agent | Watch the real output byte for byte, type into it | `components/PtyTerminalView.tsx`, `src/main/pty.ts` | **Have** (beta on Windows): a project's Command line tab on the PC, and each task's command as it prints with a Stop (`terminal.py`, `harness/livecmd.py`, wave 3) |
@@ -317,10 +320,10 @@ calls are in `docs/PROTOCOL.md` (`session/*`, `subagents/*`, `job/*`, `terminal/
 | DS-67 | Answer from the notification | Allow or reject without opening the app | inspiration.md (their four-line rule) | **Have**: answer buttons on the notification (wave 1) |
 | DS-68 | The app updates itself | Downloaded, checked against checksum and signature, installed | `app/update/` | **Have**: `mobile/.../update/` (borrowed and credited) |
 | DS-69 | Tablets, foldables, Chromebooks | The layout follows the window | `ui/adaptive/ShellPlan.kt`, `docs/ADAPTIVE.md` | **Have** (1.4.0, wave 8): (beta) the shell splits at a foldable's hinge (`mobile/.../ui/adaptive/Hinge.kt`, Jetpack WindowManager in `MainActivity.kt`) |
-| DS-70 | iPhone | The same app on iOS | `iosApp/`, `docs/IOS.md` | **Partly: built, switched off until the owner's yes** (1.5.0, wave 9, w9-local): no real iPhone app; the phone's screens as a page an iPhone on the same Wi-Fi opens at `/m/` (`webphone.py`, `ui/webphoneapi.py`, `static/webphone/`), built switched off (`webphone.ADVISED = False`) until Fable's advice on the certificate warning and the owner's yes |
+| DS-70 | iPhone | The same app on iOS | `iosApp/`, `docs/IOS.md` | **Partly: built; off unless switched on in Settings; read-only** (1.7.5): no real iPhone app; a page an iPhone on the same Wi-Fi opens at `/m/` (`webphone.py`, `ui/webphoneapi.py`, `static/webphone/`) showing plans, progress, the feed and the chat. Off by default (Settings → Your phone → Let an iPhone look at your projects); the PC refuses every write from it (`webphone.READ_ROUTES`); a one-time code (2 minutes, single use, 5 tries), a 7-day Secure HttpOnly SameSite=Strict cookie listed on the PC with Remove; home Wi-Fi only (Fable's advice, plans/notes-for-owner.md). Acting from an iPhone waits for a per-PC certificate profile or a real certificate (plans/gaps.md) |
 | DS-71 | A theme you tune | Accent colour, true black, text size | `ui/screens/settings`, `PRODUCT.md` | **Have**: accent colour, true black and text size (phone Comfort, wave 3) |
 | DS-72 | Haptics | The phone confirms a tap | CHANGELOG "Haptic strength" | **Have**: off, light or strong (phone Comfort, wave 3) |
-| DS-73 | Eleven languages, right to left | | `sharedUi/.../composeResources/values-*` | **Partly** (1.5.0, wave 9): the desktop half is built (as MD-90) and right to left is switched on the phone (`data/Words.kt` `rtl`); the desktop's eleven tables are made (1.6.0); left: the phone's Part B (the tables in the APK, plural forms, checked on a real screen) |
+| DS-73 | Eleven languages, right to left | | `sharedUi/.../composeResources/values-*` | **Have** (1.7.5): the desktop's eleven tables ship in the APK (`assets/lang/`, copied from `ui/static/lang/` when it is built); the phone's words go through `data/Words.kt` (`Words.t`, `Words.plural` with CLDR plural forms for the eleven), Settings → Language (the phone's language by default, a pick, or the PC's through the shared settings), right to left for Arabic with the arrows mirrored; the phone's own sentences are in `en-GB.json` for the next top-up (about $0.40 for all eleven), English until then; checked on Robolectric screenshots, not yet on a real phone |
 | DS-74 | Dictation | Speak a message into the box; nothing sent until you send | `ui/voice/`, `ComposerDictation.kt` | **Have**: Speak in the message box (wave 2) |
 | DS-75 | One search field everywhere | Sessions, models, commands, plugins, schedules, files | CHANGELOG "One search field everywhere" | **Have**: one search field on the desktop and the phone (wave 2) |
 | DS-76 | Pull down to reload | | CHANGELOG 0.21.0 | **Have**: the Table refreshes (`TableScreen.kt`) |

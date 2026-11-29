@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import com.meztking.roundtable.data.Words
 
 /**
  * The message box: one box for a new idea, a note to the planner, a question and a letter. What's written is
@@ -149,7 +150,7 @@ fun ComposerBox(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Hall.panel).border(1.dp, Hall.line, RoundedCornerShape(10.dp))
                     .padding(4.dp),
             ) {
-                Text("FILES IN THE PROJECT", style = Label, modifier = Modifier.padding(6.dp))
+                Text(Words.t("Files in the project").uppercase(), style = Label, modifier = Modifier.padding(6.dp))
                 ui.atFiles.take(8).forEach { f ->
                     Text(f, fontFamily = com.meztking.roundtable.ui.theme.Mono, style = MaterialTheme.typography.bodySmall, color = Hall.text, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().clickable { onAtPick(f) }.padding(8.dp))
@@ -160,25 +161,25 @@ fun ComposerBox(
             ui.files.forEach { f -> FileChip(f, thumbs[f.id], onRemove = { onRemove(f.id) }) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Tip("Add photos from your gallery. Big photos are made smaller first.") {
-                OutlinedButton(onPhotos, enabled = !ui.sending) { Text("Photo") }
+            Tip(Words.t("Add photos from your gallery. Big photos are made smaller first.")) {
+                OutlinedButton(onPhotos, enabled = !ui.sending) { Text(Words.t("Photo")) }
             }
-            Tip("Add any file: a document, a list, a recording.") {
-                OutlinedButton(onFiles, enabled = !ui.sending) { Text("File") }
+            Tip(Words.t("Add any file: a document, a list, a recording.")) {
+                OutlinedButton(onFiles, enabled = !ui.sending) { Text(Words.t("File")) }
             }
-            if (!ui.textless && ui.canSpeak) Tip("Speak instead of typing. Your words appear in the box; nothing is sent until you press the button. " +
-                "The phone's own speech service does it, on the phone when it has your language.") {
-                OutlinedButton(onSpeak, enabled = !ui.sending) { Text("Speak") }
+            if (!ui.textless && ui.canSpeak) Tip(Words.t("Speak instead of typing. Your words appear in the box; nothing is sent until you press the button. " +
+                "The phone's own speech service does it, on the phone when it has your language.")) {
+                OutlinedButton(onSpeak, enabled = !ui.sending) { Text(Words.t("Speak")) }
             }
         }
         if (ui.showDelivery) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("It arrives", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            Text(Words.t("It arrives"), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             Delivery.entries.forEach { d ->
-                Tip(d.tip) { FilterChip(ui.delivery == d, { onDelivery(d) }, label = { Text(d.label) }) }
+                Tip(Words.t(d.tip)) { FilterChip(ui.delivery == d, { onDelivery(d) }, label = { Text(Words.t(d.label)) }) }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (ui.saved) "Draft kept" else "", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            Text(if (ui.saved) Words.t("Draft kept") else "", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.weight(1f))
             if (sendLabel != null) Button(onSend, enabled = !ui.sending && (ui.textless || ui.text.text.isNotBlank()),
                 colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
@@ -203,7 +204,7 @@ private fun FileChip(f: DraftFile, thumb: ImageBitmap?, onRemove: () -> Unit) {
             Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Hall.text, style = MaterialTheme.typography.bodySmall)
             Text(ComposerText.sizeWords(f.size), color = Hall.muted, style = MaterialTheme.typography.labelSmall)
         }
-        TextButton(onRemove, Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Text("✕", color = Hall.muted) }
+        TextButton(onRemove, Modifier.semantics { contentDescription = Words.t("Remove {name}", "name" to f.name) }) { Text("✕", color = Hall.muted) }
     }
 }
 
@@ -368,7 +369,7 @@ fun NewIdeaScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
                 onSend = { d, read -> sender!!.startIdea(d, read) },
                 onSent = onStarted,
                 onProblem = { notice = it },
-                placeholder = "What should be built? Who is it for, what must it do? Add a sketch or a photo if you like.",
+                placeholder = Words.t("What should be built? Who is it for, what must it do? Add a sketch or a photo if you like."),
                 sendLabel = "Make the plan",
             )
         },
@@ -378,12 +379,12 @@ fun NewIdeaScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
 @Composable
 fun NewIdeaContent(connected: Boolean, notice: String?, onBack: () -> Unit, box: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onBack) { Text("← Back", color = Hall.muted) }
-        Text("New idea", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
-        Text("Write it, say it, add photos. The planner makes a plan for you to check; nothing is built until you approve it. " +
-            "Making the plan costs a little, usually a few cents.", color = Hall.muted)
+        TextButton(onBack) { Text(Words.t("← Back"), color = Hall.muted) }
+        Text(Words.t("New idea"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+        Text(Words.t("Write it, say it, add photos. The planner makes a plan for you to check; nothing is built until you approve it. " +
+            "Making the plan costs a little, usually a few cents."), color = Hall.muted)
         if (connected) box()
-        else Text("New ideas with photos need your PC or the harness on this phone. Connect one in Settings → Connections.", color = Hall.warn)
+        else Text(Words.t("New ideas with photos need your PC or the harness on this phone. Connect one in Settings → Connections."), color = Hall.warn)
         if (notice != null) Text(notice, color = Hall.bad)
     }
 }

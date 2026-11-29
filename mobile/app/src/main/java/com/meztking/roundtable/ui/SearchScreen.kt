@@ -59,6 +59,7 @@ import com.meztking.roundtable.net.Api
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Panel
 import kotlinx.coroutines.delay
+import com.meztking.roundtable.data.Words
 
 /** What a tapped hit shows on the phone itself: the file around the words, a memory, or a saved note. */
 sealed interface Opened {
@@ -125,10 +126,10 @@ fun SearchView(
         Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Hall.gold) }
             Spacer(Modifier.width(4.dp))
-            Text("Search", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+            Text(Words.t("Search"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
         }
         OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-            enabled = available, placeholder = { Text("What are you looking for?") },
+            enabled = available, placeholder = { Text(Words.t("What are you looking for?")) },
             leadingIcon = { Icon(Icons.Filled.Search, null, tint = Hall.muted) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onRetry() }))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -138,18 +139,18 @@ fun SearchView(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!available) {
-                item { Text("Search needs your PC, or the harness on this phone. Connect one in Settings.", color = Hall.muted,
+                item { Text(Words.t("Search needs your PC, or the harness on this phone. Connect one in Settings."), color = Hall.muted,
                     modifier = Modifier.padding(vertical = 24.dp)) }
                 return@LazyColumn
             }
             if (result.error != null) item { ErrorLine(result.error, onRetry) }
             val r = result.data
             when {
-                query.isBlank() -> item { Text("Type a word or two. \"Quoted words\" must be together.", color = Hall.muted,
+                query.isBlank() -> item { Text(Words.t("Type a word or two. \"Quoted words\" must be together."), color = Hall.muted,
                     modifier = Modifier.padding(vertical = 12.dp)) }
-                r == null && result.loading -> item { Loading("Looking…") }
+                r == null && result.loading -> item { Loading(Words.t("Looking…")) }
                 r != null -> {
-                    item { Text(r.words, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+                    item { Text(Words.t(r.words), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
                     items(r.hits, key = { "${it.kind}|${it.where}|${it.title}|${it.open.id}|${it.open.file}|${it.open.task}" }) { hit ->
                         HitCard(hit, query, onHit)
                     }
@@ -201,10 +202,10 @@ fun SearchOpened(hit: SearchHit, opened: Load<Opened>, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text(hit.where, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
             if (opened.error != null) item { ErrorLine(opened.error) { onBack() } }
-            if (o == null && opened.loading) item { Loading("Opening it…") }
+            if (o == null && opened.loading) item { Loading(Words.t("Opening it…")) }
             when (o) {
                 is Opened.File -> {
-                    if (o.peek.words.isNotBlank()) item { Text(o.peek.words, color = Hall.muted) }
+                    if (o.peek.words.isNotBlank()) item { Text(Words.t(o.peek.words), color = Hall.muted) }
                     items(o.peek.lines.size) { i ->
                         val n = o.peek.from + i
                         Text("${n.toString().padStart(4)}  ${o.peek.lines[i]}", fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 12.sp,
@@ -213,12 +214,12 @@ fun SearchOpened(hit: SearchHit, opened: Load<Opened>, onBack: () -> Unit) {
                     }
                 }
                 is Opened.Text -> {
-                    if (o.words.isNotBlank() && o.words != hit.where) item { Text(o.words, color = Hall.muted) }
+                    if (o.words.isNotBlank() && o.words != hit.where) item { Text(Words.t(o.words), color = Hall.muted) }
                     item { MdBlocks(Markdown.parse(o.markdown)) }
                 }
                 null -> {}
             }
-            item { TextButton(onClick = onBack) { Text("Back to the results", color = Hall.gold) } }
+            item { TextButton(onClick = onBack) { Text(Words.t("Back to the results"), color = Hall.gold) } }
         }
     }
 }

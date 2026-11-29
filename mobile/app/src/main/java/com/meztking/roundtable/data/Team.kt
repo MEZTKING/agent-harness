@@ -94,8 +94,8 @@ object Team {
     fun usageLine(v: UsageView): String {
         val n = v.services.size
         if (n == 0) return "Nothing used yet."
-        return "${Money.usd(v.monthUsd)} this month across $n service${if (n == 1) "" else "s"}" +
-            if (v.reached.isNotEmpty()) ". ${v.reached.size} reached a limit." else "."
+        return Words.plural(n, "{usd} this month across {n} service", "{usd} this month across {n} services", "usd" to Money.usd(v.monthUsd)) +
+            if (v.reached.isNotEmpty()) ". " + Words.t("{n} reached a limit.", "n" to v.reached.size) else "."
     }
 
     /** Hiring: the PC's answer to "Give this job to…": its own sentence ("Saved Maelin.") and the agent as it is now. */

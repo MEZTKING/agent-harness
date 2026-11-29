@@ -38,6 +38,7 @@ import com.meztking.roundtable.net.FoundPc
 import com.meztking.roundtable.ui.theme.Hall
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /** Where a look on the Wi-Fi stands. */
 data class FindPcState(val looking: Boolean = false, val found: List<FoundPc> = emptyList(), val problem: String? = null, val looked: Boolean = false)
@@ -74,28 +75,28 @@ fun FindPcCard(onFound: (FoundPc) -> Unit, modifier: Modifier = Modifier, look: 
 fun FindPcContent(state: FindPcState, modifier: Modifier = Modifier, onLook: () -> Unit, onPick: (FoundPc) -> Unit) {
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Find my PC on the Wi-Fi", style = MaterialTheme.typography.titleSmall, color = Hall.goldBright)
+            Text(Words.t("Find my PC on the Wi-Fi"), style = MaterialTheme.typography.titleSmall, color = Hall.goldBright)
             Spacer(Modifier.width(8.dp))
             TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                tooltip = { PlainTooltip { Text("New, and not yet tried on many home networks. If it finds nothing, scan the QR code instead.") } },
+                tooltip = { PlainTooltip { Text(Words.t("New, and not yet tried on many home networks. If it finds nothing, scan the QR code instead.")) } },
                 state = rememberTooltipState()) {
-                Text("Beta", style = MaterialTheme.typography.labelSmall, color = Hall.muted)
+                Text(Words.t("Beta"), style = MaterialTheme.typography.labelSmall, color = Hall.muted)
             }
         }
-        Text("For when there's no QR code to scan, or your PC's address has changed.",
+        Text(Words.t("For when there's no QR code to scan, or your PC's address has changed."),
             style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = onLook, enabled = !state.looking, modifier = Modifier.fillMaxWidth()) {
             if (state.looking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             else Icon(Icons.Filled.Wifi, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (state.looking) "Looking…" else if (state.looked) "Look again" else "Look for my PC")
+            Text(if (state.looking) Words.t("Looking…") else if (state.looked) Words.t("Look again") else Words.t("Look for my PC"))
         }
         state.problem?.let { Text(it, color = Hall.bad, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
         if (state.found.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
-            Text(if (state.found.size == 1) "Found one. Tap it, then type the code shown on the PC."
-                else "Found ${state.found.size}. Tap yours, then type the code shown on it.",
+            Text(if (state.found.size == 1) Words.t("Found one. Tap it, then type the code shown on the PC.")
+                else Words.t("Found {found}. Tap yours, then type the code shown on it.", "found" to state.found.size),
                 style = MaterialTheme.typography.bodySmall, color = Hall.text)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
                 for (pc in state.found) {
@@ -106,7 +107,7 @@ fun FindPcContent(state: FindPcState, modifier: Modifier = Modifier, onLook: () 
                             Text(pc.name.ifBlank { "A PC" }, style = MaterialTheme.typography.bodyLarge, color = Hall.text)
                             Text(pc.host, style = MaterialTheme.typography.bodySmall, color = Hall.muted)
                         }
-                        Text("Use", style = MaterialTheme.typography.labelLarge, color = Hall.goldBright)
+                        Text(Words.t("Use"), style = MaterialTheme.typography.labelLarge, color = Hall.goldBright)
                     }
                 }
             }

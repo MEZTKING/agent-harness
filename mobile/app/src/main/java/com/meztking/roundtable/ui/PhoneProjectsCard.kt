@@ -45,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.meztking.roundtable.data.Words
 
 /**
  * Harness on this phone, Projects (DS-55): get a repository by its address, bring in a zip or a folder from the
@@ -91,31 +92,31 @@ fun PhoneProjectsCard(projects: PhoneProjects, names: () -> List<String>, runnin
     }
 
     Panel(Modifier.fillMaxWidth()) {
-        Text("PROJECTS", style = Label)
+        Text(Words.t("Projects").uppercase(), style = Label)
         Spacer(Modifier.height(8.dp))
         if (!running) {
-            Text("Start the harness on this phone to add or share projects.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            Text(Words.t("Start the harness on this phone to add or share projects."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             return@Panel
         }
-        OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Repository address (https://…)") }, singleLine = true)
+        OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text(Words.t("Repository address (https://…)")) }, singleLine = true)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(private, { private = it })
             Spacer(Modifier.height(0.dp))
-            Text("  Private: use my project key", style = MaterialTheme.typography.bodySmall)
+            Text(Words.t("  Private: use my project key"), style = MaterialTheme.typography.bodySmall)
         }
-        Text("A private repository uses the project key saved in Keys, never the hub's.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        Text(Words.t("A private repository uses the project key saved in Keys, never the hub's."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { work("Getting it…") { val d = projects.clone(url, useKey = private); url = ""; "${d.name} is on this phone." } },
                 enabled = !busy && url.startsWith("https://"),
-                colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text("Get it") }
-            OutlinedButton(onClick = { pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }, enabled = !busy) { Text("Import a zip") }
-            OutlinedButton(onClick = { pickFolder.launch(null) }, enabled = !busy) { Text("Import a folder") }
+                colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(Words.t("Get it")) }
+            OutlinedButton(onClick = { pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }, enabled = !busy) { Text(Words.t("Import a zip")) }
+            OutlinedButton(onClick = { pickFolder.launch(null) }, enabled = !busy) { Text(Words.t("Import a folder")) }
         }
         line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Hall.muted) }
         if (list.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("Share a project as a zip (without the harness's own files or anything that looks like a key):", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            Text(Words.t("Share a project as a zip (without the harness's own files or anything that looks like a key):"), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (n in list) TextButton(onClick = { work("Packing $n…") { shareProject(ctx, projects, n) } }, enabled = !busy) { Text(n) }
             }

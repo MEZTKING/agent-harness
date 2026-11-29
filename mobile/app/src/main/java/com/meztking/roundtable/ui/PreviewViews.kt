@@ -38,6 +38,7 @@ import com.meztking.roundtable.data.Preview
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Mono
+import com.meztking.roundtable.data.Words
 
 /** A richer look at a file: a notebook, an archive's list, an office file's text, or Play for a video or a song. */
 @Composable
@@ -46,9 +47,9 @@ fun PreviewBody(p: FilePreview, onPlay: () -> Unit) {
         if (p.note.isNotBlank() && p.preview.isNotBlank()) Text(p.note, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         when (p.preview) {
             "video", "audio" -> {
-                Text(if (p.preview == "video") "A video. It plays in the phone's own player." else "A sound. It plays in the phone's own player.",
+                Text(if (p.preview == "video") Words.t("A video. It plays in the phone's own player.") else Words.t("A sound. It plays in the phone's own player."),
                     color = Hall.text)
-                Button(onPlay) { Text("Play") }
+                Button(onPlay) { Text(Words.t("Play")) }
             }
             "notebook" -> NotebookView(p)
             "archive" -> ArchiveView(p)
@@ -59,10 +60,11 @@ fun PreviewBody(p: FilePreview, onPlay: () -> Unit) {
 
 @Composable
 private fun NotebookView(p: FilePreview) {
-    Text("A notebook: ${p.cells.size} cell${if (p.cells.size == 1) "" else "s"}. It is never run here; outputs are what the file kept.",
+    Text(Words.plural(p.cells.size, "A notebook: {n} cell. It is never run here; outputs are what the file kept.",
+        "A notebook: {n} cells. It is never run here; outputs are what the file kept."),
         color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     for (c in p.cells) Cell(c, p.language)
-    if (p.more > 0) Text("And ${p.more} more cells, not shown.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    if (p.more > 0) Text(Words.t("And {more} more cells, not shown.", "more" to p.more), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -95,13 +97,13 @@ private fun Cell(c: NbCell, language: String) {
 private fun ArchiveView(p: FilePreview) {
     Text(Preview.archiveLine(p), color = if (p.unsafe > 0) Hall.warn else Hall.text, style = MaterialTheme.typography.bodyMedium)
     for (e in p.entries.take(400)) Row(Modifier.fillMaxWidth()) {
-        Text((if (e.folder) "📁 " else "") + e.name + if (e.unsafe) "  (outside the folder)" else "", Modifier.weight(1f),
+        Text((if (e.folder) "📁 " else "") + e.name + if (e.unsafe) Words.t("  (outside the folder)") else "", Modifier.weight(1f),
             color = if (e.unsafe) Hall.bad else Hall.text, fontFamily = Mono, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!e.folder) Text(Files.size(e.size), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     }
     val left = maxOf(p.count, p.entries.size) - minOf(p.entries.size, 400)
-    if (left > 0) Text("And $left more, not shown.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-    Text("Nothing is unpacked: this is only the list.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    if (left > 0) Text(Words.t("And {left} more, not shown.", "left" to left), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    Text(Words.t("Nothing is unpacked: this is only the list."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -114,10 +116,10 @@ private fun OfficeView(p: FilePreview) {
     }
     for (s in p.sheets) { Text(s.name.uppercase(), style = Label, color = Hall.muted); SmallTable(s.rows) }
     for (s in p.slides) {
-        Text("Slide ${s.n}: ${s.title}", color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(Words.t("Slide {n}: {title}", "n" to s.n, "title" to s.title), color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         for (l in s.lines) Text(l, color = Hall.text, style = MaterialTheme.typography.bodySmall)
     }
-    Text("A simple view: the PC shows it exactly, as a PDF.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+    Text(Words.t("A simple view: the PC shows it exactly, as a PDF."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -135,7 +137,7 @@ private fun SmallTable(rows: List<List<String>>) {
 fun FindInFileBar(text: String, words: String, onWords: (String) -> Unit) {
     val hits = remember(text, words) { FindInFile.hits(text, words) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(words, onWords, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Find in this file") })
+        OutlinedTextField(words, onWords, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(Words.t("Find in this file")) })
         val line = FindInFile.countLine(hits, words)
         if (line.isNotBlank()) Text(line, color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         for (h in hits.take(200)) Row {

@@ -117,7 +117,7 @@ object Files {
         val n = log.commands.size
         if (n == 0) return "No commands yet: they show here as the tasks run them."
         val bad = log.commands.count { it.passed == false }
-        return "$n command${if (n == 1) "" else "s"}" + if (bad > 0) ", $bad didn't work." else ", all worked."
+        return Words.plural(n, "{n} command", "{n} commands") + if (bad > 0) ", " + Words.t("{n} didn't work.", "n" to bad) else ", " + Words.t("all worked.")
     }
 
     /** The folded line of one command: a mark, the command, then what happened and when. */
@@ -163,12 +163,12 @@ object JsonTree {
     private fun node(key: String?, e: JsonElement, budget: IntArray): JsonNode = when (e) {
         is JsonObject -> {
             budget[0]--
-            JsonNode(key, "{ ${e.size} field${if (e.size == 1) "" else "s"} }", null, "object",
+            JsonNode(key, "{ " + Words.plural(e.size, "{n} field", "{n} fields") + " }", null, "object",
                 if (budget[0] < 0) emptyList() else e.entries.map { (k, v) -> node(k, v, budget) })
         }
         is JsonArray -> {
             budget[0]--
-            JsonNode(key, "[ ${e.size} item${if (e.size == 1) "" else "s"} ]", null, "array",
+            JsonNode(key, "[ " + Words.plural(e.size, "{n} item", "{n} items") + " ]", null, "array",
                 if (budget[0] < 0) emptyList() else e.map { node(null, it, budget) })
         }
         is JsonNull -> JsonNode(key, "", "null", "null", emptyList())

@@ -44,6 +44,7 @@ import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import com.meztking.roundtable.work.Watch
+import com.meztking.roundtable.data.Words
 
 @Composable
 fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() -> Unit)? = null, onComputers: () -> Unit = {}, onShared: () -> Unit = {},
@@ -60,10 +61,10 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Settings", style = MaterialTheme.typography.headlineSmall, color = Hall.goldBright)
+        Text(Words.t("Settings"), style = MaterialTheme.typography.headlineSmall, color = Hall.goldBright)
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("YOUR COMPUTERS", style = Label)
+            Text(Words.t("Your computers").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
             val b = app.backend()
             val rows = connectionRows(ConnInputs(
@@ -77,36 +78,36 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
             rows.forEach { Text(it.line, color = if (it.ok == false) Hall.bad else if (it.set) Hall.text else Hall.muted, style = MaterialTheme.typography.bodyMedium) }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onComputers) { Text("Open") }
-                OutlinedButton(onClick = onConnect) { Text(if (hasHub || link != null) "Add the hub or a PC" else "Set up") }
+                Button(onClick = onComputers) { Text(Words.t("Open")) }
+                OutlinedButton(onClick = onConnect) { Text(if (hasHub || link != null) Words.t("Add the hub or a PC") else Words.t("Set up")) }
             }
         }
 
         if (onTeam != null) Panel(Modifier.fillMaxWidth()) {
-            Text("YOUR TEAM", style = Label)
+            Text(Words.t("Your team").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
-            Text("Your agents, what they have used, when your PC last listened, and Find or Ask in your documents.",
+            Text(Words.t("Your agents, what they have used, when your PC last listened, and Find or Ask in your documents."),
                 style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onTeam) { Text("Open") }
+            OutlinedButton(onClick = onTeam) { Text(Words.t("Open")) }
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("SHARED SETTINGS", style = Label)
+            Text(Words.t("Shared settings").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
-            Text("Spending limits, autopilot, the set of models and who does which job: the same on every computer.",
+            Text(Words.t("Spending limits, autopilot, the set of models and who does which job: the same on every computer."),
                 style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = onShared, enabled = app.backend() != null) { Text("Open") }
+            OutlinedButton(onClick = onShared, enabled = app.backend() != null) { Text(Words.t("Open")) }
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("WHO YOU ARE IN THE HUB", style = Label)
+            Text(Words.t("Who you are in the hub").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
-            Text("Letters you write are sent as this project, and letters to it are yours.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
-            OutlinedTextField(identity, { identity = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Identity") })
+            Text(Words.t("Letters you write are sent as this project, and letters to it are yours."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            OutlinedTextField(identity, { identity = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(Words.t("Identity")) })
             Spacer(Modifier.height(6.dp))
-            Button(onClick = { store.identity = identity.ifBlank { "me" }; identity = store.identity; changed() }, enabled = identity != store.identity) { Text("Save") }
+            Button(onClick = { store.identity = identity.ifBlank { "me" }; identity = store.identity; changed() }, enabled = identity != store.identity) { Text(Words.t("Save")) }
         }
 
         // what the harness learned, with an Undo on each line: the PC's lab, else this phone's own harness (Hub mode has none)
@@ -123,6 +124,16 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
 
         if (onComfort != null) ComfortEntry(com.meztking.roundtable.data.Comfort.get(ctx), onComfort)
 
+        // Settings → Language: the phone's own language by default, or one the owner picks, or the PC's
+        val comfort = com.meztking.roundtable.data.Comfort.get(ctx)
+        var pcLanguage by remember { mutableStateOf<String?>(null) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            pcLanguage = runCatching { app.backend()?.sharedSettings()?.language?.ifBlank { null } }.getOrNull()
+        }
+        LanguagePanel(comfort.language,
+            languageOptions(com.meztking.roundtable.data.Language.available(ctx), Words.forLocale(java.util.Locale.getDefault()), pcLanguage),
+            com.meztking.roundtable.data.Language.byModel(ctx)) { comfort.pickLanguage(it) }
+
         Panel(Modifier.fillMaxWidth()) {
             NotifySettingsPanel()
         }
@@ -130,10 +141,10 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
         BatteryPanel(rememberBatteryChecks(), onOpen = { BatteryChecklist.open(ctx) })
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("ABOUT", style = Label)
+            Text(Words.t("About").uppercase(), style = Label)
             Spacer(Modifier.height(8.dp))
             UpdateAbout()
-            Text("Released with ${Brand.NAME} of the same version.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            Text(Words.t("Released with {app} of the same version.", "app" to Brand.NAME), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -141,10 +152,10 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
     confirm?.let { what ->
         AlertDialog(
             onDismissRequest = { confirm = null },
-            title = { Text(if (what == "pc") "Unpair this phone?" else "Remove the GitHub token?") },
+            title = { Text(if (what == "pc") Words.t("Unpair this phone?") else Words.t("Remove the GitHub token?")) },
             text = {
-                Text(if (what == "pc") "The phone forgets your PC. To use it again, pair again from ${Brand.NAME}. You can also remove this phone there."
-                else "The phone forgets the token. Delete it on GitHub too if you no longer need it.")
+                Text(if (what == "pc") Words.t("The phone forgets your PC. To use it again, pair again from {app}. You can also remove this phone there.", "app" to Brand.NAME)
+                else Words.t("The phone forgets the token. Delete it on GitHub too if you no longer need it."))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -154,9 +165,9 @@ fun SettingsScreen(onConnect: () -> Unit, onChanged: () -> Unit, onHarness: (() 
                     if (!store.configured) Watch.cancel(ctx)
                     confirm = null
                     changed()
-                }) { Text(if (what == "pc") "Unpair" else "Remove", color = Hall.bad) }
+                }) { Text(if (what == "pc") Words.t("Unpair") else Words.t("Remove"), color = Hall.bad) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(Words.t("Keep")) } },
             containerColor = Hall.panelHi,
         )
     }

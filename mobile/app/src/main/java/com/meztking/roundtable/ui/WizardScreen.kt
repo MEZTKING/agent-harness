@@ -26,6 +26,7 @@ import com.meztking.roundtable.data.WizardFlow
 import com.meztking.roundtable.net.Api
 import kotlinx.coroutines.launch
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 /**
  * A new project, card by card as on the PC (asks.py wizard_asks): what to make, "Make it like this" (links or names,
@@ -61,7 +62,7 @@ fun WizardScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
         WizardContent(mf, notice, onBack = { if (mf.at > 0) mine = mf.back() to pc else mine = null },
             onAnswer = { a, r -> mine = mf.answer(a.id, r) to pc }) {
             Composer(key = "new-idea", onSend = { d, read -> pcSender.startWizard(d, mf, read) }, onSent = onStarted,
-                onProblem = { notice = it }, placeholder = "What should change? A fix, something new, something faster…",
+                onProblem = { notice = it }, placeholder = Words.t("What should change? A fix, something new, something faster…"),
                 sendLabel = "Make the plan")
         }
         return
@@ -72,7 +73,7 @@ fun WizardScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
         tried = true
     }
     val f = flow
-    if (!tried) { Loading("Getting the questions…"); return }
+    if (!tried) { Loading(Words.t("Getting the questions…")); return }
     if (f == null || sender == null) { NewIdeaScreen(onBack, onStarted); return }
     WizardContent(f, notice, onBack = { if (f.at > 0) flow = f.back() else onBack() }, onAnswer = { a, r -> flow = f.answer(a.id, r) },
         onExisting = { picking = true }) {
@@ -81,7 +82,7 @@ fun WizardScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
             onSend = { d, read -> sender.startWizard(d, f, read) },
             onSent = onStarted,
             onProblem = { notice = it },
-            placeholder = "What should be built? Who is it for, what must it do? Add a sketch or a photo if you like.",
+            placeholder = Words.t("What should be built? Who is it for, what must it do? Add a sketch or a photo if you like."),
             sendLabel = "Make the plan",
         )
     }
@@ -94,13 +95,13 @@ private fun ordered(f: WizardFlow) = f.copy(asks = f.asks.filter { !f.isIdea(it)
 fun WizardContent(f: WizardFlow, notice: String?, onBack: () -> Unit, onAnswer: (Ask, AskReply) -> Unit,
                   onExisting: (() -> Unit)? = null, box: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onBack) { Text("← Back", color = Hall.muted) }
-        Text("New project", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
-        Text("Step ${f.step}. Nothing is built until you approve the plan; making the plan costs a little, usually a few cents.",
+        TextButton(onBack) { Text(Words.t("← Back"), color = Hall.muted) }
+        Text(Words.t("New project"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+        Text(Words.t("Step {step}. Nothing is built until you approve the plan; making the plan costs a little, usually a few cents.", "step" to f.step),
             color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-        if (f.existing != null) Text("Yours: ${f.existing}", color = Hall.text, style = MaterialTheme.typography.bodyMedium)
+        if (f.existing != null) Text(Words.t("Yours: {existing}", "existing" to f.existing), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
         else if (onExisting != null && f.at == 0) TextButton(onExisting) {
-            Text("Work on something I already have → From GitHub", color = Hall.gold)
+            Text(Words.t("Work on something I already have → From GitHub"), color = Hall.gold)
         }
         val said = f.asks.take(f.at).mapNotNull { a -> f.said(a.id).takeIf { it.isNotBlank() }?.let { "${a.header}: $it" } }
         if (said.isNotEmpty()) Text(said.joinToString(" · "), color = Hall.text, style = MaterialTheme.typography.bodySmall)

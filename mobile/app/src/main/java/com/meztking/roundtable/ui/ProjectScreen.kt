@@ -79,6 +79,7 @@ import com.meztking.roundtable.ui.theme.ParchmentButtons
 import com.meztking.roundtable.ui.theme.Serif
 import com.meztking.roundtable.ui.theme.LocalComfort
 import com.meztking.roundtable.data.SentItem
+import com.meztking.roundtable.data.Words
 
 /** Everything the project screen draws, so it can be shown in previews and tests without a ViewModel. */
 data class ProjectUi(
@@ -154,8 +155,8 @@ fun ProjectScreen(ui: ProjectUi, a: ProjectActions, initialTab: Int = 0) {
                     updated?.let { "updated ${ago(it)}" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = Hall.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            a.files?.let { open -> TipIcon("This project's files", open) { Icon(Icons.Filled.Folder, "This project's files", tint = Hall.gold) } }
-            a.settings?.let { open -> TipIcon("This project's settings", open) { Icon(Icons.Filled.Settings, "This project's settings", tint = Hall.gold) } }
+            a.files?.let { open -> TipIcon(Words.t("This project's files"), open) { Icon(Icons.Filled.Folder, "This project's files", tint = Hall.gold) } }
+            a.settings?.let { open -> TipIcon(Words.t("This project's settings"), open) { Icon(Icons.Filled.Settings, "This project's settings", tint = Hall.gold) } }
             IconButton(onClick = a.refresh) { Icon(Icons.Filled.Refresh, "Refresh", tint = Hall.gold) }
         }
         val desc = ui.seat?.description?.ifBlank { null } ?: doc?.description
@@ -201,10 +202,10 @@ private fun StatusTab(status: Load<StatusDoc>, onRefresh: () -> Unit) {
             if (status.error != null) item { ErrorLine(status.error, onRefresh) }
             val doc = status.data
             when {
-                doc == null && status.loading -> item { Loading("Reading the status page…") }
+                doc == null && status.loading -> item { Loading(Words.t("Reading the status page…")) }
                 doc == null -> {}
                 doc.isEmpty -> item {
-                    Text("No status page yet. It appears once a session writes to this project's journal.", color = Hall.muted,
+                    Text(Words.t("No status page yet. It appears once a session writes to this project's journal."), color = Hall.muted,
                         modifier = Modifier.padding(vertical = 24.dp))
                 }
                 else -> {
@@ -240,10 +241,10 @@ private fun PlanTab(ui: ProjectUi, a: ProjectActions, rate: com.meztking.roundta
             if (plan.error != null) item { ErrorLine(plan.error, a.refresh) }
             val p = plan.data
             when {
-                p == null && plan.loading -> item { Loading("Reading the plan…") }
+                p == null && plan.loading -> item { Loading(Words.t("Reading the plan…")) }
                 p == null -> {}
                 p.doc == null && p.tasks.isEmpty() -> item {
-                    Text("No plan yet. A plan appears here when ${Brand.NAME} plans a run for this project.", color = Hall.muted,
+                    Text(Words.t("No plan yet. A plan appears here when {app} plans a run for this project.", "app" to Brand.NAME), color = Hall.muted,
                         modifier = Modifier.padding(vertical = 24.dp))
                 }
                 else -> calmPlan(p, ui, a, rate, onUndo)
@@ -263,7 +264,7 @@ data class PlanTop(val title: String, val state: String, val summary: String, va
             val finished = d?.finished ?: (p.runStatus == "done")
             val waiting = !finished && (d?.waitingForOwner ?: p.canApprove)
             val state = w?.state?.ifBlank { null } ?: d?.stateSentence() ?: when {
-                finished -> "Finished – ${tasks.size} task${if (tasks.size == 1) "" else "s"}"
+                finished -> Words.plural(tasks.size, "Finished – {n} task", "Finished – {n} tasks")
                 waiting -> "Waiting for you to approve it"
                 else -> p.runStatus.replace('_', ' ').replaceFirstChar { it.uppercase() }
             }
@@ -344,7 +345,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.calmPlan(p: PlanView,
     if (machine != null && !path.isNullOrBlank()) item(key = "assets") { AssetsCard(machine, path) }
     if (top.tasks.isNotEmpty()) {
         item(key = "tasks-head") {
-            SectionTitle("Tasks · ${top.tasks.count { it.status == "done" }} of ${top.tasks.size} done")
+            SectionTitle(Words.t("Tasks · {done} of {total} done", "done" to top.tasks.count { it.status == "done" }, "total" to top.tasks.size))
         }
         item(key = "tasks") { TaskLines(top.tasks, machine, path, onUndo) }
     }
@@ -391,7 +392,7 @@ private fun CheckingChoice(machine: com.meztking.roundtable.net.Api, path: Strin
     val view = v ?: return
     if (view.estimates.isEmpty()) return  // a plan made before the dial, or an older PC
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text("Checking", color = Hall.text, style = MaterialTheme.typography.titleSmall)
+        Text(Words.t("Checking"), color = Hall.text, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             T.LEVELS.forEach { lv ->
                 val on = lv == view.level
@@ -411,10 +412,10 @@ private fun CheckingChoice(machine: com.meztking.roundtable.net.Api, path: Strin
                 " of that, the next time it plans." else "")
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Use Maximum checking?") },
+            title = { Text(Words.t("Use Maximum checking?")) },
             text = { Text(words) },
-            confirmButton = { TextButton(onClick = { confirm = false; choose("maximum") }) { Text("Use Maximum") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { confirm = false; choose("maximum") }) { Text(Words.t("Use Maximum")) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(Words.t("Cancel")) } },
         )
     }
 }
@@ -434,8 +435,8 @@ private fun TaskLine(t: PlanDoc.PlanTask, onUndo: ((String) -> Unit)? = null, on
             overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
         // see which files would change back, then choose; it can be put back afterwards (the PC's rewind)
         // ask the model that built it, or change it with a new task (the price comes first)
-        if (onFollow != null) TextButton(onClick = { onFollow(t.id) }) { Text("Ask…", color = Hall.gold, maxLines = 1) }
-        if (onUndo != null) TextButton(onClick = { onUndo(t.id) }) { Text("Undo…", color = Hall.gold, maxLines = 1) }
+        if (onFollow != null) TextButton(onClick = { onFollow(t.id) }) { Text(Words.t("Ask…"), color = Hall.gold, maxLines = 1) }
+        if (onUndo != null) TextButton(onClick = { onUndo(t.id) }) { Text(Words.t("Undo…"), color = Hall.gold, maxLines = 1) }
     }
 }
 
@@ -445,24 +446,24 @@ private fun MoreAboutPlan(d: PlanDoc, showSummary: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     Panel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (open) "▾" else "▸", color = Hall.gold, modifier = Modifier.width(20.dp))
-            Text("More about this plan", Modifier.weight(1f), color = Hall.text, style = MaterialTheme.typography.titleSmall)
+            Text(Words.folded(open), color = Hall.gold, modifier = Modifier.width(20.dp))
+            Text(Words.t("More about this plan"), Modifier.weight(1f), color = Hall.text, style = MaterialTheme.typography.titleSmall)
         }
         if (!open) return@Panel
-        if (showSummary && d.intro.isNotEmpty()) Fold("What it will be") { MdBlocks(d.intro) }
-        if (d.decisions.isNotEmpty()) Fold("Choices (${d.decisions.size})") {
+        if (showSummary && d.intro.isNotEmpty()) Fold(Words.t("What it will be")) { MdBlocks(d.intro) }
+        if (d.decisions.isNotEmpty()) Fold(Words.t("Choices ({decisions})", "decisions" to d.decisions.size)) {
             d.decisions.forEach { dec ->
                 val pick = dec.options.firstOrNull { it.chosen } ?: dec.options.firstOrNull { it.recommended }
                 Text(styled("**${Markdown.plain(dec.question)}** ${pick?.label.orEmpty()}" +
                     if (dec.options.any { it.chosen }) " (your choice)" else " (recommended)"), style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (d.questions.isNotEmpty()) Fold("Questions (${d.questions.size})") {
+        if (d.questions.isNotEmpty()) Fold(Words.t("Questions ({questions})", "questions" to d.questions.size)) {
             d.questions.forEach { q ->
                 Text(styled("**${Markdown.plain(q.text)}** ${q.answer.ifBlank { "not answered yet" }}"), style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (d.ideas.isNotEmpty()) Fold("Ideas (${d.ideas.size})") {
+        if (d.ideas.isNotEmpty()) Fold(Words.t("Ideas ({ideas})", "ideas" to d.ideas.size)) {
             d.ideas.forEach { i ->
                 val word = when (i.state) { "accepted" -> "yes"; "rejected" -> "no thanks"; else -> "not decided" }
                 Text(styled("${Markdown.plain(i.text)} · $word"), style = MaterialTheme.typography.bodySmall)
@@ -485,10 +486,10 @@ private fun PlanButtons(project: String, sent: Map<String, String>, a: ProjectAc
     val comfort = LocalComfort.current
     Column(Modifier.fillMaxWidth()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (pending) Button({ a.command("revise", "revise", emptyMap()) }, enabled = "revise" !in sent) { Text("Update plan") }
-            if (canApprove && !pending) Button({ a.command("approve", "approve", emptyMap()) }, enabled = "approve" !in sent) { Text("Approve & start") }
+            if (pending) Button({ a.command("revise", "revise", emptyMap()) }, enabled = "revise" !in sent) { Text(Words.t("Update plan")) }
+            if (canApprove && !pending) Button({ a.command("approve", "approve", emptyMap()) }, enabled = "approve" !in sent) { Text(Words.t("Approve & start")) }
             TextButton({ writing = !writing }) {
-                Icon(Icons.Filled.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Tell the planner")
+                Icon(Icons.Filled.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(Words.t("Tell the planner"))
             }
         }
         val box = a.composer
@@ -506,20 +507,20 @@ private fun PlanButtons(project: String, sent: Map<String, String>, a: ProjectAc
                 onSent = { writing = false; problem = null; a.refresh() },
                 onProblem = { problem = it },
                 sender = box, project = a.path,
-                placeholder = "What should change?", sendLabel = "Add this note",
+                placeholder = Words.t("What should change?"), sendLabel = "Add this note",
             )
             problem?.let { Text(it, color = Hall.bad, style = MaterialTheme.typography.bodySmall) }
-            Text("Your notes and answers wait until you press Update plan.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            Text(Words.t("Your notes and answers wait until you press Update plan."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         } else if (writing) {
-            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth().heightIn(min = 80.dp), placeholder = { Text("What should change?") })
+            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth().heightIn(min = 80.dp), placeholder = { Text(Words.t("What should change?")) })
             Spacer(Modifier.height(6.dp))
             OutlinedButton({
                 a.command("note:${note.hashCode()}", "note", mapOf("text" to note.trim()))
                 comfort?.remember(project, SentItem(SentItem.NOTE, note.trim()))
                 note = ""; writing = false
             },
-                enabled = note.isNotBlank()) { Text("Add this note") }
-            Text("Your notes and answers wait until you press Update plan.", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+                enabled = note.isNotBlank()) { Text(Words.t("Add this note")) }
+            Text(Words.t("Your notes and answers wait until you press Update plan."), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         }
         (sent["approve"] ?: sent["revise"])?.let { SentLine(it) }
     }

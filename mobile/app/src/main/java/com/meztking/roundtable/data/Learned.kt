@@ -50,7 +50,7 @@ object Learned {
     /** The body of an undo: only the change's id (the phone can't do anything else). */
     fun undoBody(id: String): String = buildJsonObject { put("id", id) }.toString()
 
-    fun stateWords(state: String): String = STATES[state] ?: state.replace('_', ' ').replaceFirstChar { it.uppercase() }
+    fun stateWords(state: String): String = Words.t(STATES[state] ?: state.replace('_', ' ').replaceFirstChar { it.uppercase() })
 
     /** The line as the card shows it: the PC's words, or the change and why when an older PC left them out. */
     fun line(l: LearnedLine): String = l.words.ifBlank {

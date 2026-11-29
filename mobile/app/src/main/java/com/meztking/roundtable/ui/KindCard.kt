@@ -20,6 +20,7 @@ import com.meztking.roundtable.data.Kinds
 import com.meztking.roundtable.data.PlanKind
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Panel
+import com.meztking.roundtable.data.Words
 
 /** The kind's words on a small label: "Proven (3 built)", "On trial", "Not yet". */
 @Composable
@@ -37,14 +38,14 @@ fun KindStatus(status: String, words: String) {
 fun KindCard(kind: PlanKind, onChoose: ((String) -> Unit)?, busy: Boolean = false) {
     Panel(Modifier.fillMaxWidth(), highlight = !kind.confirmed && !kind.fixed) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("KIND", color = Hall.gold, style = MaterialTheme.typography.labelSmall)
+            Text(Words.t("Kind").uppercase(), color = Hall.gold, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.width(8.dp))
             KindStatus(kind.status, kind.statusWords)
         }
         Spacer(Modifier.height(4.dp))
         Text(kind.question, color = Hall.text, style = MaterialTheme.typography.titleSmall)
         if (kind.fixed) {
-            Text("Fixed for this plan. To make it as something else, use Try another way or start a new goal.",
+            Text(Words.t("Fixed for this plan. To make it as something else, use Try another way or start a new goal."),
                 color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             return@Panel
         }

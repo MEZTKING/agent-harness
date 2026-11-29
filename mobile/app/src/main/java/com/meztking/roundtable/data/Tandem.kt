@@ -59,7 +59,7 @@ object Tandem {
     fun parse(json: String?): TandemView? =
         json?.takeIf { it.isNotBlank() }?.let { runCatching { ApiJson.decodeFromString(TandemView.serializer(), it) }.getOrNull() }
 
-    fun levelName(level: String): String = NAMES[level] ?: "Lean"
+    fun levelName(level: String): String = Words.t(NAMES[level] ?: "Lean")
 
     /** "Checking: Balanced", always labelled (the model sets have a Balanced too). */
     fun label(v: TandemView): String = v.label.ifBlank { "Checking: ${levelName(v.level)}" }

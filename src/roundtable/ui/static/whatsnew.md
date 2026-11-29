@@ -1,5 +1,12 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.7.5
+
+- **The office has its pictures.** On Home, tap Office beside Ring: each project gets a pixel-art room where the agents walk to their desks, work, and show a bubble when they need you. Made by Retro Diffusion and GPT's image model, and shipped with the app.
+- **The phone speaks eleven languages.** It follows the phone's own language, or one you pick in Settings → Language, or the same as your PC; Arabic reads right to left.
+- **Look at your projects on an iPhone** (off until you switch it on in Settings → Your phone): open the address in Safari and type the code from the PC. It only shows plans, progress, the feed and the chat; answering, approving and spending stay on the PC and the Android app.
+- **Pictures:** when an image model won't make a see-through background, the harness asks again with a plain colour and cuts it out itself.
+
 ### What's new in 1.7.4
 
 - **Work on your own GitHub projects.** In New project, tap **Work on something I already have**: choose one of your
@@ -54,18 +61,3 @@ Your PC is the main hub: taps from the phone are done at once.
   top of the Table.
 - Settings → Your phone says **Main hub**, and warns first that Windows will ask once whether the app may use your
   network (press Allow).
-
-### What's new in 1.6.3
-
-Plug-ins: easy to make, and they install.
-
-- **Make a plug-in for Darkness Harness**: a card at the top of the Tools page and Settings → Plug-ins. Say what
-  it should do; the price shows first; a builder writes it and its tests, which run in a box; you see the checks in
-  plain words and press **Add it**. In the chat, `/plugin <what it should do>` does the same. **What can plug-ins
-  do?** lists it in one line each (and says plainly that they can't change the app's own screens yet).
-- **Installs that failed now work, or say why**: a pasted folder path with quotes, a GitHub link to a folder or
-  without `https://`, a downloaded zip file and a GitHub link on a computer without Git all work now. A repository
-  that moved or went private, a plug-in for a newer version, a Claude Code plug-in or a folder of skills, a
-  read-only or too-long path, a file in use – each says what happened and what to do next, never a raw error.
-- **A bar while it installs**, a broken download tried again once by itself, and **an update that fails keeps the
-  plug-in you had**.

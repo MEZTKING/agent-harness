@@ -55,8 +55,8 @@ fun ChatCardView(card: ChatCard, onTap: (button: String, confirmed: Boolean) -> 
         if (live && card.buttons.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             card.buttons.filter { it.id != "open" || com.meztking.roundtable.data.AssetFace.safeLink(face?.link) != null }.forEach { b ->
                 val tap = { if ((b.id == "do" || b.id == "use") && card.confirm != null) asking = b.id else if (b.id == "raise_today") asking = b.id else onTap(b.id, false) }
-                if (b.primary) Button(tap, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(b.words) }
-                else OutlinedButton(tap, enabled = !busy) { Text(b.words) }
+                if (b.primary) Button(tap, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(Words.t(b.words)) }
+                else OutlinedButton(tap, enabled = !busy) { Text(Words.t(b.words)) }
             }
         }
         if (!card.more.isNullOrBlank()) {

@@ -28,6 +28,7 @@ import com.meztking.roundtable.data.LearnedLine
 import com.meztking.roundtable.data.LearnedView
 import com.meztking.roundtable.net.Api
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /**
  * What the harness learned, with an Undo on each line. Only with a PC or this phone's own harness ([api] null:
@@ -47,9 +48,9 @@ fun LearnedCard(api: Api?) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp))
         .border(1.dp, c.outlineVariant, RoundedCornerShape(10.dp)).background(c.surfaceVariant).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("What it learned", color = c.onSurface, style = MaterialTheme.typography.titleSmall)
+        Text(Words.t("What it learned"), color = c.onSurface, style = MaterialTheme.typography.titleSmall)
         Text(Learned.summary(v), color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        if (v.wallet.words.isNotBlank()) Text(v.wallet.words, color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (v.wallet.words.isNotBlank()) Text(Words.t(v.wallet.words), color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         if (note.isNotBlank()) Text(note, color = c.error, style = MaterialTheme.typography.bodySmall)
         v.lines.take(20).forEach { l ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -58,17 +59,17 @@ fun LearnedCard(api: Api?) {
                         style = MaterialTheme.typography.bodySmall)
                     Text(Learned.byWords(l), color = c.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
-                if (l.can_undo) TextButton({ asking = l }, enabled = !busy) { Text("Undo", color = c.error) }
+                if (l.can_undo) TextButton({ asking = l }, enabled = !busy) { Text(Words.t("Undo"), color = c.error) }
             }
         }
-        if (v.never.isNotEmpty()) Fold("What it can never change") {
+        if (v.never.isNotEmpty()) Fold(Words.t("What it can never change")) {
             v.never.forEach { Text("· $it", color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
         }
     }
     asking?.let { l ->
         AlertDialog(onDismissRequest = { asking = null },
-            title = { Text("Undo this change?") },
-            text = { Text("Only this change is taken out; everything else stays. It can be put back on the PC.") },
+            title = { Text(Words.t("Undo this change?")) },
+            text = { Text(Words.t("Only this change is taken out; everything else stays. It can be put back on the PC.")) },
             confirmButton = {
                 TextButton({
                     asking = null; busy = true
@@ -78,8 +79,8 @@ fun LearnedCard(api: Api?) {
                         Learned.parse(r.getOrNull())?.let { view = it }
                         busy = false
                     }
-                }) { Text("Undo", color = MaterialTheme.colorScheme.error) }
+                }) { Text(Words.t("Undo"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton({ asking = null }) { Text("Keep it") } })
+            dismissButton = { TextButton({ asking = null }) { Text(Words.t("Keep it")) } })
     }
 }

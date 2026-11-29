@@ -1,10 +1,10 @@
 """The page for an iPhone (webphone.py), as an API. On the PC only: the phone server never routes these.
 
-    GET  /api/webphone                       -> {enabled, can_turn_on, why_not, words, links, fingerprint,
-                                                 fingerprint_words, devices, warning, phone_on, owner_yes}
-    POST /api/webphone {enabled: bool}       -> the same; turning it on is refused (403) until the advice is in
-                                                and the owner said yes
-    POST /api/webphone/answer {yes: bool}    -> the same: the owner's answer on its card
+    GET  /api/webphone                       -> {enabled, words, switch_words, links, fingerprint, fingerprint_words,
+                                                 code, sessions, warning, phone_on, read_only, advised}
+    POST /api/webphone {enabled: bool}       -> the same: the owner's switch (off by default)
+    POST /api/webphone/code                  -> the same, with a new one-time code to type on the iPhone
+    POST /api/webphone/remove {id}           -> the same, without that iPhone (it is signed out at once)
 """
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ def routes(app) -> dict[tuple[str, str], Any]:
     return {
         ("GET", "/api/webphone"): lambda q: view(app),
         ("POST", "/api/webphone"): lambda body: change(app, body or {}),
-        ("POST", "/api/webphone/answer"): lambda body: answer(app, body or {}),
+        ("POST", "/api/webphone/code"): lambda body: code(app),
+        ("POST", "/api/webphone/remove"): lambda body: remove(app, body or {}),
     }
 
 
@@ -36,19 +37,24 @@ def view(app) -> dict[str, Any]:
 
 
 def change(app, body: dict[str, Any]) -> dict[str, Any]:
-    if "enabled" not in body:
-        raise ValueError("Say whether to turn the page on or off.")
-    try:
-        webphone.set_enabled(home_of(app), bool(body["enabled"]))
-    except PermissionError as e:
-        from .server import ApiError
+    if not isinstance(body.get("enabled"), bool):
+        raise ValueError("Say whether to switch the iPhone page on or off.")
+    webphone.set_enabled(home_of(app), body["enabled"])
+    return view(app)
 
+
+def code(app) -> dict[str, Any]:
+    from .server import ApiError
+
+    try:
+        webphone.new_code(home_of(app))
+    except PermissionError as e:
         raise ApiError(str(e), 403) from None
     return view(app)
 
 
-def answer(app, body: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(body.get("yes"), bool):
-        raise ValueError("Answer yes or no.")
-    webphone.answer(home_of(app), body["yes"])
+def remove(app, body: dict[str, Any]) -> dict[str, Any]:
+    if not str(body.get("id") or ""):
+        raise ValueError("Choose an iPhone to remove first.")
+    webphone.remove_session(home_of(app), str(body["id"]))
     return view(app)

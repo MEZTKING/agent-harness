@@ -70,6 +70,7 @@ import com.meztking.roundtable.data.browser.parseBrowserAddress
 import com.meztking.roundtable.data.browser.reachWords
 import com.meztking.roundtable.ui.theme.hallBackground
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 /** What the address bar's value means: a page to load, or the plain words why not (and maybe a page to offer). */
 sealed interface BrowserGo {
@@ -139,16 +140,16 @@ fun BrowserScreen(initial: String?, connection: BrowserConnection, mentioned: Li
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ Text("Open in browser") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) }, enabled = url != null, onClick = {
+                    DropdownMenuItem({ Text(Words.t("Open in browser")) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) }, enabled = url != null, onClick = {
                         menu = false
                         url?.let { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
                     })
-                    DropdownMenuItem({ Text("Copy link") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }, enabled = url != null, onClick = {
+                    DropdownMenuItem({ Text(Words.t("Copy link")) }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }, enabled = url != null, onClick = {
                         menu = false
                         val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
                         url?.let { cm?.setPrimaryClip(ClipData.newPlainText("Link", it)) }
                     })
-                    DropdownMenuItem({ Text("Clear site data") }, onClick = {
+                    DropdownMenuItem({ Text(Words.t("Clear site data")) }, onClick = {
                         menu = false
                         CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); view.value?.clearCache(true)
                     })
@@ -167,11 +168,11 @@ fun BrowserScreen(initial: String?, connection: BrowserConnection, mentioned: Li
         problem?.let { p ->
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(p, color = Hall.ember, style = MaterialTheme.typography.bodyMedium)
-                offer?.let { o -> TextButton(onClick = { go(o) }) { Text("Try $o") } }
+                offer?.let { o -> TextButton(onClick = { go(o) }) { Text(Words.t("Try {o}", "o" to o)) } }
             }
         }
         if (url == null && mentioned.isNotEmpty()) Column(Modifier.padding(12.dp)) {
-            Text("Pages the agent mentioned:", style = MaterialTheme.typography.bodySmall, color = Hall.muted)
+            Text(Words.t("Pages the agent mentioned:"), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (m in mentioned) TextButton(onClick = { go(m) }) { Text(m) } }
         }
         AndroidView(modifier = Modifier.fillMaxWidth().weight(1f), factory = { c ->

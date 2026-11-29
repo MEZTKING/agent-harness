@@ -8,6 +8,27 @@ The harness's own model switches are in the hub journal as decisions ("Switched 
 … Why: …", each with its undo command; older ones say "Switched by Roundtable:").
 
 
+## 29 November 2026 – 1.7.5: the page for an iPhone, to look only
+
+**The question (asked of Fable, because it touches security).** The page for an iPhone was built but kept off,
+because an iPhone browser can't check it is really talking to your PC: the PC makes its own certificate, so Safari
+says "not private" and someone else on the Wi-Fi could pretend to be the PC. Should it be switched on, and how far
+should it go?
+
+**Fable's advice.** Keep it off by default, with a switch you turn on yourself. When on, it only shows things –
+plans, progress, the feed and the chat – and the PC itself refuses every change from it (answering, approving,
+spending, settings, keys), not just the page hiding the buttons. Pair with a one-time code (works once, about two
+minutes, five wrong tries and it's thrown away). Keep the sign-in in a locked-down cookie for seven days, listed on
+the PC with a one-tap Remove. Home Wi-Fi addresses only. Acting from an iPhone only later, with a certificate the
+iPhone can trust.
+
+**What was done.** Built exactly that. Settings → Your phone → "Let an iPhone look at your projects" (off), with
+the sentence: "The iPhone page is ready but stays off: you can switch it on to look at plans and progress, but
+approving and spending stay on the PC and the Android app, because an iPhone browser can't check it is really
+talking to your PC." Switched on: open the address shown in Safari, press Make a code on the PC and type it on the
+iPhone. Signed-in iPhones are listed there with Remove; switching the page off signs them all out. To undo: leave
+the switch off (it is off now).
+
 ## 29 November 2026 – 1.7.2: "Allow everything" tapped through GitHub
 
 **What happened.** On Music Player you tapped "Allow everything in this project" on the phone three times while it
