@@ -240,7 +240,7 @@
       "style": "rd_tile__single_tile",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. One seamless floor tile: dark wooden floorboards, near-black with faint indigo sheen.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. One seamless floor tile seen from above: wide horizontal dark walnut floor planks, deep brown with a violet tint, low contrast, soft subtle grain, plank seams every 16 pixels, calm and dim like a room at night, a little lighter than the wall so it reads as floor, NOT bricks, NOT stone, NOT bright orange.",
       "options": {
         "tile_x": true,
         "tile_y": true

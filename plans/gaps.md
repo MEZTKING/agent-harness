@@ -420,3 +420,5 @@ doesn't take DeepSeek's cache discount, and 77 Turkish sentences plus the 1.6 se
 - 77 Turkish sentences are still English.
 
 - **1.7.4: the GitHub key helper on Windows** (`ghrepos._Login` writes `askpass.cmd`). The tests start it directly; only a real clone of a private repository on the owner's PC shows Git for Windows calling it.
+
+- **The office art with two image models** (29 November 2026): the GPT props were made by a script outside the harness and shrunk by hand to the sprite sizes on the Retro Diffusion palette. `roundtable office-art` should let a piece name its image model (Retro Diffusion or an OpenRouter image model), do the shrink and palette itself, and keep both versions to choose between in the app.
