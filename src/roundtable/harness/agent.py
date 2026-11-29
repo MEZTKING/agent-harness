@@ -186,7 +186,20 @@ def run_agent(
     (``cachebook.py``); by default the project root and the role. Each call's lifetime is chosen from the
     conversation's recent gaps ("1h" or "off" is added to the options only on a route that takes it, so a test
     model's requests are unchanged) and every call is noted, for the Cache line.
+
+    A model the owner switched off (modelswitch.py: DeepSeek by default, 1.7.7) is never called: the job's next
+    model that is on answers instead, and a ``model_switched_off`` event says so.
     """
+    from . import modelswitch
+
+    try:
+        on_ref = modelswitch.instead(cfg, ref, role)
+    except modelswitch.SwitchedOff as e:
+        raise ProviderError(str(e)) from None
+    if str(on_ref) != str(ref):
+        (on_event or (lambda *_: None))("model_switched_off", {"model": str(ref), "instead": str(on_ref),
+                                                               "role": role or ""})
+        ref = on_ref
     provider = cfg.provider(ref.provider)
     from ..providers.cli_engine import CliEngine, run_cli_agent
 

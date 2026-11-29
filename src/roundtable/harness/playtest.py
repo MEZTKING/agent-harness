@@ -536,6 +536,9 @@ class ModelChooser:
                 continue
         tools = [_report_spec()] if final else [_input_spec(), _report_spec()]
         try:
+            from . import modelswitch
+
+            self.ref = modelswitch.instead(self.cfg, self.ref, "tester")  # never a switched-off model
             resp = self.cfg.provider(self.ref.provider).chat(
                 self.ref.model, WATCH_SYSTEM if watching else SYSTEM, [{"role": "user", "content": content}],
                 tools=tools, max_tokens=REPORT_MAX_TOKENS if final else CHOOSE_MAX_TOKENS, options={})

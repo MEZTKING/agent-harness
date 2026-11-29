@@ -1274,7 +1274,9 @@ class UIApp:
         if not cfg.path:
             raise ApiError("The harness has no settings file to save this in. Run the setup again from Settings.")
         try:
-            if "default_set" in body:
+            if isinstance(body.get("switch"), dict):  # {switch: {ref, on}}: a model on or off (modelswitch.py)
+                routing.set_switch(cfg.path, str(body["switch"].get("ref") or ""), bool(body["switch"].get("on")))
+            elif "default_set" in body:
                 routing.set_default(cfg.path, str(body.get("default_set") or ""))
             else:
                 role = str(body.get("role") or "")

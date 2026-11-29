@@ -50,7 +50,7 @@ async function jobs() {
       card(null, h("div", { class: "jobs-table", role: "table", "aria-label": "Who does each job" },
         h("div", { class: "jt-row jt-head", role: "row" }, h("span", { role: "columnheader" }, "Job"), h("span", { role: "columnheader" }, "Does the work"), h("span", { role: "columnheader" }, "If it can't answer"), h("span", {})),
         R.jobs.map((j) => jobRow(R, j, shownSet, draw)))),
-      jobCaps(), keysNote(R));
+      switchesCard(R, draw), jobCaps(), keysNote(R));
   };
   draw();
   return box;
@@ -73,8 +73,28 @@ function jobRow(R, j, set, redraw) {
   permsCell(j.role).then((el) => { if (el) row.querySelector(".jt-job").append(el); }).catch(() => {});
   return row;
 }
+// Models switched off (modelswitch.py, 1.7.7): DeepSeek is off by default; one tap turns a model on again.
+function isOff(R, ref) { const c = (R.choices || []).find((x) => x.ref === ref); return !!(c && c.on === false); }
+function switchesCard(R, redraw) {
+  const sw = R.switched || {}, moves = sw.moves || [], off = (R.choices || []).filter((c) => c.on === false);
+  if (!moves.length && !off.length) return null;
+  const toggle = (ref, on) => (ev) => act(ev.currentTarget, async () => {
+    const r = await post("/api/routing", { switch: { ref, on } });
+    if (r.models_switch) await share({ models_switch: r.models_switch });
+    return r;
+  }, on ? "Turned on" : "Turned off", async (r) => { Object.assign(R, r); S.routing = R; redraw(); });
+  const rows = (R.choices || []).map((c) => h("div", { class: "row" }, h("span", {}, c.label),
+    c.on === false ? h("span", { class: "pill warn", title: "Never used while it's off" }, "off") : h("span", { class: "pill good" }, "on"),
+    h("button", { class: "small", title: c.on === false ? "Use this model again for its jobs" : "Never use this model; its jobs use their next model", onclick: toggle(c.ref, c.on === false) }, c.on === false ? "Turn on" : "Turn off")));
+  return card("Some models are switched off",
+    h("p", { title: sw.tip || "" }, sw.why || "A model that is off is never used."),
+    moves.length ? h("ul", { class: "small" }, moves.map((m) => h("li", {}, m.words))) : null,
+    h("details", {}, h("summary", { title: "Every model, with its switch" }, "More"), h("div", { class: "stack" }, rows)));
+}
+
 function modelChip(R, m, small = false) {
   if (!m) return h("span", { class: "muted" }, "Nobody");
+  if (isOff(R, m.ref)) return h("span", { class: "mchip nokey" + (small ? " small" : ""), title: wt("{label} is switched off, so it's skipped. Turn it on under Some models are switched off.", { label: m.label }) }, m.label, h("span", { class: "pill warn" }, "off"));
   const ok = keyOk(R, m.ref);
   return h("span", { class: "mchip" + (small ? " small" : "") + (ok ? "" : " nokey"), title: ok ? m.label : wt("{label}: there's no key for {v1} yet, so it's skipped", { label: m.label, v1: R.providers[m.ref.split("/")[0]].name }) },
     m.label, ok ? null : h("a", { href: `#/settings/keys`, class: "addkey", title: "Add the key in Settings" }, "add the key"));

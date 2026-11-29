@@ -95,7 +95,13 @@ class Compactor(Plugin):
             return ""
         from ...harness.config import ModelRef
 
+        from ...harness import modelswitch
+
         ref = ModelRef.parse(pick_model(cfg, ctx.settings, info.get("role"), str(info.get("model") or "")))
+        try:
+            ref = modelswitch.instead(cfg, ref, "compact")  # never a switched-off model (DeepSeek by default)
+        except modelswitch.SwitchedOff:
+            return ""
         prompt = ("The task:\n" + str(info.get("task") or "")[:6000] + "\n\nThe earlier steps to sum up:\n"
                   + transcript(middle))
         resp = cfg.provider(ref.provider).chat(ref.model, SYSTEM, [{"role": "user", "content": prompt}], [],

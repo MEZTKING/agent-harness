@@ -120,6 +120,8 @@ FEATURE_SECTIONS = ("breaker", "gate", "notify", "automation", "tools", "compact
                     # wave 9 (sound, the office, languages, the rows once declined, the proof run)
                     "sound", "office", "language", "translate", "counts", "otel", "webphone", "proofrun",
                     "todo_actions",
+                    # 1.7.7: models the owner switched off or on (modelswitch.py)
+                    "models_switch",
                     # 1.6: the asset finder (assets/finder.py) and the asset stage (harness/assetstage.py)
                     "assets",
                     # 1.7.6: moving a project to another computer (projectmove.py)
@@ -492,6 +494,8 @@ def merge_custom(raw: dict[str, Any], custom: dict[str, Any]) -> dict[str, Any]:
         was = raw.get("chat")
         was = was if isinstance(was, dict) else {"enabled": was} if isinstance(was, bool) else {}
         out["chat"] = {**was, **custom["chat"]}
+    if isinstance(custom.get("models_switch"), dict):  # the Models page's on/off switches (modelswitch.py)
+        out["models_switch"] = dict(custom["models_switch"])
     if isinstance(custom.get("sound"), dict):  # the sound service and its cap chosen in the app (soundapi.py)
         out["sound"] = {**(raw.get("sound") or {}), **custom["sound"]}
     if "allow_shell" in (custom.get("workspace") or {}):

@@ -256,12 +256,14 @@ def probe_image(cfg: HarnessConfig, ref: ModelRef, provider: ImageProvider, gene
 
 # -- running and comparing ---------------------------------------------------------------
 def models_in_config(cfg: HarnessConfig, roles: list[str] | None = None) -> tuple[list[ModelRef], list[ModelRef]]:
+    from ..harness import modelswitch
+
     chat, image, seen = [], [], set()
     for r in cfg.roles.values():
         if roles and r.name not in roles:
             continue
         for m in r.models:
-            if str(m) in seen:
+            if str(m) in seen or modelswitch.is_off(m, cfg):  # a switched-off model is never checked either
                 continue
             seen.add(str(m))
             (image if r.kind == "image" else chat).append(m)

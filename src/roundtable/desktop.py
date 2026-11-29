@@ -294,7 +294,8 @@ FLASH = "deepseek/deepseek-v4-flash"
 NO_HAIKU = {"openference/Claude Haiku 5.5": "openference/Claude Opus 5.5",
             "openrouter/anthropic/claude-haiku-5.5": "openrouter/anthropic/claude-opus-5.5",
             "anthropic/claude-haiku-5-5": "anthropic/claude-opus-5-5"}
-NO_PRO = {"deepseek/deepseek-v4-pro": FLASH, "openference/DeepSeek-V4-Pro": "openference/DeepSeek-V4.1-Flash-1017"}
+# never to an Openference DeepSeek (the owner, 29 November 2026); every DeepSeek is off by default (modelswitch.py)
+NO_PRO = {"deepseek/deepseek-v4-pro": FLASH, "openference/DeepSeek-V4-Pro": FLASH}
 
 
 def _template_hash(text: str) -> str:

@@ -8,6 +8,16 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.7.7, DeepSeek switched off: the phone's own chat** (29 November; `harness/modelswitch.py`). The PC side is
+  done: DeepSeek V4 Pro and V4 Flash, on every service, are off by default, every chooser on the PC honours it, and
+  the switch travels in the shared settings (`settings/shared.yaml` → `models_switch: {on, off}`; `for_apps` gives it
+  to the phone). Left: the phone's own brain (`mobile/…/data/PhoneBrain.kt`, `net/DeepSeekChat`) still answers with
+  the phone's DeepSeek key. It should read `models_switch` from the shared settings and, while
+  `deepseek/deepseek-v4-flash` is off, not call DeepSeek: say "DeepSeek is switched off" plainly with two buttons,
+  **Turn DeepSeek back on** (writes `models_switch.on` through the shared settings) and **Answer through my PC**
+  (leaves the message for the PC). Also the PC's chat words in `chat.CANNOT` still suggest "Add a DeepSeek key".
+  Belongs to 1.7.8.
+
 - **1.7.6, moving a project: what's left** (29 November; `projectmove.py`, `ui/moveapi.py`): the move itself works
   (tests with local bare repositories as the hub). Left: (1) the phone's **Move to my PC** needs the phone connected to
   the PC (PC mode); in Hub mode, with the PC off, there's no button yet – a hub message to the PC's own seat that

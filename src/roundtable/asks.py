@@ -980,15 +980,15 @@ def models_ask(cfg) -> dict[str, Any] | None:
     only one to choose."""
     try:
         from . import keyhealth
-        from .harness import onlymodels
+        from .harness import modelswitch, onlymodels
         from .routing import model_label, provider_name
 
         chat = [c for c in onlymodels.view(cfg)["choices"] if c["kind"] == "chat"]
         best: dict[str, dict[str, Any]] = {}
         for c in chat:
             pid = c["ref"].split("/", 1)[0]
-            if not keyhealth.usable(cfg, pid):
-                continue  # no key, or the service refused it: not offered
+            if not keyhealth.usable(cfg, pid) or modelswitch.is_off(c["ref"], cfg):
+                continue  # no key, the service refused it, or the owner switched it off: not offered
             ident = keyhealth.identity(c["ref"])
             have = best.get(ident)
             if have is None or keyhealth.route_rank(c["ref"]) < keyhealth.route_rank(have["ref"]):
