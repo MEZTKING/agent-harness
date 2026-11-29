@@ -524,15 +524,21 @@ def room_preview(out, files: dict[str, str] | None = None) -> Path | None:
     aw, ah = actor.get("draw") or [48, 48]
     fx, fy = actor.get("feet") or [24, 44]
     agents = list((doc.get("agents") or {}).values())
-    for (sx, sy), ag in zip((doc.get("spots") or {}).get("desk") or [], agents):
-        put(img, frame(ag.get("work")), sx - fx, sy - fy, aw, ah)
-    for p in props:
-        if p["piece"] == "desk":
-            prop(p)
-    mid = ((doc.get("spots") or {}).get("middle") or [[W // 2, H - 40]])[0]
+    desk_h = (doc["pieces"].get("desk", {}).get("draw") or [0, 40])[1]
+    layered = [(p["y"] + desk_h, 1, ("desk", p)) for p in props if p["piece"] == "desk"]
+    layered += [(sy, 0, ("fig", (sx, sy, ag))) for (sx, sy), ag in zip((doc.get("spots") or {}).get("desk") or [], agents)]
+    for _z, _o, (kind, it) in sorted(layered, key=lambda t: (t[0], t[1])):  # back to front, as office.js draws
+        if kind == "desk":
+            prop(it)
+        else:
+            sx, sy, ag = it
+            put(img, frame(ag.get("work")), sx - fx, sy - fy, aw, ah)
+    mid = ((doc.get("spots") or {}).get("mailbox") or [[W // 4, H - 20]])[0]  # the walker on open floor
+    mid = [mid[0] + 40, mid[1]]
     if agents:
         put(img, frame(agents[-1].get("walk")), mid[0] - fx, mid[1] - fy, aw, ah)
-        bub = next(iter((doc.get("bubbles") or {}).values()), None)
+        bubs = doc.get("bubbles") or {}
+        bub = bubs.get("question") or next(iter(bubs.values()), None)
         if bub:
             d = doc["pieces"].get(bub, {}).get("draw") or [20, 20]
             put(img, pic(bub), mid[0] - d[0] / 2, mid[1] - fy - d[1] - int(actor.get("bubble_above") or 0) + 12, *d)

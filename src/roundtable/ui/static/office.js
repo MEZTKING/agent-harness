@@ -204,9 +204,14 @@ export async function officeView(node) {
     }
     list.sort((m, n) => m.p.y - n.p.y);
     const seated = ({ a, p }) => !p.moving && WORK_SPOTS.has(a.at) && a.at === "desk";
-    const order = [...list.filter(seated), null, ...list.filter((x) => !seated(x))];
+    // back to front: each desk row's seated agents, then that row's desks (by where their bottom edge meets the
+    // floor), so a seated agent is behind its own desk and in front of the row behind; walkers come last
+    const deskBottom = (p) => p.y + (((art.doc.pieces.desk || {}).draw || [0, 40])[1]);
+    const layered = [...(art.doc.props || []).filter((p) => p.piece === "desk").map((p) => ({ desk: p, z: deskBottom(p) })),
+                     ...list.filter(seated).map((x) => ({ fig: x, z: x.p.y }))].sort((m, n) => m.z - n.z || (m.fig ? -1 : 1));
+    const order = [...layered.map((x) => x.desk ? { desk: x.desk } : x.fig), ...list.filter((x) => !seated(x))];
     for (const item of order) {
-      if (item === null) { for (const p of art.doc.props || []) if (p.piece === "desk") prop(p); continue; }
+      if (item.desk) { prop(item.desk); continue; }
       const { a, p } = item;
       const fig = (art.doc.agents || {})[a.agent] || (art.doc.agents || {})["helper-a"] || {};
       const x = Math.round(p.x - fx), y = Math.round(p.y - fy);
