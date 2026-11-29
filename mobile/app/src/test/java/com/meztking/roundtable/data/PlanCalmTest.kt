@@ -52,6 +52,13 @@ class PlanCalmTest {
         assertEquals(null, PlanWords.parse("""{"asks": []}"""))
     }
 
+    @Test fun aBuildingLineMatchesTheListAndSaysStoppedWhenIdle() {
+        val d = PlanDoc.parse("# Player\n\n## Tasks\n\n- [T18] done Copy\n- [T19] done Android\n- [T20] running Windows\n- [T21] todo Checks\n")
+        val w = PlanWords.parse("""{"asks": [], "title": "Player", "state": "Building task 3 of 5"}""")!!
+        assertEquals("Building task 3 of 4", PlanTop.of(PlanView(d, words = w), "p").state)
+        assertEquals("Stopped – 2 of 4 tasks done", PlanTop.of(PlanView(d, words = w), "p", idle = true).state)
+    }
+
     @Test fun shortTitles() {
         assertEquals("Build a lantern timer web app", PlanWords.shortTitle("Build a lantern timer web app with index.html and app.js"))
         assertEquals("Shop for kites", PlanWords.shortTitle("a shop for kites"))

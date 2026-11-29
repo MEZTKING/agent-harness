@@ -6,6 +6,17 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – After 1.7.7: the phone's plan line said "Building task 3 of 5" over "2 of 4 done"
+
+- Asked (the owner's screenshot of the Music Player's plan on the phone): the top said "Building task 3 of 5" while the
+  list under it said "Tasks · 2 of 4 done", and the run had stopped 14 hours before.
+- Cause: the line came from the words file the cloud run wrote last (it counted 5, and never said it stopped); the
+  list counts the plan's own tasks.
+- Done: `PlanTop.of(p, fallback, idle)` (`mobile/.../ui/ProjectScreen.kt`) counts a "Building…" line again from the
+  tasks it shows, and says "Stopped – 2 of 4 tasks done" when the seat is idle. Test
+  `PlanCalmTest.aBuildingLineMatchesTheListAndSaysStoppedWhenIdle`. 1.7.7 is released (installer and both APKs).
+- Open: the PC's `plandoc.state_sentence` has the same blind spot for a run that died without saving; goes with 1.7.8.
+
 ## 2026-11-29 – 1.7.7's release run: a chat write refused on Windows
 
 - The release run (app.yml on main 3d82652) failed one Windows test, `test_hall_passes_a_message_to_the_projects_chat`:

@@ -260,17 +260,24 @@ private fun PlanTab(ui: ProjectUi, a: ProjectActions, rate: com.meztking.roundta
 data class PlanTop(val title: String, val state: String, val summary: String, val estimate: String,
                    val waiting: Boolean, val finished: Boolean, val tasks: List<PlanDoc.PlanTask>) {
     companion object {
-        fun of(p: PlanView, fallback: String): PlanTop {
+        /** [idle]: the project's seat isn't running, so a plan still saying "Building…" was left by a run that stopped. */
+        fun of(p: PlanView, fallback: String, idle: Boolean = false): PlanTop {
             val d = p.doc
             val w = p.words
             val tasks = d?.tasks?.takeIf { it.isNotEmpty() } ?: p.tasks.map { PlanDoc.PlanTask(it.id, it.status, it.title, it.role) }
             val finished = d?.finished ?: (p.runStatus == "done")
             val waiting = !finished && (d?.waitingForOwner ?: p.canApprove)
-            val state = w?.state?.ifBlank { null } ?: d?.stateSentence() ?: when {
+            val said = w?.state?.ifBlank { null } ?: d?.stateSentence() ?: when {
                 finished -> Words.plural(tasks.size, "Finished – {n} task", "Finished – {n} tasks")
                 waiting -> "Waiting for you to approve it"
                 else -> p.runStatus.replace('_', ' ').replaceFirstChar { it.uppercase() }
             }
+            // "Building task 3 of 5" is counted again from the list shown under it, so the two never disagree,
+            // and says "Stopped" when no run is going any more (1.7.8).
+            val done = tasks.count { it.status == "done" }
+            val state = if (said.startsWith("Building") && tasks.isNotEmpty() && !finished)
+                if (idle) "Stopped – $done of ${tasks.size} tasks done" else "Building task ${(done + 1).coerceAtMost(tasks.size)} of ${tasks.size}"
+            else said
             val est = (w?.estimate?.ifBlank { null } ?: d?.estimate.orEmpty()).replace(", about ", " and ")
             return PlanTop(w?.title?.ifBlank { null } ?: d?.shortTitle ?: fallback, state,
                 w?.summary.orEmpty(), if (waiting && est.isNotBlank()) est.replaceFirstChar { it.uppercase() } else "", waiting, finished, tasks)
@@ -281,7 +288,7 @@ data class PlanTop(val title: String, val state: String, val summary: String, va
 private fun androidx.compose.foundation.lazy.LazyListScope.calmPlan(p: PlanView, ui: ProjectUi, a: ProjectActions,
                                                                    rate: com.meztking.roundtable.data.Rate? = null,
                                                                    onUndo: ((String) -> Unit)? = null) {
-    val top = PlanTop.of(p, ui.id)
+    val top = PlanTop.of(p, ui.id, idle = ui.seat?.status == "idle")
     val d = p.doc
     val cards = ui.asks.data.orEmpty()
     val hub = ui.mode == Mode.HUB
