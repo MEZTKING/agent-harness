@@ -339,6 +339,7 @@ private fun Home(main: MainViewModel, nav: NavHostController) {
     val needCount = hall.data?.needs?.size ?: 0
     val myUnread = hall.data?.seats?.firstOrNull { it.id == identity }?.unread ?: 0
     val where = remember(hall.data, backend) { whereLabel(backend) }
+    val link = remember(hall.data, hall.error, backend) { backend?.linkLine() }  // "Connected to your PC" / "Through GitHub"
     val comfort = remember(ctx) { Comfort.get(ctx) }
     val pins = TablePins(comfort.pinned, comfort.putAway, pin = comfort::pin, putAway = comfort::putAwayProject,
         order = comfort.order, reorder = comfort::reorder)
@@ -414,7 +415,7 @@ private fun Home(main: MainViewModel, nav: NavHostController) {
                     onSearch = if (backend != null) ({ searching = true }) else null,
                     onNewIdea = if (backend != null) ({ nav.navigate("newidea") }) else null,
                     onGallery = if (backend != null) ({ nav.navigate("gallery") }) else null,
-                    pins = pins, needsBeside = twoPanes,
+                    pins = pins, needsBeside = twoPanes, link = link,
                 )
                 1 -> androidx.compose.runtime.key(openChat) {
                     com.meztking.roundtable.ui.ChatsScreen(backend, hall.data?.seats.orEmpty(), open = openChat,

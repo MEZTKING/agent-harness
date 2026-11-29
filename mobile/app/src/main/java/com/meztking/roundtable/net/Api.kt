@@ -39,10 +39,12 @@ class Api(var link: PcLink, private val client: OkHttpClient = pinnedClient(link
     private suspend fun call(method: String, path: String, body: String? = null, client: OkHttpClient = this.client): String =
         withContext(Dispatchers.IO) {
             if (local != null) return@withContext localCall(local, method, path, body, client)
+            val op = if (method == "POST") coroutineContext[com.meztking.roundtable.data.OpTag]?.op else null
             val order = listOf(activeHost) + link.hosts.filter { it != activeHost }
             var last: IOException? = null
             for (host in order) {
                 val b = Request.Builder().url(url(host, path)).header("Authorization", "Bearer ${link.token}")
+                if (op != null) b.header(com.meztking.roundtable.data.OpTag.HEADER, op)  // one id per tap (pchub.py)
                 if (method == "POST") b.post((body ?: "{}").toRequestBody(JSON)) else b.get()
                 try {
                     client.newCall(b.build()).execute().use { r ->

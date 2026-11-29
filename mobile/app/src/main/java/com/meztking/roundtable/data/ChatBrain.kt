@@ -4,6 +4,7 @@ import com.meztking.roundtable.net.ApiJson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.async
 
 /** What arrives while the chat answers: the owner's line as kept, words and thinking as written, then the answer. */
 sealed interface Piece {
@@ -161,8 +162,15 @@ class ApiBrain(
 class FallbackBrain(
     private val primary: ChatBrain,
     private val fallback: ChatBrain?,
-    private val timeoutMs: Long = 5000,
+    private val timeoutMs: Long = PcHub.ANSWER_MS,
 ) : ChatBrain {
+    /** [block] for at most [timeoutMs]; null when the PC took longer (a blocked network call is left to finish on
+     *  its own: waiting on it inside withTimeout would wait for the network's own, much longer, time-out). */
+    private suspend fun <T> within(block: suspend () -> T): T? {
+        val d = stray.async(kotlinx.coroutines.currentCoroutineContext()[OpTag] ?: kotlin.coroutines.EmptyCoroutineContext) { runCatching { block() } }
+        return kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { d.await() }?.getOrNull()
+    }
+
     /** True once the PC failed to answer; reads and taps then go to the phone until a read works again. */
     @Volatile var fellBack: Boolean = false
         private set
@@ -171,9 +179,7 @@ class FallbackBrain(
         else ChatWords.note(Words.t("Your PC isn't answering, so your message wasn't sent. Try again when it's on."), answers)
 
     override suspend fun say(chat: String, text: String, draftKey: String?): Flow<Piece> {
-        val first = try {
-            kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { primary.say(chat, text, draftKey) }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val first = PcHub.tap { within { primary.say(chat, text, draftKey) } }  // one id: a repeat isn't kept twice
         if (first == null) {
             fellBack = fallback != null
             val rest = fallback?.say(chat, text, draftKey)
@@ -198,9 +204,7 @@ class FallbackBrain(
     }
 
     override suspend fun read(chat: String, since: String): ChatRead {
-        val r = try {
-            kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { primary.read(chat, since) }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val r = within { primary.read(chat, since) }
         if (r != null) { fellBack = false; return r }
         return fallback?.read(chat, since) ?: throw IllegalStateException(Words.t("Your PC isn't answering. Try again when it's on."))
     }
@@ -211,9 +215,11 @@ class FallbackBrain(
             fallback?.tap(chat, card, button, confirmed) ?: throw e
         }
 
-    override suspend fun chats(): List<ChatSummary> = try {
-        kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { primary.chats() } ?: fallback?.chats().orEmpty()
-    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { fallback?.chats().orEmpty() }
+    override suspend fun chats(): List<ChatSummary> = within { primary.chats() } ?: fallback?.chats().orEmpty()
+
+    private companion object {
+        val stray = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    }
 
     override suspend fun stop(chat: String, turn: String) {
         runCatching { primary.stop(chat, turn) }; runCatching { fallback?.stop(chat, turn) }

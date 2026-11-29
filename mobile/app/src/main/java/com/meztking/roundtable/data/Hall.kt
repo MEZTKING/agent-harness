@@ -143,6 +143,9 @@ interface Backend {
 
     // -- keeping several machines in step (each has a default, so a backend says only what it can) ------------
 
+    /** Throws when this connection doesn't answer (the PC's "are you there?", before a tap). */
+    suspend fun reach() {}
+
     /** This connection's own seat in the hub (its machine id), once known. */
     val seatId: String? get() = null
     /** The machines in the hub and who is building what. */
@@ -349,6 +352,8 @@ class HubBackend(private val hub: GitHubHub, override val identity: String) : Ba
 /** A machine that runs Roundtable: the paired PC, or Roundtable on this phone ([here] says which). */
 class PcBackend(val api: Api, override val identity: String, val here: Source = Source.PC) : Backend {
     override val mode = Mode.PC
+
+    override suspend fun reach() { api.ping() }
 
     override suspend fun notes(): List<Note> = api.notes()
 

@@ -30,6 +30,7 @@ ALLOWED = {
     ("desktop.py", "Roundtable Projects"): "an existing projects folder stays where it is",
     ("backup.py", "Roundtable backups"): "the folder the backups already live in",
     ("onphone.py", "Roundtable is ready on"): "the line the phone app waits for (its readiness prefix)",
+    ("pchub.py", "X-Roundtable-Op"): "an HTTP header the phone app sends (one id per tap): read by the PC, not the owner",
     ("phone.py", "Roundtable Hold on "): "the pinned TLS certificate's name; the phone pins it, so it's never remade",
     ("money.py", "Roundtable"): "a User-Agent: read by a web server, not the owner",
     ("harness/scout.py", "RoundtableHold/1"): "a User-Agent",
