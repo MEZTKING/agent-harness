@@ -2,7 +2,7 @@
 // about this plan". On this computer it can be changed until it's approved.
 // A project another computer builds: its published plan with its cards, answered through the hub.
 import { h, fill, clean, get, post, toast, act, card, money, ago, plural, jobName, modelName, taskPill, prose, markdown, q, refreshHall, projectHref, dialog, seg } from "./core.js";
-import { askCard, answerHere, answerHub, hubCommand } from "./asks.js";
+import { askCard, answerHere, answerHub, hubCommand, onlyItsPc } from "./asks.js";
 import { composer } from "./compose.js";
 import { kindCard } from "./kinds.js";
 import { doneCard } from "./donelist.js";
@@ -229,7 +229,7 @@ async function hubPlan(seat) {
     est ? h("p", { class: "muted small" }, est[0].toUpperCase() + est.slice(1)) : null,
     waiting ? h("div", { class: "row" }, h("button", { class: "primary", title: "Sends your approval to the computer that builds it",
       onclick: (ev) => act(ev.currentTarget, () => hubCommand(need, "approve"), null, () => refreshHall()) }, "Approve and start")) : null);
-  const asks = (p.asks || []).length && !finished ? h("div", { class: "asks" }, p.asks.map((a) => askCard(a, async (ans) => { await answerHub(need, a, ans); await refreshHall(); },
+  const asks = (p.asks || []).length && !finished ? h("div", { class: "asks" }, p.asks.map((a) => askCard(onlyItsPc(a), async (ans) => { await answerHub(need, a, ans); await refreshHall(); },
     { disabled: !!a.waiting, extra: a.waiting ? [h("span", { class: "pill wait", title: "Your answer is in the hub. That computer does it when it next checks; it isn't sent twice." }, a.waiting)] : null }))) : null;
   const done = md.tasks.filter((t) => t.status === "done").length;
   const tasks = md.tasks.length ? card(h("div", { class: "card-head" }, h("h2", {}, "Tasks"), h("span", { class: "muted small" }, wt("{done} of {length} done", { done, length: md.tasks.length }))), taskLines(md.tasks)) : null;

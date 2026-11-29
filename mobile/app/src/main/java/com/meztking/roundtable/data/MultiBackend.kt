@@ -256,6 +256,9 @@ class MultiBackend(
         b.answer(ask, reply)
     }
 
+    override fun straight(project: String): Boolean =
+        Sync.route(seat(project), reachable(), configured, selves)?.let { it.direct && it.via != Source.HUB } == true
+
     /** The machines to try straight: those that answer, and those not checked yet (asked "are you there?" first). */
     private fun reachable(): Set<Source> = parts.keys.filter { it != Source.HUB && health(it).ok != false }.toSet() + connected
 

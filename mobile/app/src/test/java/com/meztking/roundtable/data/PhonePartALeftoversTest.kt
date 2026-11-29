@@ -62,7 +62,7 @@ class PhonePartALeftoversTest {
         assertEquals("Nothing answered; 1 left for you to answer on their own.", r.reply)
         val lines = AnswerThese.leftLines(r, listOf(card("no-such-card")))
         assertEquals(1, lines.size)
-        assertTrue(lines[0].startsWith("Question no-such-card? · That question has been answered already"))
+        assertTrue(lines[0].startsWith("Question no-such-card? · That question had already closed"))
     }
 
     // -- the look's pictures ------------------------------------------------------------------------------------------

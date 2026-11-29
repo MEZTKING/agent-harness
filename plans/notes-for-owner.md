@@ -8,6 +8,20 @@ The harness's own model switches are in the hub journal as decisions ("Switched 
 … Why: …", each with its undo command; older ones say "Switched by Roundtable:").
 
 
+## 29 November 2026 – 1.7.2: "Allow everything" tapped through GitHub
+
+**What happened.** On Music Player you tapped "Allow everything in this project" on the phone three times while it
+went through GitHub. Full permission can only be turned on by the app on your PC (a message through GitHub never
+can – that's the safety rule from 1.6.1, so nobody who can write to the hub can switch your questions off), and the
+refusal sent you nothing back, so the card just came back.
+
+**What was decided.** The rule stays. But you clearly wanted that one command to run, so now, when "Allow
+everything" arrives through GitHub, the PC **allows that one command once** and says so – a reply and a line in
+Needs you: "Full permission can only be turned on at your PC. I allowed this command once instead." Full permission
+itself stays off; the next risky step still asks. On the phone, through GitHub, the button is greyed ("Only your PC
+can turn this on") and "Always allow" comes first, so this should rarely happen. Straight to the PC, it works as
+before with its second tap. To undo the "once" choice: say so and it goes back to refusing with the reply only.
+
 ## 28 November 2026 – 1.6.1: Opus instead of Haiku, refused keys, and full permission
 
 **Claude Opus 5.5 at medium effort instead of Haiku (your words: "why is claude haiku 5.5 used so much change it to

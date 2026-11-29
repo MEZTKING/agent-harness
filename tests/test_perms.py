@@ -191,7 +191,7 @@ def test_ask_every_time_holds_commands_and_changes_outside_the_plan(tmp_path, mo
     seen = run_watched(orch)
     what = [c["command"] for c in seen]
     assert what == ["Write notes/extra.md", "echo ran"]  # hello.py is planned: it didn't ask
-    assert "isn't one of this task's planned files" in seen[0]["detail"]
+    assert "isn't one of this task's planned files" in seen[0]["why"]
     assert (orch.project.root / "hello.py").is_file() and not (orch.project.root / "notes" / "extra.md").exists()
     assert brain.told[1].startswith("The owner didn't allow this (write notes/extra.md)")
     assert "The owner didn't allow this command" in brain.told[2]

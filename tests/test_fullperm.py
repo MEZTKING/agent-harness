@@ -174,17 +174,43 @@ def test_the_cards_fourth_button_from_the_pc_only(proj):
         time.sleep(0.02)
     card = asklib.command_ask(gate.pending()[0])
     opt = next(o for o in card["options"] if o["id"] == "everything")
-    assert opt["label"] == "Allow everything in this project" and "always ask" in opt["description"]
+    assert opt["label"] == "Allow everything" and opt["tip"] and "still ask" in opt["confirm"]
     assert opt["confirm"]  # "Are you sure?" first
     orch = _Orch(proj)
     with pytest.raises(HarnessError, match="Are you sure"):
         asklib.answer_ask(orch, card["id"], ["everything"], origin="pc")
-    with pytest.raises(HarnessError, match="only be turned on"):
-        asklib.answer_ask(orch, card["id"], ["everything"], confirmed=True, origin="hub")
-    assert not fullperm.active(proj)
     r = asklib.answer_ask(orch, card["id"], ["everything"], confirmed=True, origin="pc")
     t.join()
     assert out["r"] is None and fullperm.active(proj) and "everything else in this project" in r["reply"]
+
+
+def test_everything_from_the_hub_allows_this_one_once_and_says_so(proj):
+    """1.7.2: the owner tapped "Allow everything" on the phone through GitHub. Full permission stays off (only the PC
+    turns it on), but the command they clearly wanted runs once, and the reply and Needs you say so plainly."""
+    from roundtable import remote
+
+    gate = Gate(proj, timeout=5, poll=0.05)
+    out = {}
+    t = threading.Thread(target=lambda: out.setdefault("r", gate.check("pip install requests", mode="risky")))
+    t.start()
+    for _ in range(100):
+        if gate.pending():
+            break
+        time.sleep(0.02)
+    card = asklib.command_ask(gate.pending()[0])
+    orch = _Orch(proj)
+    orch._publish_plan = lambda: None
+    r = asklib.answer_ask(orch, card["id"], ["everything"], confirmed=True, origin="hub")
+    t.join()
+    assert out["r"] is None and not fullperm.active(proj)  # it ran, once; nothing was turned on
+    assert r["reply"] == "Full permission can only be turned on at your PC. I allowed this command once instead."
+    assert remote.is_trouble(r["reply"])  # a reply the owner must see, not a quiet receipt
+    [note] = [a for a in asklib.command_asks(proj) if a["kind"] == "gate_notice"]
+    assert note["detail"] == r["reply"] and [o["id"] for o in note["options"]] == ["ok"] and not note["allow_other"]
+    assert asklib.answer_ask(orch, note["id"], ["ok"])["reply"] == "Taken off the list."
+    assert not asklib.command_asks(proj)  # seen once, then gone
+    # the same command later still asks (it was allowed once, not always)
+    assert Gate(proj).needs("pip install requests", "risky")
 
 
 def test_a_hub_request_can_never_grant_it(proj):

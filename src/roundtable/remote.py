@@ -171,7 +171,8 @@ def asset_command(orch, kw: dict[str, Any], cmd: dict[str, Any]) -> str:
 
 
 TROUBLE = re.compile(r"\b(couldn'?t|could not|can'?t|cannot|refused|failed|blocked|unknown action|isn't|not allowed|"
-                     r"error|are you sure)\b", re.I)
+                     r"error|are you sure|already closed|nothing was changed|only be turned on|allowed this command once)\b",
+                     re.I)
 
 
 def is_trouble(text: str) -> bool:
@@ -244,9 +245,14 @@ def _answer(orch, kw: dict[str, Any]) -> str:
     if str(kw.get("id", "")).startswith("shipoffer"):  # a download onto the PC itself: answered there only
         return "That can only be answered on the PC itself."
 
-    r = asktimer.answer(orch, str(kw.get("id", "")), kw.get("chosen"), str(kw.get("other") or ""),
-                        confirmed=bool(kw.get("confirmed")), stamp_seen=kw.get("stamp") or None,
-                        skip=bool(kw.get("skip")))
+    from .harness.orchestrator import HarnessError
+
+    try:
+        r = asktimer.answer(orch, str(kw.get("id", "")), kw.get("chosen"), str(kw.get("other") or ""),
+                            confirmed=bool(kw.get("confirmed")), stamp_seen=kw.get("stamp") or None,
+                            skip=bool(kw.get("skip")))
+    except HarnessError as e:  # a card that closed, a changed question: said plainly, never silence (1.7.2)
+        return str(e)
     return " ".join(x for x in (r["reply"], finish(orch, r)) if x)
 
 

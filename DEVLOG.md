@@ -6,6 +6,55 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.2: command cards that close by themselves, say only what's needed, and always get a reply
+
+Asked: the owner, with a phone screenshot of Needs you: "This question keeps coming back even after I allow
+everything in project." The run that asked (a cloud session) had stopped at its time limit; its ask file and the
+card in the hub stayed, with live buttons. Three "Allow everything" taps went through GitHub; nothing on that
+machine read them, and `asks.answer_ask` refuses "everything" from the hub by design, with nothing said back. Then
+the owner's words about the card: "just tell me the bare bones of what needs to be done … make the code that's
+needed expandable, but don't add in unnecessary information for the end user."
+
+Done:
+- `harness/gate.py`: `stale(card)` (the asking process gone, or past its time limit plus `GRACE_S` = 5 s, was
+  120 s); `Gate.pending()` withdraws a stale card, tidies its files and, if nobody had answered, keeps a one-off
+  notice (`notices`, `add_notice`, `clear_notice`, `.harness/gate/notices.json`, kinds `STOPPED` and
+  `FULLPERM_ONCE`, `NOTICE_WORDS`; gone after a day or on Got it).
+- `asks.py`: `command_asks` adds the notices as cards of kind `gate_notice` (`notice_ask`, `_apply_notice`: Got it);
+  the card's face is short (`command_ask`): header "Your OK", the heading from the task's title (`command_heading`;
+  a tool card's `doing`; else `plain_purpose(reason)`: "it downloads and installs x" → "Download and install x";
+  never the command or a task id), options Allow / Always allow / Don't / Allow everything (with a `tip`), no
+  `detail`; `why`, `command`, `task`, `remember`, `expires_at` for More. `_ask` passes an option's `tip`.
+  `withdraw_stale(asks)`: a hub card past its time limit becomes a plain line with no buttons (used by
+  `ui/hall.read_hub_asks`). `ALREADY_CLOSED` ("That question had already closed – nothing was changed.") for
+  `find_ask` and a command no longer waiting. `_everything_once`: "everything" from the hub or a phone without its
+  second tap allows the command once, keeps a `FULLPERM_ONCE` notice and replies plainly (plans/notes-for-owner.md).
+- `remote.py`: `_answer` returns a refused answer's words as the reply; `TROUBLE` also matches "already closed",
+  "nothing was changed", "only be turned on", "allowed this command once" (so they arrive unread).
+- `notify.py` and the phone's `Classifier.kt`: a command's notification is "<project>: allow this step?" with the
+  card's heading (was "wants to run a command"; `notify_cases.json`).
+- Desktop: `asks.js` `commandMore` (why, the command, the task, what Always allow keeps, behind one More), no hint
+  line, `onlyItsPc` (a card of a project another computer runs: Allow everything greyed with why, Always allow
+  first; used by `needs.js` and `plan.js`).
+- Phone: `Asks.forWay` (through GitHub: Allow everything greyed, "Only your PC can turn this on", the why on a tap,
+  Always allow first and recommended), `Asks.withdrawStale` (in `HubBackend.cards`), `requestBody` sends
+  `second_confirm` after "Yes, go ahead" on Allow everything (the direct link's second tap, which it never sent),
+  `Ask.why`, `AskOption.tip`; `Backend.straight(project)` (MultiBackend: `Sync.route(...).direct`),
+  `LocalAskStraight` provided in `MainActivity`; `AskCard` `CommandMore`, `GreyedOption`, no Send on a card with
+  no answers.
+- Tests: `tests/test_v172_cards.py` (withdrawn cards and the line once, by process and by clock, what is published,
+  the desktop's hub reader, the plain reply for a closed card, a restarted run after Always allow and after
+  everything, Allow once still asking, the headings); `test_fullperm.py`
+  `test_everything_from_the_hub_allows_this_one_once_and_says_so`; card wording in `test_gate.py`,
+  `test_asks.py`, `test_perms.py`; Kotlin `CommandAskTest` (forWay, withdrawStale, second_confirm),
+  `CommandAskCardTest` (`command-card-github` screenshot).
+
+Decided: item 4 needed no change in the gate (allowed.json and full permission were already read before a card
+goes up); the test proves it with a fresh `Gate`. The "Allow once instead" choice is noted for the owner.
+
+Open (plans/gaps.md): a machine stopped mid-question can't take its card out of the hub (now shown as closed once
+past its time limit); "Always allow" on a cloud machine that starts from a fresh checkout is forgotten.
+
 ## 2026-11-29 – 1.7.1 on Windows: a linked project folder followed for Windows paths too
 
 - The 1.7.1 pull request's Windows tests failed one: `test_the_project_by_a_linked_name_is_inside`. On Windows,

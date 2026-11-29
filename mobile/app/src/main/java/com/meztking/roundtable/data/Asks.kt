@@ -22,6 +22,8 @@ data class AskOption(
     /** A kind marked "Coming" on the PC: shown greyed there, left off here. */
     val disabled: Boolean = false,
     val group: String = "",
+    /** Why it is greyed or what it does, in a sentence (shown under it on a tap). */
+    val tip: String = "",
 )
 
 /** What happened when a question's time ran out (asktimer.py): it took the recommended answer, did nothing, or paused. */
@@ -68,6 +70,8 @@ data class Ask(
     val folded: Boolean = false,
     val lines: Int = 1,
     val reasons: List<String> = emptyList(),
+    /** Why it asks, as one sentence: behind More on the card (1.7.2). */
+    val why: String = "",
     val task: AskTask? = null,
     val remember: String = "",
     val expires_at: String = "",
@@ -174,7 +178,7 @@ object Asks {
             "approve" -> "Tap to start building, or Not now to keep the plan as it is."
             "money" -> "Tap to carry on (it spends more of your credit) or to stop here."
             "failed" -> "Tap what to do with this task: try again, accept it or skip it."
-            "command" -> "Read the command, then tap. It waits for you."
+            "command", "gate_notice" -> ""
             else -> "Tap an answer, or Other… to type your own."
         }
     }
@@ -218,6 +222,35 @@ object Asks {
         put("chosen", JsonArray(r.chosen.map { JsonPrimitive(it) }))
         put("other", r.other.trim())
         put("confirmed", r.confirmed)
+        // "Allow everything" over the direct link: picking it is the first tap, "Yes, go ahead" the second (fullperm.py)
+        if (r.confirmed && EVERYTHING in r.chosen) put("second_confirm", true)
         if (ask.stamp.isNotBlank()) put("stamp", ask.stamp)
     }.toString()
+
+    const val EVERYTHING = "everything"
+    const val ONLY_PC = "Only your PC can turn this on"
+    const val ONLY_PC_WHY = "Full permission can only be turned on in the app on your PC, so a tap that goes through " +
+        "GitHub can never switch your questions off. Always allow lets this step run from now on."
+    const val STOPPED = "The run that asked this has stopped. It will ask again when it carries on."
+
+    /**
+     * A command card as this phone may answer it. Through GitHub (not straight to the PC) "Allow everything" can't
+     * work, so it is greyed with why, and "Always allow" is the obvious choice (1.7.2). Straight to the PC: as it is.
+     */
+    fun forWay(ask: Ask, straight: Boolean): Ask {
+        if (straight || ask.kind != "command" || ask.options.none { it.id == EVERYTHING }) return ask
+        val opts = ask.options.map { if (it.id == EVERYTHING) it.copy(disabled = true, confirm = null, description = ONLY_PC, tip = ONLY_PC_WHY) else it }
+        return ask.copy(options = opts.sortedBy { it.id != "always" }, recommended = "always")
+    }
+
+    /**
+     * Cards read from the hub: a command card past its time limit can't be waiting any more (its run gave up or
+     * stopped, maybe without taking the card down), so it is a plain line with no buttons (1.7.2, as asks.withdraw_stale).
+     */
+    fun withdrawStale(asks: List<Ask>, now: java.time.Instant = java.time.Instant.now()): List<Ask> = asks.map { a ->
+        val until = if (a.kind == "command") runCatching { java.time.Instant.parse(a.expires_at) }.getOrNull() else null
+        if (until != null && until.plusSeconds(5).isBefore(now))
+            a.copy(kind = "gate_notice", header = "Stopped", detail = STOPPED, options = emptyList(), recommended = null, allow_other = false)
+        else a
+    }
 }

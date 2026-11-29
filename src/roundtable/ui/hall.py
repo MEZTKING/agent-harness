@@ -138,7 +138,9 @@ def read_hub_asks(root: Path, name: str) -> list[dict[str, Any]]:
     except (OSError, ValueError):
         return []
     asks = data.get("asks") if isinstance(data, dict) else None
-    return [a for a in asks or [] if isinstance(a, dict) and a.get("id") and a.get("answer") is None]
+    from ..asks import withdraw_stale  # a command card whose run stopped is a plain line, not live buttons (1.7.2)
+
+    return withdraw_stale([a for a in asks or [] if isinstance(a, dict) and a.get("id") and a.get("answer") is None])
 
 
 def _hub_shot(root: Path, name: str) -> dict[str, str] | None:

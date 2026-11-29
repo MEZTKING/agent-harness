@@ -155,7 +155,7 @@ def _need_words(n: dict[str, Any]) -> tuple[str, str]:
     if ask.get("kind") == "approve":
         return f"{name}: the plan is ready", "Look at it, then approve it to start building."
     if ask.get("kind") == "command":
-        return f"{name} wants to run a command", text
+        return f"{name}: allow this step?", ask.get("question") or text
     return f"{name} needs you", text
 
 

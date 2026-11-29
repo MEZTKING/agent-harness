@@ -1,5 +1,21 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.7.2
+
+Command cards that say only what's needed, and never come back by themselves.
+
+- **Short cards**: a card asking to allow a step now says just what the work needs, such as "Build the Windows app:
+  the Electron wrapper and the zip", with Allow, Always allow and Don't. The exact command, why it asks and which
+  task it is are under **More**.
+- **No more cards that keep coming back**: when the run that asked has stopped, its card goes, and one plain line
+  says so: "The run that asked this has stopped. It will ask again when it carries on." Once you've chosen Always
+  allow, the same step runs without asking, even after the run starts again.
+- **Allow everything, only where it can work**: through GitHub (your PC is off) the phone shows it greyed – only
+  your PC can turn it on – and Always allow comes first. If it's tapped through GitHub anyway, that one step is
+  allowed once and you're told so plainly.
+- **Always an answer**: tapping a card that had already closed now says "That question had already closed –
+  nothing was changed" instead of nothing at all.
+
 ### What's new in 1.7.1
 
 Fewer needless "Ask me first" cards, and builders that know what their computer can't do.
@@ -88,24 +104,3 @@ Fixes from your first day with 1.6, and a few things you asked for.
 - Smaller fixes: a card answers at once (the saving runs behind it); a card for a project whose computer is off says
   so, and the same answer isn't sent twice; "&amp;" no longer shows in a project's name; VoiceStudio's voices work on
   AMD and Intel cards (only its sound effects need NVIDIA).
-
-### What's new in 1.6.0
-
-Ready-made assets, free sound on your own PC, and a project kept to the models you choose.
-
-- **The asset finder**: before a plan is made, the harness looks for ready-made art, models, sounds and fonts
-  (Poly Haven, ambientCG, Kenney, Google Fonts, the Godot Asset Library, Sketchfab, Freesound, Fab and more) and
-  shows what each would save. A card in the project's chat shows the picture, the price and the licence; nothing
-  is added until you tap **Use it**. For a store like Fab, the app opens the right page or Unreal's Fab window and
-  you press **Add to Project** yourself; the harness never buys or signs in. Every asset shows a thumbnail; tap it
-  for bigger pictures, its size, formats, licence, price and rating. Settings → Services → Ready-made assets says
-  which places are searched; Sketchfab and Freesound keys are added there.
-- **VoiceStudio sound and voices**: if VoiceStudio runs on your PC, game sounds and characters' spoken lines are
-  made there for free. ElevenLabs stays as the paid choice for music and when VoiceStudio isn't running.
-- **Choose which models a project uses**: keep a whole project to one model or a few (the project's settings, or
-  type `/models` in its chat). A job none of them can do, such as pictures, asks you first.
-- **Eleven languages**: the app's words in Arabic, Chinese, French, German, Hindi, Japanese, Korean, Portuguese,
-  Russian, Spanish and Turkish (a model's translation, labelled as such). The newest sentences stay in English
-  until the next top-up, which only sends the sentences still missing.
-
-Beta notes: Fab and Unreal, VoiceStudio and the Downloads step are still to be tried on your own PC.

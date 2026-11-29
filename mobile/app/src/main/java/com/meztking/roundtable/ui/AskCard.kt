@@ -49,13 +49,19 @@ import com.meztking.roundtable.ui.theme.Serif
  * "Other…" for a typed answer. One tap answers; an answer that spends beyond the estimate shows an
  * "Are you sure?" card first. [sent] replaces the buttons once answered (what Roundtable said).
  */
+/** Whether a tap on a project's cards goes straight to the machine that has it ([com.meztking.roundtable.data.Backend.straight]). */
+val LocalAskStraight = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Boolean> { { true } }
+
 @Composable
-fun AskCard(ask: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modifier, busy: Boolean = false, sent: String? = null,
-            hint: String = Asks.hint(ask), showProject: Boolean = true,
+fun AskCard(askIn: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modifier, busy: Boolean = false, sent: String? = null,
+            hint: String = Asks.hint(askIn), showProject: Boolean = true,
+            /** False when the tap goes through GitHub: "Allow everything" is greyed there (Asks.forWay). */
+            straight: Boolean = LocalAskStraight.current(askIn.project),
             /** Called while the owner types an answer to a card with a timer: the caller sends a hold, throttled (TimerHold). */
             onTyping: (() -> Unit)? = null,
             /** The look's pictures for its options (label to data address), two a row; tap one to see it bigger. */
             pictures: List<Pair<String, String>> = emptyList()) {
+    val ask = Asks.forWay(askIn, straight)
     var picked by rememberSaveable(ask.id, ask.stamp) { mutableStateOf(ask.answer?.chosen.orEmpty()) }
     var other by rememberSaveable(ask.id, ask.stamp) { mutableStateOf(ask.answer?.other.orEmpty()) }
     var otherOpen by rememberSaveable(ask.id, ask.stamp) { mutableStateOf(ask.options.isEmpty() || other.isNotBlank()) }
@@ -88,7 +94,7 @@ fun AskCard(ask: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modifie
             Text(ask.question, Modifier.weight(1f), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, color = Hall.ink)
         } else Text(ask.question, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, color = Hall.ink)
         if (ask.detail.isNotBlank()) Text(ask.detail, style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
-        if (ask.kind == "command") CommandBlock(ask)
+        if (ask.kind == "command" || ask.kind == "gate_notice") CommandMore(ask)
         Asks.timerLine(ask).takeIf { it.isNotBlank() && sent == null }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
         }
@@ -102,6 +108,7 @@ fun AskCard(ask: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modifie
         }
         ask.options.forEach { o ->
             val on = o.id in picked
+            if (o.disabled) { GreyedOption(o.label, o.description, o.tip); return@forEach }
             OptionButton(o.label, o.description, recommended = o.id == ask.recommended, selected = on, enabled = !busy,
                 tick = if (ask.multi) on else null) {
                 if (ask.multi) picked = if (on) picked - o.id else picked + o.id
@@ -121,10 +128,42 @@ fun AskCard(ask: Ask, onAnswer: (AskReply) -> Unit, modifier: Modifier = Modifie
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ask.multi) Button({ send(AskReply(picked, other)) }, enabled = !busy && (picked.isNotEmpty() || other.isNotBlank()),
                 colors = ParchmentButtons.main()) { Text("Done") }
-            else if (otherOpen) Button({ send(AskReply(emptyList(), other)) }, enabled = !busy && other.isNotBlank(),
+            else if (otherOpen && ask.allow_other) Button({ send(AskReply(emptyList(), other)) }, enabled = !busy && other.isNotBlank(),
                 colors = ParchmentButtons.main()) { Text("Send") }
             if (otherOpen && ask.options.isNotEmpty()) TextButton({ otherOpen = false; other = "" }) { Text("Cancel", color = Hall.inkSoft) }
         }
+    }
+}
+
+/**
+ * A command card's details, folded behind one "More" (1.7.2, the owner: "just tell me the bare bones of what needs to
+ * be done … make the code that's needed expandable"): why it asks, the exact command, the task, the time limit.
+ */
+@Composable
+private fun CommandMore(ask: Ask) {
+    val task = ask.task
+    if (ask.why.isBlank() && ask.command.isBlank() && task?.id.isNullOrBlank()) return
+    var open by rememberSaveable(ask.id, "more") { mutableStateOf(false) }
+    TextButton({ open = !open }) { Text(if (open) "Less" else "More", color = Hall.ink, fontWeight = FontWeight.SemiBold) }
+    if (!open) return
+    if (ask.why.isNotBlank()) Text("Why it asks: ${ask.why}", style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+    if (ask.command.isNotBlank()) CommandBlock(ask)
+    if (task != null && task.id.isNotBlank()) Text("Task ${task.id}: ${task.title}", style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+    if (ask.kind == "command" && ask.remember.isNotBlank()) Text("Always allow keeps: ${ask.remember}", style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+}
+
+/** An answer that can't work from here: greyed, with why on a tap (the phone's tooltip). */
+@Composable
+private fun GreyedOption(label: String, description: String, tip: String) {
+    var why by rememberSaveable(label, "why") { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Hall.line.copy(alpha = 0.18f), shape)
+        .border(1.dp, Hall.line.copy(alpha = 0.5f), shape)
+        .clickable(enabled = tip.isNotBlank(), role = Role.Button, onClickLabel = "Why") { why = !why }
+        .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text(label, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Hall.inkSoft.copy(alpha = 0.7f))
+        if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodySmall, color = Hall.inkSoft)
+        if (why && tip.isNotBlank()) Text(tip, style = MaterialTheme.typography.bodySmall, color = Hall.ink, fontStyle = FontStyle.Italic)
     }
 }
 

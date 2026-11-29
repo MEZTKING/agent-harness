@@ -37,11 +37,10 @@ function holdWhileTyping(ask) {
 }
 
 const KIND_WORDS = { decision: "Choice", question: "Question", look: "Look", profile: "Models", idea: "Idea", approve: "Plan",
-  failed: "Stopped", key: "Key", credit: "Credit", money: "Money", command: "Command", wizard: "", kind: "Kind" };
+  failed: "Stopped", key: "Key", credit: "Credit", money: "Money", command: "Your OK", gate_notice: "Note", wizard: "", kind: "Kind" };
 const HINTS = { decision: "Tap the choice you want.", question: "Tap an answer, or Other… to type your own.", idea: "Add it to the plan, or leave it out.",
   look: "Tap the look you like.", approve: "Nothing is built until you say so.", failed: "Try it again, or carry on without it.",
-  money: "Nothing more is spent until you say so.", profile: "Which set of models does the work.",
-  command: "It waits for your tap. Read the command first." };
+  money: "Nothing more is spent until you say so.", profile: "Which set of models does the work." };
 
 // The command on a command card: all of it, or its first lines with Show all for a long one.
 export function commandBlock(ask) {
@@ -56,6 +55,31 @@ export function commandBlock(ask) {
     onclick: () => { open = !open; pre.textContent = open ? full : ask.preview || full.slice(0, 1200); btn.textContent = open ? "Show less" : `Show all (${ask.lines || 1} lines)`; } },
   wt("Show all ({v1} lines)", { v1: ask.lines || 1 }));
   return h("div", { class: "ask-command" }, pre, h("div", { class: "row" }, btn), foot);
+}
+
+// A command card's details, folded behind one "More" (1.7.2, the owner: "just tell me the bare bones of what needs
+// to be done … make the code that's needed expandable"): why it asks, the exact command, the task, the time limit.
+export function commandMore(ask) {
+  const task = ask.task || {};
+  const bits = [
+    ask.why ? h("p", { class: "ask-detail" }, wt("Why it asks: {why}", { why: ask.why })) : null,
+    ask.command ? commandBlock(ask) : null,
+    task.id ? h("p", { class: "muted small" }, wt("Task {id}: {title}", { id: task.id, title: task.title || "" })) : null,
+    ask.remember && ask.kind === "command" ? h("p", { class: "muted small" }, wt("Always allow keeps: {what}", { what: ask.remember })) : null,
+  ].filter(Boolean);
+  if (!bits.length) return null;
+  return h("details", { class: "ask-more" }, h("summary", { title: "The exact command, why it asks and which task it's for" }, "More"), bits);
+}
+
+// A command card of a project another computer runs: "Allow everything" can only be turned on by that computer's own
+// app (fullperm.py), so it is shown greyed with why, and "Always allow" is the obvious choice (1.7.2).
+export function onlyItsPc(ask) {
+  if (ask.kind !== "command" || !(ask.options || []).some((o) => o.id === "everything")) return ask;
+  return { ...ask, recommended: "always", options: [
+    ...(ask.options || []).filter((o) => o.id === "always"),
+    ...(ask.options || []).filter((o) => o.id !== "always").map((o) => o.id !== "everything" ? o : { ...o, disabled: true, confirm: undefined,
+      group: "Only its own PC can turn this on",
+      tip: "Full permission can only be turned on in the app on the computer that runs this project, so a message through GitHub can never switch your questions off." })] };
 }
 
 // opts: {pictures: {id: src}, onSkip, compact, project, sendLabel, disabled, extra, hint}
@@ -173,7 +197,7 @@ export function askCard(ask, onAnswer, opts = {}) {  // eslint-disable-line no-p
         ask.answer ? h("span", { class: "pill good" }, "Answered") : null),
       ask.asset ? h("div", { class: "as-face" }, thumbOf(ask.asset, ask.asset.title, ask.path || ""), h("h3", { class: "ask-q" }, ask.question)) : h("h3", { class: "ask-q" }, ask.question),
       ask.detail ? readIn(h("div", {}, h("p", { class: "ask-detail" }, ask.detail)), ask.detail, "a question's reasons", ask.path) : null,
-      ask.kind === "command" ? commandBlock(ask) : null,
+      ask.kind === "command" || ask.kind === "gate_notice" ? commandMore(ask) : null,
       ask.engine && ask.path ? engineOffer(ask) : null,
       ask.settings === "keys" ? h("div", { class: "row" }, h("a", { class: "btn small", href: "#/settings/keys", title: "Change or add the key, then come back and tap Try again" }, "Open Settings → Keys")) : null,
       ask.more ? h("details", { class: "ask-more" }, h("summary", { title: "The exact steps it would run" }, "More"), h("pre", { class: "small" }, ask.more)) : null,

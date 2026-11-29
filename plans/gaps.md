@@ -8,6 +8,15 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.7.2, command cards from a machine that has gone** (29 November): a card is withdrawn when its run stops, but a
+  cloud machine stopped by its time limit can't take its own card out of the hub. The phone and the PC now treat a
+  command card past its time limit (30 minutes by default) as closed and show the plain line instead of buttons;
+  before then, a tap on the card of a machine that has just gone waits in the hub with no reply, because nothing is
+  reading for that machine. Next (1.7.x): a cloud session's end hook (`connect.py`'s SessionEnd) republishing the
+  project's cards, and the PC replying for a machine whose heartbeat has stopped. Also: "Always allow" is kept in
+  the project's `.harness/gate/allowed.json`, so a cloud machine that starts from a fresh copy of the repository
+  forgets it; keeping it in the hub per project would fix that.
+
 - **1.7.0, the PC as the main hub: what only a real PC and phone can prove, and what's left** (29 November):
   built and tested with stand-in phones, a bare git repository as GitHub and Kotlin fakes; never run between a
   real phone and a real PC. To prove there (Remote Control on the owner's PC, the phone by USB): the Windows

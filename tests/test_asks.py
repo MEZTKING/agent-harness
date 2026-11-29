@@ -146,7 +146,7 @@ def test_wrong_or_stale_answers_are_refused(tmp_path):
     assert orch.project.plan_doc()["decisions"][0]["chosen"] == "b"
     orch.revise_plan()
     orch.approve()
-    with pytest.raises(HarnessError, match="answered already"):  # building: the plan's cards are settled
+    with pytest.raises(HarnessError, match="already closed – nothing was changed"):  # building: the cards are settled
         asklib.answer_ask(orch, "choose:C1", ["a"])
 
 
@@ -326,8 +326,8 @@ def test_remote_answer_action(tmp_path):
     assert text.startswith("Noted: Watercolour")
     text = remote.execute(orch.cfg, orch.project.root, {"action": "answer", "id": "answer:Q2", "chosen": "a,b"})
     assert orch.project.plan_doc()["questions"][1]["chosen"] == ["a", "b"] and "Answer saved" in text
-    with pytest.raises(HarnessError):
-        remote.execute(orch.cfg, orch.project.root, {"action": "answer", "id": "nope", "chosen": ["a"]})
+    text = remote.execute(orch.cfg, orch.project.root, {"action": "answer", "id": "nope", "chosen": ["a"]})
+    assert text == "That question had already closed – nothing was changed." and remote.is_trouble(text)  # never silence
     text = remote.execute(orch.cfg, orch.project.root, {"action": "answer", "id": "approve", "chosen": ["revise"]})
     assert "Updating the plan" in text and "Plan v2" in text
     text = remote.execute(orch.cfg, orch.project.root, {"action": "answer", "id": "approve", "chosen": ["approve"]})
