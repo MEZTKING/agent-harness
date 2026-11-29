@@ -84,3 +84,12 @@ def _no_picture_maker_install(monkeypatch):
     from roundtable.harness import picmaker
 
     monkeypatch.setattr(picmaker, "begin", lambda *a, **k: None)
+
+
+@pytest.fixture(autouse=True)
+def _a_computer_that_can_do_everything(monkeypatch):
+    """The builders' briefs say nothing about this computer (machinefacts.py) unless a test brings its own facts,
+    so the same requests are sent on a laptop, a headless cloud machine and Windows CI."""
+    from roundtable.harness import machinefacts
+
+    monkeypatch.setattr(machinefacts, "_FOUND", machinefacts.Facts(emulator=True, screen=True))

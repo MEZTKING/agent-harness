@@ -390,3 +390,113 @@ def test_windows_dot_dot_inside_the_project_stays_inside():
     assert where("C:\\Users\\someone\\proj\\web\\..\\.harness\\scratch\\a", root) == "inside"
     assert where("C:\\Users\\someone\\proj\\web\\src\\..\\..\\.harness\\y", root) == "inside"
     assert where("C:\\Users\\someone\\proj\\web\\..\\..\\x", root) == "outside"
+
+
+# -- 1.7.1: quotes, $( … ), here-documents and the project's own folder by its full path -----------------
+HARMLESS_171 = [
+    "cd {root} && node scripts/make-android-keystore.js; echo \"exit=$?\"; echo \"=== again:\"",
+    "cd {root}/android && ./gradlew assembleDebug 2>&1 | tail -20; echo \"exit=$?\"",
+    "echo \"=== again: ->/\"", "echo 'a > /etc/q'", "echo \"a>b\"",
+    "echo \"sdk.dir -> $(cat android/local.properties)\"",
+    "make 2>&1", "make >/dev/null 2>&1", "make &> .harness/x.log", "make 2>&1 | tee .harness/x.log",
+    "echo $(pwd)", "cp a \"$(pwd)\"/x", "cp a $PWD/b", "cd \"$(pwd)/web\" && echo a > b",
+    "cat <<'EOF' > notes.txt\nhi > /etc/x\nrm -rf ~\nEOF",
+    "sed -E 's/(P=).*/\\1x/' a.properties > b.properties", "sed -i 's/>/\\&gt;/g' page.html",
+    "node -e \"console.log(1 > 0)\"", "git log --format='%h > %s' -3", "x=$(( 3 > 2 )); echo $x",
+    "(cd web && npm test) && echo ok", "echo done # > /etc/x",
+]
+
+
+@pytest.mark.parametrize("cmd", HARMLESS_171)
+def test_harmless_shapes_the_builders_use_dont_ask(tmp_path, cmd):
+    (tmp_path / "web").mkdir()
+    cmd = cmd.replace("{root}", str(tmp_path))
+    assert risky(cmd, tmp_path) == [], (cmd, risky(cmd, tmp_path))
+    from roundtable.harness import fullperm
+    if not any(w in cmd for w in ("keystore", "/etc/")):  # full permission's own word list reads those as text
+        assert fullperm.hard_reasons(cmd, tmp_path) == [], cmd
+
+
+STILL_RISKY_171 = [
+    ("echo x > /etc/x", "it writes to /etc/x, outside the project"),
+    ("echo x > ~/x", "it writes to ~/x, outside the project"),
+    ("cp a ../../x", "it writes ../../x, outside the project"),
+    ("echo \"$(echo x > /etc/y)\"", "it writes to /etc/y, outside the project"),
+    ("echo `rm -rf ~/old`", "it deletes ~/old, outside the project"),
+    ("bash <<'EOF'\nrm -rf ~/old\nEOF", "it deletes ~/old, outside the project"),
+    ("bash -c \"cd web && rm -rf ../../x\"", "it deletes ../../x, "),
+    ("(cd /etc) ; echo a > ../../x", "it writes to ../../x, outside the project"),
+    ("cat <<EOF > notes.txt\n$(rm -rf ~/old)\nEOF", "it deletes ~/old, outside the project"),
+    ("f() { rm -rf ~/old; }; f", "it deletes ~/old, outside the project"),
+    ("{ cd /etc; } && echo a > ../../x", "it writes to ../../x, outside the project"),
+    ("echo a > \"$OUT\"", "it writes to $OUT, and where that is depends on a setting it can't see"),
+]
+
+
+@pytest.mark.parametrize("cmd,reason", STILL_RISKY_171)
+def test_real_writes_outside_still_ask(tmp_path, cmd, reason):
+    (tmp_path / "web").mkdir()
+    found = risky(cmd, tmp_path)
+    assert any(r == reason or reason.endswith(", ") and r.startswith(reason) for r in found), (cmd, found)
+
+
+@pytest.mark.parametrize("cmd", ["echo x >> /tmp/x", "make 2> /var/tmp/err.log", "cp a.txt $TMPDIR/a.txt",
+                                 "cd /tmp && echo a > b.txt", "tee -a /tmp/run.log < out.txt"])
+def test_the_temporary_folder_still_asks_in_plain_words(cmd):
+    from pathlib import Path
+    root = Path("/home/someone/proj")  # made up, only read as text (a test's own folder is in /tmp)
+    found = risky(cmd, root)
+    assert found and all("the computer's temporary folder" in r for r in found), (cmd, found)
+    from roundtable.harness import fullperm
+    fullperm.taint(root)
+    try:
+        assert fullperm.outside_reasons(cmd, root) == [fullperm.HARD["outside"]]
+    finally:
+        fullperm.untaint(root)
+
+
+WIN_ROOT = "C:\\Users\\someone\\proj"
+
+
+@pytest.mark.parametrize("cmd", [
+    "cd C:\\Users\\someone\\proj && node scripts\\make.js; echo \"exit=$?\"",
+    "cd /d C:\\Users\\someone\\proj\\web && echo a > b",
+    "echo \"sdk.dir -> $(type android\\local.properties)\"",
+    "gradlew.bat assembleDebug 2>&1 | tee .harness\\x.log", "npm test > NUL 2>&1",
+    "cmd /c \"echo x > C:\\Users\\someone\\proj\\a.txt\"",
+])
+def test_windows_shapes_that_stay_inside(cmd):
+    assert risky(cmd, WIN_ROOT) == [], (cmd, risky(cmd, WIN_ROOT))
+
+
+@pytest.mark.parametrize("cmd,reason", [
+    ("echo x > C:\\Windows\\x", "it writes to C:\\Windows\\x, outside the project"),
+    ("copy a ..\\..\\x", "it writes ..\\..\\x, outside the project"),
+    ("echo x > %TEMP%\\x", "it writes to the computer's temporary folder (%TEMP%\\x)"),
+    ("echo x > C:\\Users\\someone\\AppData\\Local\\Temp\\a.txt",
+     "it writes to the computer's temporary folder (C:\\Users\\someone\\AppData\\Local\\Temp\\a.txt)"),
+    ("echo x > %USERPROFILE%\\x", "it writes to %USERPROFILE%\\x, outside the project"),
+])
+def test_windows_writes_outside_still_ask(cmd, reason):
+    assert reason in risky(cmd, WIN_ROOT), (cmd, risky(cmd, WIN_ROOT))
+
+
+def test_the_project_by_a_linked_name_is_inside(tmp_path):
+    real = tmp_path / "real"
+    (real / "web").mkdir(parents=True)
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(real, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("this computer can't make links")
+    assert risky(f"cd {link} && echo a > web/b.txt", real) == []
+    assert risky(f"echo a > {link}/web/b.txt", real) == []
+
+
+def test_the_reader_splits_a_line_the_way_a_shell_does():
+    cmds = g.parse("cat <<'EOF' > a.txt\nx > /etc/y\nEOF\necho \"a; b\" 2>&1 | tee log && x=$(pwd)")
+    assert [c.words for c in cmds] == [["cat"], ["echo", "a; b"], ["tee", "log"], ["x=$(pwd)"]]
+    assert cmds[0].writes == ["a.txt"] and cmds[0].heredocs == ["x > /etc/y"] and cmds[1].writes == []
+    assert cmds[3].subs == ["pwd"]
+    assert g.segments("bash -c 'npm i left-pad'") == ["bash -c 'npm i left-pad'", "npm i left-pad"]
+    assert g.tokens("echo hi > out.txt 2>&1") == ["echo", "hi"]
