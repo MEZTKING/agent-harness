@@ -27,6 +27,19 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.7
+
+- **An art checker looks at the finished picture.** Before you see the office's "Use it" card, a model that can see
+  (Claude Opus, through whichever service you have a key for) looks at the whole room with a checklist: the same
+  person in every pose, nothing doubled, screens facing the person using them, things in front and behind as they
+  should be, nothing cut off, colours that sit together, animations that loop. Anything it flags is made again by
+  itself and checked again – at most twice, inside the office's $10. If something is still off after that, the card
+  says so under **More**.
+- **Your apps and games are checked too.** After each task with screens, the art checker looks at the pictures once
+  (text readable, nothing overlapping, buttons that look tappable, contrast) and anything wrong becomes one fix task.
+  The looks you choose from are checked as well. It costs a few cents a task and counts in the project's money like
+  any call. Turn it off for a project in its **Settings → What you see → Art checker**.
+
 ### What's new in 1.7.6
 
 - **Move a project to this PC.** A project built on another computer (a cloud session, say) now has **Move this

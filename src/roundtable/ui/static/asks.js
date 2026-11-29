@@ -200,7 +200,7 @@ export function askCard(ask, onAnswer, opts = {}) {  // eslint-disable-line no-p
       ask.kind === "command" || ask.kind === "gate_notice" ? commandMore(ask) : null,
       ask.engine && ask.path ? engineOffer(ask) : null,
       ask.settings === "keys" ? h("div", { class: "row" }, h("a", { class: "btn small", href: "#/settings/keys", title: "Change or add the key, then come back and tap Try again" }, "Open Settings → Keys")) : null,
-      ask.more ? h("details", { class: "ask-more" }, h("summary", { title: "The exact steps it would run" }, "More"), h("pre", { class: "small" }, ask.more)) : null,
+      ask.more ? h("details", { class: "ask-more" }, h("summary", { title: ask.more_tip || "The exact steps it would run" }, "More"), h("pre", { class: "small" }, ask.more)) : null,
       timerLine(ask),
       opts.hint !== false && HINTS[ask.kind] ? h("p", { class: "ask-hint" }, HINTS[ask.kind]) : null,
       textOnly ? null : h("div", { class: "ask-opts" + (Object.keys(opts.pictures || {}).length ? " pics" : "") }, optButtons, otherBtn),

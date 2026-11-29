@@ -1,0 +1,12 @@
+{
+  "id": "look",
+  "title": "The looks to choose from",
+  "about": "Mock-ups of an app's main screen in each of the looks offered to the owner.",
+  "items": [
+    {"id": "distinct", "check": "The looks are clearly different from each other at a glance (colours, fonts, shapes), not three versions of one."},
+    {"id": "matches_words", "check": "Each look matches its own name and description (a calm look is calm, a bold one bold)."},
+    {"id": "readable", "check": "Text is readable in each look, with enough contrast."},
+    {"id": "no_overlap", "check": "Nothing overlaps, spills out or is cut off in any mock-up."},
+    {"id": "whole", "check": "Each mock-up looks finished: no blank page, no missing pictures, no placeholder text left in."}
+  ]
+}

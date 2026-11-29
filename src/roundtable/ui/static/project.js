@@ -235,19 +235,19 @@ const ABOUT = { test: "The command that checks the app after each task. A task t
   checking: "How much extra checking it gets. Lean: one builder and one checker. Balanced: a second builder and checker on hard or risky tasks. Maximum: several on every task, and rival planners.",
   agent_memory: "Whether your named agents use and add to what they learned on other projects. The app's choice: yes, except for projects kept to some services or makers and your own repositories.", profile: "Which set of models builds it: Budget, Balanced or Quality.",
   limits: "Money and effort limits for this project only. Empty: the app's own.", look: "Offer looks to choose from before building.",
-  show_it: "Take pictures of the app's screens after each task.", notes: "Anything the planner should know about this project, in your own words.",
+  show_it: "Take pictures of the app's screens after each task.", visual_review: "A model that can see looks at the pictures after each task and turns anything wrong into a fix task. Costs a few cents a task.", notes: "Anything the planner should know about this project, in your own words.",
   models_allowed: "Only the ticked models work on this project: planning, building, checking and its chat. None ticked: any of your models. A job none of them can do, such as pictures or sound, asks you first.",
   models_extra: "Exceptions, one a job, like image=skip or image=openrouter/some-image-model. The card a job without a model shows fills this in." };
 const LABELS = { test: ["Check command", "How the app is checked after each task"], env: ["Settings for the check", ""], setup: ["Set-up command", ""],
   timeout: ["Time allowed for the check (seconds)", ""], branch: ["Where the work goes", ""], rules_files: ["The app's own rules", ""],
   rules_budget: ["How much of those rules the models read (characters)", ""], providers_allowed: ["Only these AI services may see it", ""], makers_allowed: ["Only models made by these companies may see it", ""],
-  checking: ["Checking", ""], agent_memory: ["Agents remember across projects", ""], profile: ["Set of models", ""], limits: ["Limits", ""], look: ["Choose a look first", ""], show_it: ["Pictures after each task", ""], notes: ["Notes for the planner", ""],
+  checking: ["Checking", ""], agent_memory: ["Agents remember across projects", ""], profile: ["Set of models", ""], limits: ["Limits", ""], look: ["Choose a look first", ""], show_it: ["Pictures after each task", ""], visual_review: ["Art checker", ""], notes: ["Notes for the planner", ""],
   models_allowed: ["Only these models", ""], models_extra: ["Exceptions for one job", ""] };
 const CHOICE_WORDS = { "": "The app's choice", auto: "When it makes sense", on: "Always", off: "Never", lean: "Lean", balanced: "Balanced", maximum: "Maximum" };
 const LIMIT_WORDS = { max_real_usd_per_run: "Most it may spend in one go ($)", max_cost_usd: "Most it may spend in all ($)", max_attempts_per_task: "Tries per task", max_steps_per_task: "Steps per try" };
 const MODELS_GROUP = "Which AI models";
 const GROUPS = [["What it costs and who builds it", ["profile", "checking", "limits"]], [MODELS_GROUP, ["models_allowed", "models_extra"]], ["Who may see it", ["providers_allowed", "makers_allowed", "agent_memory"]],
-  ["What you see", ["look", "show_it", "notes"]],
+  ["What you see", ["look", "show_it", "visual_review", "notes"]],
   ["How it's checked (for an existing app)", ["test", "setup", "env", "timeout", "branch", "rules_files", "rules_budget"]]];
 
 async function settingsTab(seat) {

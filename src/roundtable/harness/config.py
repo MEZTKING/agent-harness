@@ -123,7 +123,9 @@ FEATURE_SECTIONS = ("breaker", "gate", "notify", "automation", "tools", "compact
                     # 1.6: the asset finder (assets/finder.py) and the asset stage (harness/assetstage.py)
                     "assets",
                     # 1.7.6: moving a project to another computer (projectmove.py)
-                    "move")
+                    "move",
+                    # 1.7.7: the art checker (harness/visualreview.py)
+                    "visual_review")
 
 
 def section(cfg: Any, name: str) -> dict[str, Any]:

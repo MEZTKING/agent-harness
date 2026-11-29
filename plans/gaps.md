@@ -8,6 +8,10 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.7.7, the art checker: what's left** (29 November; `harness/visualreview.py`): only tested with a scripted
+  model. Left: (1) the first real review of the shipped office room, and whether Opus's findings name the right
+  pieces; (2) the live view's pictures and the phone aren't reviewed; (3) a flagged look isn't redrawn by itself (its
+  notes go to the restyle task); (4) a game's frames are judged from three stills, not a moving loop. → 1.7.x.
 - **1.7.6, moving a project: what's left** (29 November; `projectmove.py`, `ui/moveapi.py`): the move itself works
   (tests with local bare repositories as the hub). Left: (1) the phone's **Move to my PC** needs the phone connected to
   the PC (PC mode); in Hub mode, with the PC off, there's no button yet – a hub message to the PC's own seat that

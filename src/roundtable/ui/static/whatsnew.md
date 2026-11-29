@@ -1,5 +1,18 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.7.7
+
+- **An art checker looks at the finished picture.** Before you see the office's "Use it" card, a model that can see
+  (Claude Opus, through whichever service you have a key for) looks at the whole room with a checklist: the same
+  person in every pose, nothing doubled, screens facing the person using them, things in front and behind as they
+  should be, nothing cut off, colours that sit together, animations that loop. Anything it flags is made again by
+  itself and checked again – at most twice, inside the office's $10. If something is still off after that, the card
+  says so under **More**.
+- **Your apps and games are checked too.** After each task with screens, the art checker looks at the pictures once
+  (text readable, nothing overlapping, buttons that look tappable, contrast) and anything wrong becomes one fix task.
+  The looks you choose from are checked as well. It costs a few cents a task and counts in the project's money like
+  any call. Turn it off for a project in its **Settings → What you see → Art checker**.
+
 ### What's new in 1.7.6
 
 - **Move a project to this PC.** A project built on another computer (a cloud session, say) now has **Move this
@@ -48,14 +61,3 @@ Command cards that say only what's needed, and never come back by themselves.
   allowed once and you're told so plainly.
 - **Always an answer**: tapping a card that had already closed now says "That question had already closed –
   nothing was changed" instead of nothing at all.
-
-### What's new in 1.7.1
-
-Fewer needless "Ask me first" cards, and builders that know what their computer can't do.
-
-- **Fewer false alarms**: a command that only moves into the project's own folder, a `>` inside quoted text or
-  inside `$( … )`, `2>&1`, `| tee` and here-documents no longer ask. Real writes outside the project still do.
-- **Plainer reasons**: a write to the computer's temporary folder still asks, and now says so in those words.
-- **Builders are told what this computer can't do**: on a machine with no hardware virtualisation they build the
-  Android app and run its tests instead of trying to download and start an emulator; with no screen, they don't
-  start apps that open a window.

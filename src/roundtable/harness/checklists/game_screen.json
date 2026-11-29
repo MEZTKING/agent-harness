@@ -1,0 +1,14 @@
+{
+  "id": "game_screen",
+  "title": "A game's screen",
+  "about": "Frames from a game as it runs (start, middle and later).",
+  "items": [
+    {"id": "readable_hud", "check": "Scores, health, menus and other words on screen are readable and not cut off."},
+    {"id": "player_clear", "check": "It is clear which thing is the player and what is going on; the player stands out from the background."},
+    {"id": "facing", "check": "Characters and things face the way they move or act; nothing is upside down or mirrored by mistake."},
+    {"id": "in_front_behind", "check": "What is in front and behind is right: nothing walks through walls or floats over things it should be behind."},
+    {"id": "whole_and_sharp", "check": "Nothing is cut off, stretched, blurred or the wrong size next to the rest; no missing picture shown as a blank or a pink square."},
+    {"id": "one_style", "check": "The art looks like one set: the same style, pixel size and palette."},
+    {"id": "frames_change", "check": "The frames show the game moving on: it isn't stuck on one screen or a black screen."}
+  ]
+}

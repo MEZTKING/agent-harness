@@ -207,7 +207,18 @@ class ShowStage(ProofStage):
             record = self._proof_shots(task) if self._shots_wanted() else None
             record = record or self._show_it(task)
         self._proof_after(task, ok, shots=record)
+        if ok and record:
+            self._visual_review(task, record)
         self._publish_live(record)
+
+    def _visual_review(self, task, record: dict[str, Any]) -> None:
+        """The art checker on the task's pictures, once (visualreview.py); never fails the task."""
+        try:
+            from . import visualreview
+
+            visualreview.after_task(self, task, record)
+        except Exception as e:  # noqa: BLE001 - a help, never a reason to fail
+            self.emit("visual_review", {"task": getattr(task, "id", ""), "error": str(e)[:300]})
 
     def _learn_from_task(self, task) -> None:
         """What the task taught (a fix after a rejection, why it failed) goes in the project's memory."""

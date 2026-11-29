@@ -72,6 +72,8 @@ SETTINGS: tuple[Setting, ...] = (
             "or a web app.", tuple(SWITCH)),
     Setting("show_it", "choice", "auto", "Take pictures of the app's screens after each task. auto: when it has "
             "screens the harness can open.", tuple(SWITCH)),
+    Setting("visual_review", "choice", "auto", "Have a model that can see check the app's or game's pictures after "
+            "each task, and turn what it finds into a fix task. auto: for apps and games with screens.", tuple(SWITCH)),
     Setting("stage_stop", "choice", "off", "Stop after each stage so you can try it before the next one starts. off: "
             "keep going (it still notes when each stage is ready).", ("off", "each")),
     Setting("ask_first", "choice", "", "Before a builder runs a command: off (run it), risky (ask only for risky ones) or all (ask every time). Empty: this computer's choice.", ("", "off", "risky", "all")),

@@ -8,6 +8,10 @@
                                 choices need confirm: true and run as a background job (PC only)
     POST /api/office/remake     {id, confirm} -> one piece made again: the price first, made with confirm (PC only)
 
+After the rest is made, and after a piece is made again, the art checker looks at the finished room
+(``officeart.check_room``): what it flags is made again by itself (inside the $10 cap, at most two rounds) and the
+"Use it" card comes once it passes or the rounds are done.
+
 None of these is offered to the phone: the paid ones spend, and the office on the phone is later work.
 """
 
@@ -44,7 +48,9 @@ def status(app) -> dict[str, Any]:
     st = officeart.state(spent_file)
     spent = officeart.spent(spent_file)
     sample = st.get("sample") or None
-    if st.get("approved") and st.get("rest"):
+    if st.get("approved") and st.get("rest") and officeart._reviewing(st):
+        words = "The art checker is looking at the finished room, and making again anything it flags."
+    elif st.get("approved") and st.get("rest"):
         words = f"The office art is made. ${spent:.2f} of ${officeart.CAP_USD:.2f} spent."
     elif st.get("approved"):
         words = "You said yes to the sample: the rest is being made, or waits to be."
@@ -55,7 +61,7 @@ def status(app) -> dict[str, Any]:
     else:
         words = "No office art yet: the Ring stays on Home."
     return {"spent": spent, "cap": officeart.CAP_USD, "approved": bool(st.get("approved")),
-            "stopped": bool(st.get("stopped")), "sample": sample, "ask": officeart.sample_ask(app), "words": words,
+            "stopped": bool(st.get("stopped")), "sample": sample, "review": st.get("review"), "ask": officeart.sample_ask(app), "words": words,
             "art": officeart.ready(app)}
 
 
@@ -99,6 +105,8 @@ def answer(app, body: dict[str, Any]) -> dict[str, Any]:
         res = officeart.make(provider, stage, out, spent_file)
         if job is not None:
             job.line(res["words"])
+        if stage == "rest":  # the art checker looks at the finished room before the Use it card (1.7.7)
+            res["review"] = _check(app, provider, out, spent_file, job)
         return res
 
     try:
@@ -107,6 +115,31 @@ def answer(app, body: dict[str, Any]) -> dict[str, Any]:
                 else "Making the sample again. It takes a minute or two."}
     except officeart.OfficeArtError as e:
         raise ApiError(str(e)) from e
+
+
+def _check(app, provider, out, spent_file, job=None) -> dict[str, Any]:
+    """``officeart.check_room`` with the app's settings, its journal and its usage ledger; never fails the job."""
+    def journal(text: str) -> None:
+        if job is not None:
+            job.line(text)
+        hub = getattr(app, "hub", None)
+        if hub is not None:
+            try:
+                from ..sync import this_machine
+
+                hub.journal.add(this_machine()["id"], "decision", text, source="harness")
+            except Exception:  # noqa: BLE001 - the journal is a note
+                pass
+
+    try:
+        return officeart.check_room(provider, app.need_cfg(), out, spent_file, journal=journal, ledger=True)
+    except Exception as e:  # noqa: BLE001 - the card still comes, with what went wrong
+        with officeart._LOCK:
+            st = officeart.state(spent_file)
+            st["review"] = {"done": True, "looked": False, "ok": None, "findings": [],
+                            "words": f"Nobody checked the room: {str(e)[:200]}"}
+            officeart._save_state(spent_file, st)
+        return st["review"]
 
 
 def remake(app, body: dict[str, Any]) -> dict[str, Any]:
@@ -118,7 +151,13 @@ def remake(app, body: dict[str, Any]) -> dict[str, Any]:
     try:
         if body.get("confirm") is not True:
             return officeart.remake(provider, pid, out, spent_file, confirm=False)
-        return _job(app, "office_art", f"the office piece {pid} again",
-                    lambda job: officeart.remake(provider, pid, out, spent_file, confirm=True))
+        def run(job):
+            res = officeart.remake(provider, pid, out, spent_file, confirm=True)
+            st = officeart.state(spent_file)
+            if res.get("made") and st.get("approved") and st.get("rest"):  # looked at again before Use it
+                res["review"] = _check(app, provider, out, spent_file, job)
+            return res
+
+        return _job(app, "office_art", f"the office piece {pid} again", run)
     except officeart.OfficeArtError as e:
         raise ApiError(str(e)) from e
