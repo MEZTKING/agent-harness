@@ -313,7 +313,9 @@ class Api(var link: PcLink, private val client: OkHttpClient = pinnedClient(link
             // 1.5.0: the chat (ui/chatsapi.py), narrowed by the PC (phone.PHONE_NARROW for tap)
             "/api/chats",
             // 1.6: ready-made assets, read, and Settings → Assets (ui/assetsapi.py, narrowed by the PC)
-            "/api/assets")
+            "/api/assets",
+            // 1.7.6: Move to my PC – the PC does the work (ui/moveapi.py)
+            "/api/move")
         /** How long a slow call may take: a model's answer or a job's first reply. */
         const val SLOW_S = 300L
         private val JSON = "application/json".toMediaType()

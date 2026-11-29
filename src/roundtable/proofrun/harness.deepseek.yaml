@@ -5,6 +5,11 @@
 # `roundtable proofrun` copies this into its lab folder and fills in the lab's own hub and folders; the
 # caps are the harness's own limits (the project's settings, the sound cap, autopilot's allowance).
 
+# DeepSeek is switched off by default everywhere else (1.7.7, harness/modelswitch.py); this lab alone turns
+# DeepSeek V4 Flash on, for the proof run the owner allowed on DeepSeek (up to $3, 28 November 2026).
+models_switch:
+  "on": [deepseek/deepseek-v4-flash]
+
 providers:
   deepseek:
     type: openai_compat

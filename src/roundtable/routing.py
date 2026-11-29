@@ -146,11 +146,38 @@ def view(cfg) -> dict[str, Any]:
         "jobs": jobs,
         "sets": [{"id": p, "name": set_name(p), "about": cfg.profiles[p].get("description", "")} for p in sets],
         "default_set": cfg.default_profile or "",
-        "choices": [{"ref": m, "label": model_label(m, providers), "provider": m.split("/", 1)[0]} for m in choices],
+        "choices": [{"ref": m, "label": model_label(m, providers), "provider": m.split("/", 1)[0],
+                     "on": not _off(cfg, m)} for m in choices],
+        "switched": _switched(cfg),
         "providers": _key_state(providers),
         "efforts": list(EFFORTS),
         "warnings": _warnings(cfg),
     }
+
+
+def _off(cfg, ref: str) -> bool:
+    from .harness import modelswitch
+
+    return modelswitch.is_off(ref, cfg)
+
+
+def _switched(cfg) -> dict[str, Any]:
+    """The Models page's switches (modelswitch.py): the jobs that moved, in plain words, and why."""
+    try:
+        from .harness import modelswitch
+
+        return {"moves": modelswitch.moves(cfg), "why": modelswitch.WHY,
+                "tip": "A model that is off is never used. Its jobs use their next model that is on. Tap On to use "
+                       "it again."}
+    except Exception:  # noqa: BLE001 - never hide the Models page over this
+        return {"moves": [], "why": "", "tip": ""}
+
+
+def set_switch(harness_path: str | Path, ref: str, on: bool) -> dict[str, Any]:
+    """One model on or off for every job (the Models page; shared with the phone)."""
+    from .harness import modelswitch
+
+    return {"models_switch": modelswitch.set_switch(harness_path, ref, on)}
 
 
 def _warnings(cfg) -> list[str]:

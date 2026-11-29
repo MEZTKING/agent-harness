@@ -161,6 +161,11 @@ def brief(orch, goal: str, goal_index: int = 0) -> dict[str, Any]:
     except Exception:  # noqa: BLE001 - the run's money limit is reached: don't spend more
         return {**rec, "why": "budget"}
     try:
+        from . import modelswitch
+
+        on_ref = modelswitch.instead(orch.cfg, ref, "prep")  # never a switched-off model (DeepSeek by default)
+        if str(on_ref) != str(ref):
+            ref, provider = on_ref, orch.cfg.provider(on_ref.provider)
         resp = provider.chat(ref.model, SYSTEM, [{"role": "user", "content": prompt}], tools=[_tool()],
                              max_tokens=MAX_TOKENS, options={})
     except Exception as e:  # noqa: BLE001 - the model is away: plan without a brief

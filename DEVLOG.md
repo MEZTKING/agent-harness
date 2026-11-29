@@ -6,6 +6,99 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.7: an art checker that catches what the owner caught
+
+- Asked: the office art shipped with mistakes only the owner saw in the finished room (a working loop drawn as a stack
+  of frames, figures with their own desks in front of the room's, monitors facing the viewer). Pieces were checked one
+  by one; nobody looked at the composed scene. The owner agreed to "an AI art reviewer that looks at the finished
+  picture … with a checklist … anything it flags is remade automatically, then checked again; only once it passes do
+  you get the Use it card; the same reviewer for anything visual the harness builds".
+- Done:
+  - `harness/visualreview.py` (new): `review(pictures, checklist, context, cfg, budget=, purse=, max_usd=, pieces=)`
+    → `{ok, looked, findings: [{what, where, severity, check?, piece?, fix?}], cost_usd, model, words, why?}`; never
+    raises. The role `art_critic` when set up, else `critic_refs` builds Claude Opus 5.5 (medium) through each service
+    with a key – Anthropic direct, OpenRouter, Openference (`OPUS_ROUTES`), refused keys swapped with
+    `keyhealth.same_model` and a refusal during the call marked and routed on (1.6.1's way). Pictures as vision blocks
+    (`attachments.picture_block`; both providers already passed list content through). Answer: one `submit_review`
+    call (`SCHEMA`), or strict JSON in the text (`_parse_text`). Priced before asking (`FALLBACK_PRICE` for an
+    unpriced model: counted dear); `max_usd_per_review` ($0.50) cap; charged to the budget (the usage ledger) or a
+    `Purse`. `ok` = nothing `serious` or `worth_fixing`. Settings section `visual_review:` (`Settings`).
+  - `harness/checklists/*.json` (new, packaged): `office_room`, `app_screen`, `game_screen`, `look`.
+  - Office: `officeart.check_room(provider, cfg, out, spent_file, journal=, ledger=)` – `review_pictures` (the
+    `room_preview` and the new `loops_strip`: every work frame and each walk's four directions, one row per figure),
+    `room_context` (the room and the piece ids), remakes the pieces findings name with the fix added to the prompt
+    (`remake(..., note=)`), at most `office_rounds` (2), inside the $10 cap (reviews are rows `stage: review` in the
+    same spend file). `state()["review"]` holds every round; `sample_ask` holds the Use it card while it works
+    (`_reviewing`, half an hour at most) and `room_ask` says it passed, or what's left under More (`more`,
+    `more_tip`; `asks.js` shows the tip). `ui/officeapi.py`: `_check` after the rest and after a remake, with the job's
+    lines, the hub journal and the usage ledger; `status` gives `review`.
+  - Projects: `ShowStage._visual_review` after an approved task's pictures → `visualreview.after_task` (once per task,
+    `.harness/visual-review.json`; findings → one follow-up task `V<task>` through `add_tasks`; a follow-up isn't
+    followed up again). `LookStage._look_review` → `review_looks`, kept as `look.review`; the notes for the chosen
+    look go into its restyle task. Project setting `visual_review` (auto, on, off; auto = with screens), shown under
+    What you see as "Art checker". `plandoc.estimate` adds `visual_review_usd`.
+  - Tests: `tests/test_visualreview.py` (24).
+- Decided: the live view's mid-task pictures aren't reviewed (they're the same app the after-task review sees, and
+  reviewing them would spend on every refresh). Looks aren't redrawn by themselves: the notes go with them.
+- Seen while building it: in the shipped walk sheets the first row (`rows_are[0]` = down) looks like the figure seen
+  from behind – the first real review should say whether the rows are in the wrong order.
+- Open: the first real review of the shipped room (the coordinator, OpenRouter, about $0.04).
+
+## 2026-11-29 – The office's desks face the people at them
+
+- The owner: "Make sure the monitor is facing the correct way as well." The figures sit behind the desks facing us, so the monitors must face away. The desk remade with GPT's image model (two tries, $0.46: the first drew a person at the desk): an empty desk with the monitor seen from behind. The desk spots lowered so the desk hides the figure from the chest down. Checked on `officeart.room_preview`.
+
+## 2026-11-29 – The office's working figures: a stack of frames on a desk (the owner's screenshot) and how it's caught now
+
+- Seen by the owner on 1.7.5: a working figure drawn as a stack of frames. Cause: Retro Diffusion's `rd_animation__any_animation` returns a 4×4 sheet of 64-pixel frames; the manifest still said one row of 4, and `office.js` only stepped row 0. Fixed: `sheet: {cols: 4, rows: 4}` and the work loop steps all 16 frames.
+- Seen on looking again (it should have been seen before shipping): the working figures came with their own little desks and chairs, in front of the room's desks. Fixed: the work pieces asked for the figure alone, the desk spots moved behind the desks, and `office.js` draws seated figures first, then the desks over them, then everyone else. Remade the eight working loops (Retro Diffusion, about $2).
+- So it doesn't happen again: `test_every_shipped_picture_matches_its_frame_layout` (each picture splits into whole frames of the piece's size); `officeart.room_preview` draws the finished room as the app will (figures at desks, a walker, a bubble); pictures made on the PC are used only after the owner's "Use it" on that room (`room_ask`, `room_ok`, `art_dir`).
+
+## 2026-11-29 – 1.7.6: Move this project to this PC
+
+- Asked (owner, about the Music Player built on a cloud machine): "the whole point was to be able to do the entire
+  thing in the app with no problems … So let's do it through the app." A project whose folder lives only on a
+  machine that has stopped had buttons that went nowhere (plans/gaps.md, 1.6.1's "moving a project").
+- Done:
+  - `projectmove.py` (new): `pack` (a .tar.gz: `about.json`, `repo.bundle` = `git bundle create --all`, `work/` =
+    changed and new files git doesn't have yet, never ignored ones, `harness/` = `.harness/` without worktrees,
+    caches, node_modules, build output, `.tmp` files); `Scanner` / `find_secret` (the harness's own key names with a
+    real-looking value, known token shapes, private keys, the owner's stored keys) over every packed file and every
+    version in the history (`_scan_history`), `_links_inside` (no git link pointing outside); a 200 MB cap
+    (`move.max_mb`). `publish` puts it in the hub as `bundles/<hub name>/<id>.part-NNN` (40 MB parts: GitHub refuses
+    files over 100 MB, no Git LFS) with `manifest.json` (size, sha256 of each part and the whole, made_at, machine,
+    `content` digest), keeps the newest two, and writes nothing when nothing changed. `fetch` / `check_bundle` /
+    `unpack` (sha256 of every part and the whole; only plain files and folders; no absolute paths, `..`, drives,
+    links or `.git` entries; each file read by hand, never `extractall`; clone with `--template=` and no hooks;
+    `_repoint` the old folder path in `.harness/` text). `take` registers it in the lab, writes the claim as this PC
+    (`released`, `moved_from`) and `bundles/<name>/taken.json`. `view` (the card), `ask_and_take` (the one tap: a
+    `send_bundle` hub request to the giving machine when it listens, then waits up to 10 minutes; when it's off, its
+    newest copy), `moved_away` (the old machine's words), `after_run` / `idle_tick` (`move: {publish: auto}`: in a
+    cloud session, `CLAUDE_CODE_REMOTE`, a copy when a run stops and every 30 minutes while idle, only if changed;
+    `ROUNDTABLE_MOVE_PUBLISH` overrides, the tests set it off), `main` = `roundtable move publish | take | list`.
+  - `remote.py`: action `send_bundle` (LONG); `process` skips (and notes in `.harness/moved-away.json`) projects
+    moved from this machine, and runs `idle_tick` at the end. `orchestrator.py`: `_hold` refuses a moved project
+    ("This project moved to … Carry on there."), `_send_copy` after every run. `harness/config.py`: section `move`.
+    `main.py`: `roundtable move`.
+  - Desktop: `ui/moveapi.py` (GET/POST `/api/move`, GET `/api/move/here`), `static/move.js` (`moveCard`: "Move this
+    project to this PC" on another computer's project, with the job's lines and "Use that copy" when the other
+    machine is on but silent; `movedHereCard`: "Built on this PC – Moved here from …" with Carry on working),
+    `project.js` puts them first on Overview. `phone.py`: `/api/move` in PHONE_ROUTES.
+  - Phone: `data/MoveToPc.kt`, `ProjectScreen.MoveToPcRow` ("Move to my PC" through the connected PC, the PC's
+    sentence above it), `MainActivity` (`moveTo` when the project isn't on a connected machine), `/api/move` in
+    `Api.FEATURE_PREFIXES`; `MoveToPcTest`.
+  - Tests: `tests/test_v176_move.py` (19: two machines on a local bare hub; pack → publish → take → carry on, claims
+    move, the old machine refuses and stops sending; the one tap answered by the other machine's `remote.process`;
+    the saved copy when it's off; newest two kept; keys in files, in `.harness/`, and in an older commit refused;
+    too big; bad bundles (`..`, absolute, `.git` hooks, links, strange folders, other formats); a link out of the
+    repository; a damaged part; a folder already there left alone; a project building elsewhere; auto copies only
+    in a cloud session; the API end to end).
+- Decided: the bundle goes only to the owner's private hub repository; the taking PC refuses a project another
+  machine is building right now; a folder of the same name on the PC is never overwritten.
+- Open (plans/gaps.md, 1.7.6): Move from the phone in Hub mode (PC off); old parts stay in the hub's git history;
+  both machines need the same hub agent; a project inside a bigger repository moves without history; a real push of
+  40 MB parts to GitHub and an unpack on Windows untried.
+
 ## 2026-11-29 – The phone's own sentences translated (1.7.5)
 
 - The top-up the phone's languages needed (owner: "Do the phone translations"): only the missing sentences, 983–1030 a language, all eleven; nothing left English. The harness counted $0.48; the real DeepSeek balance went from $11.52 to $11.13 (39 cents).

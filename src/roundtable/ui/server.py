@@ -69,7 +69,9 @@ FEATURE_APIS: tuple[str, ...] = ("toolsapi", "automationapi", "notifyapi", "file
                                 # 1.7.3: the prompt caches still open and what they saved (harness/cachebook.py)
                                 "cacheapi",
                                 # 1.7.4: the owner's own GitHub projects (ghrepos.py)
-                                "reposapi")
+                                "reposapi",
+                                # 1.7.6: move a project from another computer to this PC (projectmove.py)
+                                "moveapi")
 
 
 def _feature_routes(app) -> dict:
@@ -1272,7 +1274,9 @@ class UIApp:
         if not cfg.path:
             raise ApiError("The harness has no settings file to save this in. Run the setup again from Settings.")
         try:
-            if "default_set" in body:
+            if isinstance(body.get("switch"), dict):  # {switch: {ref, on}}: a model on or off (modelswitch.py)
+                routing.set_switch(cfg.path, str(body["switch"].get("ref") or ""), bool(body["switch"].get("on")))
+            elif "default_set" in body:
                 routing.set_default(cfg.path, str(body.get("default_set") or ""))
             else:
                 role = str(body.get("role") or "")

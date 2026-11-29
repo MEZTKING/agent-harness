@@ -296,6 +296,11 @@ class ConformanceTest {
         assertEquals("owner", sent.line.who)
         brain.stop("hall", sent.turn)
 
+        // 1.7.6: Move to my PC – the card, and the PC's answer to the button (ui/moveapi.py)
+        val mv = com.meztking.roundtable.data.MoveToPc.card(api.feature("GET", com.meztking.roundtable.data.MoveToPc.cardUrl("harness--shop")))
+        assertTrue(mv != null && !mv.canMove && mv.words.isNotBlank())
+        api.feature("POST", com.meztking.roundtable.data.MoveToPc.URL, """{"name":"harness--shop","check":true}""")
+
         synchronized(problems) { assertTrue(problems.joinToString("\n"), problems.isEmpty()) }
         val missed = calls.map { it.name }.filter { it !in served }
         assertTrue("calls.json lists calls this test doesn't make: $missed", missed.isEmpty())

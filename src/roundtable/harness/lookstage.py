@@ -128,17 +128,30 @@ class LookStage:
         count = max(1, min(int(count), len(LOOK_IDS)))
         looks = self._design_call(self._looks_job(brief.strip(), count), count, list(LOOK_IDS[:count]))
         shots = self._save_mockups(looks)
+        checked = self._look_review(looks, shots.get("pictures") or {})
         doc = self.project.plan_doc() or doc
         old = doc.get("look") or {}
         doc["look"] = {"directions": looks, "chosen": None, "note": "", "brief": brief.strip()[:1000],
                        "pictures": shots["pictures"], "render_note": shots["note"], "at": utcnow(),
                        "applied": old.get("applied"), "applied_note": old.get("applied_note", "")}
+        if checked:
+            doc["look"]["review"] = checked
         self.project.save_plan_doc(doc)
         self.emit("looks", {"looks": [f"{d['id']} {d['name']}" for d in looks], "pictures": len(shots["pictures"])})
         if publish:
             self._publish_plan()
         return {"looks": [{"id": d["id"], "name": d["name"], "mood": d["mood"]} for d in looks],
                 "pictures": shots["note"]}
+
+    def _look_review(self, looks: list[dict[str, Any]], pictures: dict[str, Any]) -> dict[str, Any] | None:
+        """The art checker on the looks' pictures, once (visualreview.py); never fails the looks."""
+        try:
+            from . import visualreview
+
+            return visualreview.review_looks(self, looks, pictures)
+        except Exception as e:  # noqa: BLE001 - a help
+            self.emit("visual_review", {"looks": True, "error": str(e)[:300]})
+            return None
 
     def _look_stage(self) -> None:
         """After the first plan: offer looks when the project has screens (never fail the plan over it)."""
@@ -234,6 +247,13 @@ class LookStage:
                 "design/tokens.css on every page (or copy its values into the platform's theme once) and replace "
                 "every hard-coded colour, font and corner radius with its token. Add the signature detail: "
                 f"{d['signature']} Keep how everything works exactly as it is.")
+        notes = [f for f in ((self.project.plan_doc() or {}).get("look") or {}).get("review", {}).get("findings") or []
+                 if f.get("severity") in ("serious", "worth_fixing")
+                 and (d["id"] in f.get("where", "") or d.get("name", "") in f.get("where", ""))]
+        if notes:
+            from .visualreview import findings_lines
+
+            desc += " The art checker noted in this look's mock-up: " + " ".join(findings_lines(notes, 5))
         acc = ("No colour codes or font names outside design/tokens.css (the design check finds none in the "
                "changed files); every screen uses the look's colours, fonts and corners; the app works as before.")
         open_ = next((t for t in tasks if t.title == RESTYLE_TITLE and t.status in ("pending", "failed")), None)

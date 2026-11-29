@@ -1474,7 +1474,7 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         """Run a one-shot role job (planning / summary), trying fallback models on provider errors."""
         last: Exception | None = None
         self._require_models(role)
-        models = self._key_routes(list(role.models))
+        models = self._key_routes(list(role.models), role.name)
         i = -1
         while i + 1 < len(models):
             i += 1
@@ -1514,11 +1514,13 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         except Exception:  # noqa: BLE001
             return {}
 
-    def _key_routes(self, models: list[ModelRef]) -> list[ModelRef]:
+    def _key_routes(self, models: list[ModelRef], role: str | None = None) -> list[ModelRef]:
         """A job's models with the services whose key was refused swapped for the same model through another
         service the owner has a working key for (the job's other models stay as they were)."""
         from .. import keyhealth
+        from . import modelswitch
 
+        models = modelswitch.keep_on(self.cfg, models, role) or models  # switched off (DeepSeek by default): left out
         out: list[ModelRef] = []
         for m in models:
             refused = keyhealth.refused(self.cfg, m.provider)
@@ -1904,7 +1906,7 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         recorded as ``"built"``, with no metrics row and no review, and returns True."""
         role = self.cfg.roles[task.role]
         self.ws.live = (self.project.root, task.id)  # its commands shown as they print (livecmd.py)
-        models = self._key_routes(list(models))  # a refused key: the same model through another service
+        models = self._key_routes(list(models), task.role)  # a refused key: the same model through another service
 
         feedback = [] if feedback is None else feedback
         model_idx = 0
@@ -2030,6 +2032,7 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         finally:
             self._let_go(status)
             self._publish_plan()  # done, paused or failed: the hub's plan and cards always say how it ended
+            self._send_copy()  # in a cloud session: its copy for another computer to take (projectmove.py)
         if status != "awaiting_approval":
             self._learn_after_run()
         return status
@@ -2054,6 +2057,14 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         if hub is None:
             return
         try:
+            from .. import projectmove
+
+            away = projectmove.moved_away(hub, self._hub_name())
+        except Exception:  # noqa: BLE001
+            away = ""
+        if away:  # moved to another computer: only that one builds it now
+            raise HarnessError(away)
+        try:
             self._live, note = sync.hold(hub, self.project.root, self._hub_name(), self.project.root.name,
                                          {"goal": (meta.get("goals") or [""])[-1][:200]})
         except sync.ClaimedElsewhere as e:
@@ -2063,6 +2074,18 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
             return
         if note:
             self._journal("note", note)
+
+    def _send_copy(self) -> None:
+        if not self.cfg.hub:
+            return
+        try:
+            from .. import projectmove
+
+            r = projectmove.after_run(self.cfg, self._hub(), self.project.root, self._hub_name())
+        except Exception as e:  # noqa: BLE001 - never fail a run over it
+            r = {"error": str(e)}
+        if r and r.get("error"):
+            self.emit("hub_error", {"error": f"copy for moving: {r['error']}"})
 
     def _let_go(self, status: str) -> None:
         live, self._live = self._live, None

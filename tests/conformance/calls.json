@@ -204,6 +204,23 @@
    "path": "/api/machines"
   },
   {
+   "name": "move_card",
+   "method": "GET",
+   "path": "/api/move",
+   "query": {
+    "name": "{hub name}"
+   }
+  },
+  {
+   "name": "move_to_pc",
+   "method": "POST",
+   "path": "/api/move",
+   "body": {
+    "name": "{hub name}",
+    "check": true
+   }
+  },
+  {
    "name": "search",
    "method": "GET",
    "path": "/api/search",

@@ -84,27 +84,27 @@
     "desk": [
       [
         120,
-        118
+        96
       ],
       [
         192,
-        118
+        96
       ],
       [
         264,
-        118
+        96
       ],
       [
         120,
-        158
+        136
       ],
       [
         192,
-        158
+        136
       ],
       [
         264,
-        158
+        136
       ]
     ],
     "shelf": [
@@ -175,7 +175,7 @@
       24,
       44
     ],
-    "bubble_above": 8
+    "bubble_above": 0
   },
   "agents": {
     "maelin": {
@@ -268,7 +268,7 @@
       "style": "rd_core__topdown",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small office desk with a glowing violet computer screen and a keyboard, seen from the front and above, see-through background.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. An EMPTY small office desk with NOBODY at it – no person, no character, no chair. Seen straight from the front: on the desk top, a computer monitor seen squarely from BEHIND – a plain dark rectangular monitor back on a short stand, centred, its screen facing away from us so no screen is visible, with a soft violet glow spilling around its edges. A keyboard is hidden behind the monitor. Plain front panel of the desk with drawers facing us. Nothing else. See-through background.",
       "options": {
         "remove_bg": true
       },
@@ -416,10 +416,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -435,7 +435,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The planner: a calm thoughtful planner with long silver hair and a softly glowing folded map, sitting at work, facing down: unrolls a glowing map on the desk and points at it, thinking. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The planner: a calm thoughtful planner with long silver hair and a softly glowing folded map, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -444,7 +444,7 @@
       "stage": "sample",
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -471,10 +471,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -490,7 +490,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The builder: a steady practical builder with a short beard, rolled sleeves and a small glowing tool, sitting at work, facing down: types fast at a keyboard and taps with a small glowing tool. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The builder: a steady practical builder with a short beard, rolled sleeves and a small glowing tool, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -499,7 +499,7 @@
       "stage": "rest",
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -526,10 +526,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -545,7 +545,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The checker: a sharp watchful checker with short dark hair, round glasses and a magnifying glass, sitting at work, facing down: looks closely through a magnifying glass and ticks a list. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The checker: a sharp watchful checker with short dark hair, round glasses and a magnifying glass, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -554,7 +554,7 @@
       "stage": "rest",
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -572,7 +572,7 @@
       "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf. A four-way walk cycle: down, left, right, up.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf. Nothing above the head: no hat, no feather, no white item. A four-way walk cycle: down, left, right, up.",
       "options": {
         "return_spritesheet": true
       },
@@ -581,10 +581,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -600,7 +600,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf, sitting at work, facing down: reads a page, tilts its head and writes a short note. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -609,7 +609,7 @@
       "stage": "rest",
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -636,10 +636,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -655,7 +655,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The designer: an elegant designer with a neat bun and a colour swatch fan, sitting at work, facing down: fans out colour swatches and holds one up to compare. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The designer: an elegant designer with a neat bun and a colour swatch fan, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -664,7 +664,7 @@
       "stage": "rest",
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -691,10 +691,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -710,7 +710,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The artist: a dreamy gentle artist with a beret and a paintbrush, sitting at work, facing down: paints small strokes on a little canvas on an easel. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The artist: a dreamy gentle artist with a beret and a paintbrush, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -719,7 +719,7 @@
       "stage": "rest",
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -747,10 +747,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -766,7 +766,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a hooded indigo jacket, no face details, sitting at work facing down, typing at a keyboard. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a hooded indigo jacket, no face details, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -776,7 +776,7 @@
       "trim": 6,
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -804,10 +804,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -823,7 +823,7 @@
       "style": "rd_animation__any_animation",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a violet jumper with a small ember badge, no face details, sitting at work facing down, typing at a keyboard. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a violet jumper with a small ember badge, no face details, only the figure, seated, seen from the front and a little above, facing the viewer, busy with their hands in front of them at chest height (typing, writing, pointing), the same figure as the input picture. NO desk, NO table, NO chair, NO furniture, NO floor, nothing else at all, see-through background. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
         "frames_duration": 4,
@@ -833,7 +833,7 @@
       "trim": 4,
       "sheet": {
         "cols": 4,
-        "rows": 1
+        "rows": 4
       },
       "draw": [
         48,
@@ -857,8 +857,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -874,8 +874,8 @@
       },
       "stage": "sample",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -891,8 +891,8 @@
       },
       "stage": "sample",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -908,8 +908,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -925,8 +925,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -942,8 +942,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     }
   ]

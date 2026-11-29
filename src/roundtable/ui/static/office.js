@@ -10,7 +10,9 @@ const MOTION_KEY = "rt-office-motion"; // "off" when the owner turned Play anima
 const WORK_SPOTS = new Set(["desk", "terminal", "shelf", "whiteboard"]);
 const WALK_SPEED = 48;                 // room pixels a second
 const STEP_MS = { walk: 140, work: 220 };
-const DIRS = { down: 0, left: 1, right: 2, up: 3 };
+const DIRS = { down: 0, left: 1, right: 2, up: 3 };  // the default order; a sheet's own rows_are wins
+// which row of a walk sheet faces a direction: the sheet says (Retro Diffusion draws up, right, down, left)
+function dirRow(spec, dir) { const order = (spec && spec.sheet && spec.sheet.rows_are) || null; const i = order ? order.indexOf(dir) : -1; return i >= 0 ? i : (DIRS[dir] || 0); }
 
 let ART = null;                        // the pictures, loaded once: {doc, img: {id: Image}}
 
@@ -191,7 +193,9 @@ export async function officeView(node) {
     for (let x = 0; wall && x < room.width; x += 64) put(ctx, room.wall, x, 0, 64, room.wall_height);
     for (const x of room.windows_at || []) put(ctx, room.window, x, 0, 64, room.wall_height);
     for (let y = room.wall_height; floor && y < room.height; y += 64) for (let x = 0; x < room.width; x += 64) put(ctx, room.floor, x, y, 64, 64);
-    for (const p of art.doc.props || []) { const d = (art.doc.pieces[p.piece] || {}).draw; put(ctx, p.piece, p.x, p.y, d && d[0], d && d[1]); }
+    const prop = (p) => { const d = (art.doc.pieces[p.piece] || {}).draw; put(ctx, p.piece, p.x, p.y, d && d[0], d && d[1]); };
+    // the desks are drawn after the agents sitting at them, so a seated agent is behind the desk (29 Nov 2026)
+    for (const p of art.doc.props || []) if (p.piece !== "desk") prop(p);
     const [aw, ah] = actor.draw, [fx, fy] = actor.feet;
     const list = (v.actors || []).map((a) => ({ a, p: where.get(a.id) })).filter((x) => x.p);
     for (const { p } of list) {
@@ -201,13 +205,25 @@ export async function officeView(node) {
       if (!p.moving) { p.dur = 0; p.fx = p.tx; p.fy = p.ty; }
     }
     list.sort((m, n) => m.p.y - n.p.y);
-    for (const { a, p } of list) {
+    const seated = ({ a, p }) => !p.moving && WORK_SPOTS.has(a.at) && a.at === "desk";
+    // back to front: each desk row's seated agents, then that row's desks (by where their bottom edge meets the
+    // floor), so a seated agent is behind its own desk and in front of the row behind; walkers come last
+    const deskBottom = (p) => p.y + (((art.doc.pieces.desk || {}).draw || [0, 40])[1]);
+    const layered = [...(art.doc.props || []).filter((p) => p.piece === "desk").map((p) => ({ desk: p, z: deskBottom(p) })),
+                     ...list.filter(seated).map((x) => ({ fig: x, z: x.p.y }))].sort((m, n) => m.z - n.z || (m.fig ? -1 : 1));
+    const order = [...layered.map((x) => x.desk ? { desk: x.desk } : x.fig), ...list.filter((x) => !seated(x))];
+    for (const item of order) {
+      if (item.desk) { prop(item.desk); continue; }
+      const { a, p } = item;
       const fig = (art.doc.agents || {})[a.agent] || (art.doc.agents || {})["helper-a"] || {};
       const x = Math.round(p.x - fx), y = Math.round(p.y - fy);
       const step = (kind) => (motion ? Math.floor(ms / STEP_MS[kind]) : 0);
-      if (p.moving) cell(ctx, fig.walk, step("walk"), DIRS[p.dir] || 0, x, y, aw, ah);
-      else if (WORK_SPOTS.has(a.at) && piece(fig.work)) cell(ctx, fig.work, step("work"), 0, x, y, aw, ah);
-      else cell(ctx, fig.walk, 0, DIRS.down, x, y, aw, ah);
+      if (p.moving) cell(ctx, fig.walk, step("walk"), dirRow(art.doc.pieces[fig.walk], p.dir), x, y, aw, ah);
+      else if (WORK_SPOTS.has(a.at) && piece(fig.work)) {  // every frame of the sheet in reading order, row by row
+        const ws = (art.doc.pieces[fig.work] || {}).sheet || { cols: 1, rows: 1 }, n = step("work") % (ws.cols * ws.rows);
+        cell(ctx, fig.work, n % ws.cols, Math.floor(n / ws.cols), x, y, aw, ah);
+      }
+      else cell(ctx, fig.walk, 0, dirRow(art.doc.pieces[fig.walk], "down"), x, y, aw, ah);
       const bub = a.bubble && (art.doc.bubbles || {})[a.bubble];
       if (bub) { const d = (art.doc.pieces[bub] || {}).draw || [20, 20]; put(ctx, bub, x + aw / 2 - d[0] / 2, y - d[1] - (actor.bubble_above || 0) + 12, d[0], d[1]); }
       const b = v.buttons.get(a.id);

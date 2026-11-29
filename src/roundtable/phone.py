@@ -62,6 +62,7 @@ PHONE_ROUTES = {
     # projects that run elsewhere, and the phone and the PC as one Roundtable (sync.py, ui/syncapi.py)
     ("GET", "/api/hub/plan"), ("GET", "/api/hub/live"), ("GET", "/api/notes"), ("GET", "/api/note"), ("POST", "/api/hub/command"), ("GET", "/api/hub/session"), ("POST", "/api/hub/carry_on"),
     ("GET", "/api/machines"), ("GET", "/api/settings/shared"), ("POST", "/api/settings/shared"),
+    ("GET", "/api/move"), ("POST", "/api/move"),  # "Move to my PC": the PC does the work (ui/moveapi.py, 1.7.6)
     # undo a task, go back, put it back, try another way (ui/rewindapi.py)
     ("GET", "/api/rewind"), ("GET", "/api/rewind/preview"), ("POST", "/api/rewind"), ("POST", "/api/rewind/undo"),
     ("POST", "/api/rewind/fork"),

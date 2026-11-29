@@ -314,7 +314,9 @@ def _input_from(piece: dict[str, Any], out: Path, files: dict[str, str] | None) 
     im = Image.open(f).convert("RGBA")
     sheet = next((p.get("sheet") for p in manifest() if p["id"] == src), None) or {"cols": 1, "rows": 1}
     fw, fh = im.width // int(sheet.get("cols") or 1), im.height // int(sheet.get("rows") or 1)
-    cell = im.crop((0, 0, fw, fh))
+    rows = (next((p.get("sheet") for p in manifest() if p["id"] == src), None) or {}).get("rows_are") or []
+    r = rows.index("down") if "down" in rows else 0  # the figure facing us, not its back
+    cell = im.crop((0, r * fh, fw, r * fh + fh))
     w, h = int(piece["width"]), int(piece["height"])
     k = max(1, min(w // max(fw, 1), h // max(fh, 1)))
     if k > 1:
@@ -417,6 +419,7 @@ def make(provider, stage: str, out, spent_file) -> dict[str, Any]:
         else:
             st["rest"] = {"at": utcnow(), "usd": round(usd, 6), "made": len(made),
                           "missing": [x["id"] for x in skipped + failed]}
+            st["room_asked"], st["room_ok"] = utcnow(), False  # used once the owner has seen the finished room
         _save_state(spent_file, st)
     what = "sample sheet" if stage == "sample" else "rest of the office"
     words = f"Made {len(made)} piece{'s' if len(made) != 1 else ''} of the {what} for {_money(usd)}"
@@ -429,10 +432,13 @@ def make(provider, stage: str, out, spent_file) -> dict[str, Any]:
     return res
 
 
-def remake(provider, piece_id: str, out, spent_file, confirm: bool = False) -> dict[str, Any]:
-    """One piece made again (the owner disliked it): its price first; with ``confirm`` it is made, inside the cap."""
+def remake(provider, piece_id: str, out, spent_file, confirm: bool = False, note: str = "") -> dict[str, Any]:
+    """One piece made again (the owner disliked it, or the art checker flagged it): its price first; with ``confirm``
+    it is made, inside the cap. ``note``: what to put right, added to the piece's description for this try only."""
     out, spent_file = Path(out), Path(spent_file)
     p = _piece(piece_id)
+    if note.strip():
+        p["prompt"] = f"{p['prompt']} Make sure: {' '.join(note.split())[:400]}"
     st = state(spent_file)
     if p["stage"] == "rest" and not st.get("approved"):
         raise OfficeArtError("That piece is part of the rest, which waits for your yes to the sample sheet.")
@@ -465,6 +471,258 @@ def _first_frame_size(im, piece: dict[str, Any]) -> tuple[int, int]:
     sheet = piece.get("sheet") or {}
     cols, rows = int(sheet.get("cols") or 1), int(sheet.get("rows") or 1)
     return max(1, im.width // cols), max(1, im.height // rows)
+
+
+def room_preview(out, files: dict[str, str] | None = None) -> Path | None:
+    """The finished room as the app draws it (office.js): the wall, windows, floor and props, every figure seated
+    behind a desk on its working loop's first frame, one walking in front, and a bubble – the picture to look at
+    before the art is used (29 November 2026: a working loop drawn as a stack of frames and figures with their own
+    desks were only seen once shipped). ``room-preview.png`` in ``out``, scaled up 3 times; None without Pillow or
+    without the pieces it needs."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    out = Path(out)
+    doc = {**layout(), "pieces": {p["id"]: p for p in manifest()}}
+    room = doc.get("room") or {}
+    W, H = int(room.get("width") or 384), int(room.get("height") or 216)
+
+    def pic(pid):
+        f = _find(out, pid, files) if pid else None
+        return Image.open(f).convert("RGBA") if f else None
+
+    def frame(pid, col=0, row=0):
+        im = pic(pid)
+        if im is None:
+            return None
+        sh = doc["pieces"].get(pid, {}).get("sheet") or {"cols": 1, "rows": 1}
+        fw, fh = im.width // int(sh.get("cols") or 1), im.height // int(sh.get("rows") or 1)
+        return im.crop((col * fw, row * fh, col * fw + fw, row * fh + fh))
+
+    def put(canvas, im, x, y, w=None, h=None):
+        if im is not None:
+            canvas.alpha_composite(im.resize((int(w or im.width), int(h or im.height)), Image.NEAREST), (int(x), int(y)))
+
+    wall, floor = pic(room.get("wall")), pic(room.get("floor"))
+    if wall is None or floor is None:
+        return None
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    wh = int(room.get("wall_height") or 64)
+    for x in range(0, W, 64):
+        put(img, wall, x, 0, 64, wh)
+    for x in room.get("windows_at") or []:
+        put(img, pic(room.get("window")), x, 0, 64, wh)
+    for y in range(wh, H, 64):
+        for x in range(0, W, 64):
+            put(img, floor, x, y, 64, 64)
+    props = doc.get("props") or []
+
+    def prop(p):
+        d = doc["pieces"].get(p["piece"], {}).get("draw")
+        put(img, pic(p["piece"]), p["x"], p["y"], *(d or (None, None)))
+
+    for p in props:
+        if p["piece"] != "desk":
+            prop(p)
+    actor = doc.get("actor") or {}
+    aw, ah = actor.get("draw") or [48, 48]
+    fx, fy = actor.get("feet") or [24, 44]
+    agents = list((doc.get("agents") or {}).values())
+    desk_h = (doc["pieces"].get("desk", {}).get("draw") or [0, 40])[1]
+    layered = [(p["y"] + desk_h, 1, ("desk", p)) for p in props if p["piece"] == "desk"]
+    layered += [(sy, 0, ("fig", (sx, sy, ag))) for (sx, sy), ag in zip((doc.get("spots") or {}).get("desk") or [], agents)]
+    for _z, _o, (kind, it) in sorted(layered, key=lambda t: (t[0], t[1])):  # back to front, as office.js draws
+        if kind == "desk":
+            prop(it)
+        else:
+            sx, sy, ag = it
+            put(img, frame(ag.get("work")), sx - fx, sy - fy, aw, ah)
+    mid = ((doc.get("spots") or {}).get("mailbox") or [[W // 4, H - 20]])[0]  # the walker on open floor
+    mid = [mid[0] + 40, mid[1]]
+    if agents:
+        wk = agents[-1].get("walk")
+        rows = (doc["pieces"].get(wk, {}).get("sheet") or {}).get("rows_are") or ["down"]
+        put(img, frame(wk, 0, rows.index("down") if "down" in rows else 0), mid[0] - fx, mid[1] - fy, aw, ah)
+        bubs = doc.get("bubbles") or {}
+        bub = bubs.get("question") or next(iter(bubs.values()), None)
+        if bub:
+            d = doc["pieces"].get(bub, {}).get("draw") or [20, 20]
+            put(img, pic(bub), mid[0] - d[0] / 2, mid[1] - fy - d[1] - int(actor.get("bubble_above") or 0) + 12, *d)
+    path = out / "room-preview.png"
+    img.resize((W * 3, H * 3), Image.NEAREST).save(path)
+    return path
+
+
+LOOPS_NAME = "room-loops.png"
+
+
+def loops_strip(out, files: dict[str, str] | None = None) -> Path | None:
+    """One row per figure: every frame of its working loop left to right, a gap, then its walk facing down, left,
+    right and up (each direction's first frame) – so the art checker sees each loop and each turn whole. Laid out,
+    not drawn: ``room-loops.png`` in ``out``; None without Pillow or figures."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    out = Path(out)
+    pieces = {p["id"]: p for p in manifest()}
+    rows = []
+    for ag in (layout().get("agents") or {}).values():
+        cells = []
+        for pid, every in ((ag.get("work"), True), (ag.get("walk"), False)):
+            f = _find(out, pid, files) if pid else None
+            if f is None:
+                continue
+            im = Image.open(f).convert("RGBA")
+            sh = pieces.get(pid, {}).get("sheet") or {"cols": 1, "rows": 1}
+            cols, nrows = int(sh.get("cols") or 1), int(sh.get("rows") or 1)
+            fw, fh = im.width // cols, im.height // nrows
+            order = sh.get("rows_are") or []
+            walk_rows = [order.index(d) for d in ("down", "left", "right", "up") if d in order] or list(range(nrows))
+            spots = [(c, r) for r in range(nrows) for c in range(cols)] if every else [(0, r) for r in walk_rows]
+            dw, dh = (layout().get("actor") or {}).get("draw") or [fw, fh]  # every frame at the size the app draws it
+            cells.append([im.crop((c * fw, r * fh, c * fw + fw, r * fh + fh)).resize((int(dw), int(dh)), Image.NEAREST)
+                          for c, r in spots])
+        if cells:
+            rows.append(cells)
+    if not rows:
+        return None
+    gap = SHEET_GAP
+    width = max(sum(sum(c.width for c in grp) for grp in row) + gap * (len(row) + 1) for row in rows)
+    heights = [max(c.height for grp in row for c in grp) for row in rows]
+    height = sum(heights) + gap * (len(rows) + 1)
+    scale = max(1, min(3, 1568 // max(width, height)))
+    sheet = Image.new("RGBA", (width, height), SHEET_BACK)
+    y = gap
+    for row, rh in zip(rows, heights):
+        x = gap
+        for grp in row:
+            for c in grp:
+                sheet.alpha_composite(c, (x, y + (rh - c.height) // 2))
+                x += c.width
+            x += gap
+        y += rh + gap
+    path = out / LOOPS_NAME
+    sheet.resize((width * scale, height * scale), Image.NEAREST).save(path, "PNG")
+    return path
+
+
+def review_pictures(out, files: dict[str, str] | None = None) -> list[tuple[str, Path]]:
+    """What the art checker is shown: the finished room, then every working loop and walk side by side."""
+    pics = []
+    room = room_preview(out, files)
+    if room is not None:
+        pics.append(("the finished room as Home shows it", room))
+    strip = loops_strip(out, files)
+    if strip is not None:
+        pics.append(("each figure's working loop (all its frames, left to right), then its walk facing down, left, "
+                     "right and up", strip))
+    return pics
+
+
+def room_context() -> str:
+    """What the art checker is told about the room and its pieces (the ids a finding may name)."""
+    lay = layout()
+    names = list((lay.get("agents") or {}))
+    lines = ["A calm late-night pixel-art office for an app's Home screen, seen from the front in a three-quarter "
+             "top-down view. Six desks in two rows; a figure sits BEHIND each desk, facing us, working at the "
+             "desk's screen – so each screen faces the figure and we see the back of the monitor. One more figure "
+             "walks on the open floor with a speech bubble above it. The desks, chairs and screens belong to the "
+             "room: a figure's own picture must show only the person (no desk, chair or screen of its own).",
+             f"In the second picture the rows are the figures in this order: {', '.join(names)}.",
+             "The pieces (name a finding's piece by its id when one piece is to blame):"]
+    for p in manifest():
+        what = p.get("kind") or "piece"
+        extra = ""
+        if p.get("sheet"):
+            sh = p["sheet"]
+            extra = f", a sheet of {sh.get('cols')}×{sh.get('rows')} frames" + (
+                f" (rows: {', '.join(sh['rows_are'])})" if sh.get("rows_are") else "")
+        lines.append(f"- {p['id']}: {what}{extra}")
+    return "\n".join(lines)
+
+
+def check_room(provider, cfg, out, spent_file, *, journal=None, ledger: bool = False,
+               rounds: int | None = None) -> dict[str, Any]:
+    """The art checker on the finished room (1.7.7; the owner: "anything it flags is remade automatically, then
+    checked again; only once it passes do you get the Use it card"). Looks at ``review_pictures``; each piece a
+    finding names is made again with the finding's fix (``remake``, inside the $10 cap), then it looks again – at
+    most ``office_rounds`` (2) rounds. The reviews' cost goes in the same spend file (stage ``review``), so the cap
+    holds for everything. The result is ``state()["review"]``: {done, looked, ok, rounds, findings, history,
+    cost_usd, words}; the Use it card waits for ``done``. ``journal(text)`` is told each round in plain words."""
+    from .harness import visualreview as vr
+
+    out, spent_file = Path(out), Path(spent_file)
+    s = vr.Settings.from_config(cfg)
+    rounds = s.office_rounds if rounds is None else max(0, int(rounds))
+    with _LOCK:
+        st = state(spent_file)
+        st["review"] = {"done": False, "at": utcnow()}
+        _save_state(spent_file, st)
+
+    def note(text: str) -> None:
+        if journal is not None:
+            try:
+                journal(text)
+            except Exception:  # noqa: BLE001 - the journal is a note
+                pass
+
+    def settle_review(token, usd, ref, usage):
+        settle(spent_file, token, usd, {"piece": "review", "stage": "review", "model": str(ref)})
+        if ledger:
+            try:
+                from .harness import usage as usagelib
+
+                usagelib.record(usagelib.row_for(ref, usage, usd, vr.ROLE, out.parent))
+            except Exception:  # noqa: BLE001 - bookkeeping
+                pass
+
+    purse = vr.Purse(lambda usd: reserve(spent_file, usd), settle_review, lambda t: release(spent_file, t))
+    ids = {p["id"] for p in manifest()}
+    history: list[dict[str, Any]] = []
+    res: dict[str, Any] = {}
+    for rnd in range(rounds + 1):
+        pics = review_pictures(out, state(spent_file).get("files"))
+        if not pics:
+            res = {"looked": False, "ok": None, "findings": [], "words": "There was no finished room to look at."}
+            break
+        res = vr.review(pics, "office_room", room_context(), cfg, purse=purse, pieces=ids,
+                        avoid_maker="retrodiffusion")
+        entry = {"round": rnd, "at": res.get("at"), "looked": res.get("looked"), "ok": res.get("ok"),
+                 "findings": res.get("findings") or [], "cost_usd": res.get("cost_usd", 0.0),
+                 "model": res.get("model", ""), "words": res.get("words", ""), "remade": []}
+        history.append(entry)
+        note(f"Office art, check {rnd + 1}: {res.get('words', '')}"
+             + "".join(f" – {x}" for x in vr.findings_lines(entry["findings"], 4)))
+        if not res.get("looked") or res.get("ok") or rnd == rounds or provider is None:
+            break
+        fixes: dict[str, list[str]] = {}
+        for f in entry["findings"]:
+            if f["severity"] in vr.BLOCKING and f.get("piece") in ids:
+                fixes.setdefault(f["piece"], []).append(f.get("fix") or f["what"])
+        if not fixes:
+            break
+        for pid, why in fixes.items():
+            try:
+                r = remake(provider, pid, out, spent_file, confirm=True, note="; ".join(why))
+            except OfficeArtError as e:
+                r = {"made": False, "words": str(e)}
+            entry["remade"].append({"id": pid, "made": bool(r.get("made")), "usd": r.get("usd", 0.0),
+                                    "words": r.get("words", "")})
+        made = [x["id"] for x in entry["remade"] if x["made"]]
+        note(f"Office art: made {len(made)} piece{'s' * (len(made) != 1)} again ({', '.join(made) or 'none'}).")
+        if not made:
+            break
+    summary = {"done": True, "at": utcnow(), "looked": bool(res.get("looked")), "ok": res.get("ok"),
+               "rounds": sum(1 for h in history if h["remade"]), "findings": res.get("findings") or [],
+               "history": history, "cost_usd": round(sum(float(h.get("cost_usd") or 0) for h in history), 6),
+               "words": res.get("words", ""), "why": res.get("why")}
+    with _LOCK:
+        st = state(spent_file)
+        st["review"] = summary
+        _save_state(spent_file, st)
+    return summary
 
 
 def sample_sheet(out, files: dict[str, str] | None = None) -> Path | None:
@@ -529,7 +787,12 @@ def art_dir(app=None) -> Path | None:
     dirs = []
     if app is not None:
         try:
-            dirs.append(paths(app)[0])
+            out, spent_file = paths(app)
+            st = state(spent_file)
+            # pictures made here are used once the owner has looked at the finished room (room_ok); older
+            # installs that finished before this check keep theirs
+            if st.get("room_ok") or not st.get("rest") or st.get("room_ok") is None and not st.get("room_asked"):
+                dirs.append(out)
         except Exception:  # noqa: BLE001 - no home folder (a bare app in tests)
             pass
     dirs.append(MANIFEST.parent)
@@ -549,6 +812,67 @@ def _complete(d: Path) -> bool:
 def ready(app=None) -> bool:
     """Whether the office has its pictures (else the switch is hidden and the Ring stays)."""
     return art_dir(app) is not None
+
+
+def room_ask(out: Path, spent_file: Path, st: dict[str, Any]) -> dict[str, Any] | None:
+    """The finished room to look at before the made pictures are used (29 November 2026: mistakes were only seen
+    once shipped). Use it, or keep the Ring and remake pieces from their cards."""
+    from .asks import _ask
+
+    pic = room_preview(out, st.get("files"))
+    if pic is None:
+        return None
+    with _LOCK:
+        st2 = state(spent_file)
+        if not st2.get("room_asked"):
+            st2["room_asked"] = utcnow()
+            _save_state(spent_file, st2)
+    opts = [{"id": "use", "label": "Use it", "description": "Home's Office view shows this room from now on."},
+            {"id": "keep", "label": "Not yet", "description": "The Ring stays. Remake any piece that looks wrong, "
+                                                             "then look again."}]
+    rev = st.get("review") or {}
+    detail, more = "Every agent at a desk, one walking with a bubble – as Home will show it.", ""
+    if rev.get("looked") and rev.get("ok"):
+        detail += " The art checker looked and found nothing wrong."
+    elif rev.get("looked"):
+        from .harness.visualreview import BLOCKING, findings_lines
+
+        left = [f for f in rev.get("findings") or [] if f.get("severity") in BLOCKING]
+        detail += (f" The art checker still sees {len(left)} thing{'s' * (len(left) != 1)} after "
+                   f"{rev.get('rounds', 0)} remake round{'s' * (rev.get('rounds', 0) != 1)}: look under More.")
+        more = "\n".join(f"- {x}" for x in findings_lines(left, 12))
+    elif rev.get("words"):
+        detail += " " + str(rev["words"])
+    ask = _ask("officeart", "office_art", "Office art", "Here is the finished office. Use it?", opts,
+               recommended="use", detail=detail,
+               source={"room_at": st.get("rest", {}).get("at", ""), "checked_at": rev.get("at", "")}, pc_only=True,
+               route="/api/office/answer")
+    ask["allow_other"] = False
+    ask["picture"] = data_url(pic)
+    if more:
+        ask["more"], ask["more_tip"] = more, "What the art checker still sees"
+    return ask
+
+
+def _reviewing(st: dict[str, Any]) -> bool:
+    """The art checker is at work (a check left unfinished over half an hour ago – the app closed – counts as done)."""
+    rev = st.get("review") or {}
+    if rev.get("done", True):
+        return False
+    from datetime import datetime, timezone
+
+    try:
+        at = datetime.fromisoformat(str(rev.get("at") or "").replace("Z", "+00:00"))
+        return (datetime.now(timezone.utc) - at).total_seconds() < 1800
+    except ValueError:
+        return False
+
+
+def room_ok(spent_file, ok: bool = True) -> None:
+    with _LOCK:
+        st = state(spent_file)
+        st["room_ok"] = bool(ok)
+        _save_state(spent_file, st)
 
 
 def data_url(p: Path) -> str:
@@ -583,6 +907,10 @@ def sample_ask(app) -> dict[str, Any] | None:
         return None
     st = state(spent_file)
     sample = st.get("sample") or {}
+    if st.get("approved") and st.get("rest") and not st.get("room_ok") and not st.get("stopped"):
+        if _reviewing(st):  # the art checker is still looking or remaking
+            return None
+        return room_ask(out, spent_file, st)
     if not sample or st.get("approved") or st.get("stopped"):
         return None
     spent_now = spent(spent_file)

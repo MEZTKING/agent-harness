@@ -43,7 +43,7 @@ from typing import Any, Callable
 PREFIX = "roundtable:"
 FOLDER = "project_folder"  # which project a command is for, when several share one hub agent (``harness``)
 MACHINE = "machine"  # which machine a command is for (sync.this_machine()["id"]); none: whichever runs it
-LONG = {"asset", "show_it", "revise", "approve", "run", "retry", "skip", "accept", "ask", "looks", "answer", "carry_on", "build"}
+LONG = {"asset", "show_it", "revise", "approve", "run", "retry", "skip", "accept", "ask", "looks", "answer", "carry_on", "build", "send_bundle"}
 _busy: set[str] = set()
 _busy_lock = threading.Lock()
 
@@ -123,6 +123,13 @@ def execute(cfg, project: Path, cmd: dict[str, Any], log: Callable[[str], None] 
         return models_command(orch, cfg, kw)
     if action == "show_it":
         return orch.show_it_now()["reply"]
+    if action == "send_bundle":  # another PC moves this project to itself: pack and publish it now (projectmove.py)
+        from . import projectmove
+
+        hub = orch._hub()
+        if hub is None:
+            return "Couldn't send it: this machine isn't on the hub."
+        return projectmove.answer_request(cfg, hub, project, orch._hub_name(), kw)
     if action == "steer":
         return orch.steer(kw.get("text", ""))["reply"]
     if action == "ask":
@@ -273,7 +280,7 @@ def process(cfg, hub, background: bool = False, log: Callable[[str], None] = pri
     machine = this_machine()
     me = machine["id"]
     done = 0
-    from . import pchub
+    from . import pchub, projectmove
 
     ops = pchub.log_for(app_home()) if ops_home is None else pchub.log_for(ops_home)
     hub.store.sync()
@@ -282,7 +289,11 @@ def process(cfg, hub, background: bool = False, log: Callable[[str], None] = pri
         agent = orch._hub_agent() if cfg.hub else project.name
         if agent not in hub.config.agents:
             continue
-        reach.read_beat(hub, orch._hub_name() if cfg.hub else project.name, machine, agent=agent,
+        hub_name = orch._hub_name() if cfg.hub else project.name
+        if projectmove.moved_away(hub, hub_name, machine):  # moved to another computer: that one acts for it now
+            projectmove.note_moved_here(project, hub, hub_name)
+            continue
+        reach.read_beat(hub, hub_name, machine, agent=agent,
                         folder=project.name)  # who runs this project (the phone shows it)
         for msg in hub.inbox(agent, unread_only=True, limit=50):
             cmd = parse(msg)
@@ -331,4 +342,8 @@ def process(cfg, hub, background: bool = False, log: Callable[[str], None] = pri
             else:
                 work()
             done += 1
+    try:  # in a cloud session: idle projects send their copy now and then, so a PC can take them (projectmove.py)
+        projectmove.idle_tick(cfg, hub)
+    except Exception as e:  # noqa: BLE001
+        log(f"remote: couldn't send a project's copy: {e}")
     return done
