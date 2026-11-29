@@ -6,6 +6,53 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.4 on Windows: the GitHub key helper is a .cmd there
+
+- The pull request's Windows tests failed `test_the_askpass_helper_has_no_key_and_answers_from_memory` with WinError 193: Windows can't start a `#!/bin/sh` file. `ghrepos._Login` now writes `askpass.cmd` on Windows (`_ASKPASS_CMD`: Username → x-access-token, else the key from git's own environment; no key in the file).
+- Open (plans/gaps.md): a real clone of a private repository on the owner's Windows PC, to see Git for Windows use the .cmd helper.
+
+## 2026-11-29 – 1.7.4: your own GitHub projects in the harness
+
+- Asked (owner): "how do I add my GitHub projects or GitHub repos with projects that I want to work on into the
+  harness? No setting for that."
+- Done:
+  - `ghrepos.py` (new): `list_repos` (GitHub's /user/repos with the saved GitHub key, newest push first), `search`,
+    `clone` (git over https from `GIT_BASE` = github.com only, a bar through `progress_of` in the install bar's shape;
+    the idea's `.harness` attachments kept aside and put back), `check_folder` (a folder on this PC: git, a commit,
+    not a project yet), `info` (the project's repository for its page), `send_check` / `send` (push the project's own
+    branch with a plain refspec – never main, master or the start branch, never forced – then open a pull request, or
+    find the open one; asks first the first time for each project: `ASK_SEND`), `get_latest` (fetch the base, move
+    this PC's copy forwards only, merge it into the work branch with `--no-ff`, never a rebase; a clash aborts the
+    merge and returns `{conflict: [files]}`), `clash_goal`. The key reaches git only through `_Login`: a short-lived
+    askpass script with no key in it, the key in git's own environment (`DH_GITHUB_SECRET`), saved logins off
+    (`NO_GIT_LOGIN`'s empty credential helper) – never in the address, a file, the command line or a log (`scrub`).
+  - `harness/repostage.py` `_detect_repository`: `github` (owner/name) from the origin address.
+  - `asks.py`: `wizard_asks(cfg, existing=True)` → `existing_asks` ("What do you want done?", the setting, the
+    models); `wizard_project` with `existing: {path}` or `{repo}` (`_existing_project`, `clone` when it isn't here
+    yet); `fetch_existing(w, job)` runs first in `server._wizard_start` and `attachapi.start` (the phone's way: the PC
+    fetches it).
+  - `ui/reposapi.py` (new, in FEATURE_APIS): GET/POST `/api/repos` (list, clone job, folder picker with the typed
+    fallback, check), GET/POST `/api/repos/project` (the card's data, send, latest, sort_clash → a new goal).
+  - Desktop: `static/repos.js` (`existingChooser`, the inline GitHub key card through `/api/setup/keys`, the list with
+    a search and the bar, the folder picker, `repoCard`: "On GitHub", Send to GitHub, Get the latest, the PR link,
+    the clash card; address and branch behind More); `projects.js` the first row "Work on something I already have"
+    above the kinds; `project.js` the card on Overview; `style.css` the list.
+  - Phone: `data/GitHubRepos.kt` (parse, search, line, `blocked`: "Your PC needs to be on to fetch it."),
+    `net/GitHubRepoList.kt` (the phone's own GitHub key), `ui/RepoPickScreen.kt`, `WizardScreen` (the button, the
+    PC's existing cards, `WizardFlow.existing` sent as `existing: {repo}`), `Api.wizardAsks(existing)`.
+  - Tests: `tests/test_v174_repos.py` (a stand-in GitHub API server and local bare repositories as github.com: the
+    list, the key never on the command line or in any file, the askpass helper, the bar, wizard and folder checks,
+    the picker's fallback, Send asking first and making one PR, never main, a refused non-fast-forward push, not on
+    GitHub, Get the latest as a merge, the clash card, a main changed here left alone, the API end to end);
+    Kotlin `GitHubReposTest`.
+- Decided: the phone lists with its own key but the fetch is always the PC's (a request through the direct link,
+  the wizard's `existing: {repo}`); sending and Get the latest stay on the PC (not in PHONE_ROUTES). A repository
+  whose origin isn't GitHub can still be worked on from a folder; it just has no Send. The repository rules still
+  tell the builders never to push: only the owner's tap does.
+- Open: a real check with the owner's key on github.com (no cost); "Get the latest" brings in the base only – if
+  someone else pushed to the harness's own branch, Send says to get the latest, which doesn't fetch that branch yet;
+  on Windows the askpass helper relies on Git for Windows running a `#!/bin/sh` script (it does for VS Code's).
+
 ## 2026-11-29 – 1.7.3: prompt caching shown and used (with 1.7.2's cards in the same release)
 
 - Asked (owner): "add a feature for caching … displayed for each project for whatever session the cache is still open. So we're saving more money."

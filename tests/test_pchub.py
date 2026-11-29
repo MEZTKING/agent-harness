@@ -215,6 +215,8 @@ def test_the_phones_github_copy_of_a_tap_the_pc_already_did_is_skipped(pc):
     op = "tap-step-0002"
     _call(p.port, "POST", "/api/hub/command", _todo_cmd(orch, todo["id"]), token=token, op=op)
     assert _wait(lambda: _status(app.hub, agent, todo["id"]) == "done")
+    # the tap's own reply is written just after the to-do is done: count once it has landed (a race on slow CI)
+    assert _wait(lambda: len(hub.inbox("me", unread_only=False)) >= 1)
     replies = len(hub.inbox("me", unread_only=False))
     hub.send("me", agent, "roundtable: todo_done", json.dumps({"action": "todo_done", "id": todo["id"], "op": op}),
              kind="request")
