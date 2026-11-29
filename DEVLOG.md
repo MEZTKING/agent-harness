@@ -6,6 +6,13 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.3: prompt caching shown and used (with 1.7.2's cards in the same release)
+
+- Asked (owner): "add a feature for caching … displayed for each project for whatever session the cache is still open. So we're saving more money."
+- Done (branch v173-cache, merged with v172-cards): providers/cachefacts.py (rules per route, choose_ttl, saved_usd), harness/cachebook.py (CacheBook, open_for, saved_today, answer_hint), run_agent cache_at, Anthropic/OpenRouter `ttl` and `off`, Usage.cache_write_1h_tokens (hour writes at 2x input in config.cost, price_of), ui/cacheapi.py, static/cache.js on Overview/Watch/chat/Home, plans/caching.md with sources.
+- Decided: on Claude a read costs the same until the chosen lifetime ends, so its line shows minutes left; DeepSeek and OpenAI show "at the cheapest, then perhaps kept for …".
+- Open: the phone's line; the card hint in needs.js (the API returns `hint`); a real check that Anthropic and OpenRouter accept `ttl:"1h"` (about $0.05).
+
 ## 2026-11-29 – 1.7.2: command cards that close by themselves, say only what's needed, and always get a reply
 
 Asked: the owner, with a phone screenshot of Needs you: "This question keeps coming back even after I allow

@@ -1,5 +1,9 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.7.3
+
+- **Prompt caching you can see.** While a model's cache is warm, a project shows how many minutes are left at the cheap price and what it has saved; Home shows Cache saved today. On Claude the harness now chooses for each conversation whether a cache is kept 5 minutes or an hour, or not used, whichever costs least.
+
 ### What's new in 1.7.2
 
 Command cards that say only what's needed, and never come back by themselves.
@@ -73,34 +77,3 @@ Installing tools on the Tools page, made clearer.
   download.documentfoundation.org, checks it against its checksum and runs it.
 - **Fix**: a command that moves into a folder of the project and writes to `../.harness/…` is no longer called
   "outside the project".
-
-### What's new in 1.6.1
-
-Fixes from your first day with 1.6, and a few things you asked for.
-
-- **Claude Opus 5.5 at medium effort instead of Haiku**: the planner and every backup that was Claude Haiku 5.5 now
-  use Opus 5.5 at medium effort, and "medium" really reaches Claude on every service. The new-project question
-  "Use only one AI model?" lists each model once, Opus first, with its price.
-- **A refused key never leaves a job stuck**: if a service says your key is wrong, the same model is tried through
-  another service you have a key for, then the job's backups. If nothing works, the job ends and a card says
-  which service refused the key, with **Try again**. That service is skipped until you change its key.
-- **Fab, ready-made assets and VoiceStudio are easy to find**: the Tools page has **Ready-made assets** (search Fab,
-  Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more at once) and **Sounds and voices** (is VoiceStudio
-  running, ElevenLabs as the backup, **Try a sound**). New games and apps ask "Look for ready-made assets?", and a
-  project's page has **Look for ready-made assets**. Poor fits (a shooter for a cosy farm game) are left out.
-- **Example pictures on choices**: questions about how something looks (2D or 3D, the style, the world's size) show
-  a small picture for each answer, and the look card shows each look. Priced first and counted.
-- **Live view on Watch**: the app's own screen beside the steps, updated a moment after each change; a project
-  built on another computer sends a small picture to the hub.
-- **Allow everything in this project** (off unless you turn it on): builders run commands without asking, except
-  the things that always ask (deleting outside the project, keys, the computer's settings, pushing to main,
-  releases, spending money). Settings also has it for every project, for 24 hours.
-- **Pictures without Playwright**: the looks and the app's screens are pictured by the harness's own picture maker
-  (Google's Chrome for Testing, kept in the app's folder: your own browser is never touched). The first time, it
-  installs itself in the background and says so once (Settings → "Install helper tools by myself", on unless you
-  turn it off).
-- **A service out of credit**: the same model goes through another service you have a key for, and a card offers
-  "Use OpenRouter instead for this project / for all projects".
-- Smaller fixes: a card answers at once (the saving runs behind it); a card for a project whose computer is off says
-  so, and the same answer isn't sent twice; "&amp;" no longer shows in a project's name; VoiceStudio's voices work on
-  AMD and Intel cards (only its sound effects need NVIDIA).
