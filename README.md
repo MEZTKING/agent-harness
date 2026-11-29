@@ -27,6 +27,17 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.4
+
+- **Work on your own GitHub projects.** In New project, tap **Work on something I already have**: choose one of your
+  GitHub repositories (with your GitHub key, saved right there if it isn't yet) and it's fetched onto your PC with a
+  bar, or choose a folder you already have. Then say what you want done.
+- **Your main branch is never touched.** The work goes on a branch of its own. **Send to GitHub** on the project
+  turns it into a pull request for you to look at (it asks first, the first time); **Get the latest from GitHub**
+  brings in newer changes, and if they clash a plain card says so and nothing is lost.
+- **From the phone too**: "+ New idea → Work on something I already have → From GitHub" lists your repositories; your
+  PC fetches the one you pick (it needs to be on).
+
 ### What's new in 1.7.3
 
 - **Prompt caching you can see.** While a model's cache is warm, a project shows how many minutes are left at the cheap price and what it has saved; Home shows Cache saved today. On Claude the harness now chooses for each conversation whether a cache is kept 5 minutes or an hour, or not used, whichever costs least.

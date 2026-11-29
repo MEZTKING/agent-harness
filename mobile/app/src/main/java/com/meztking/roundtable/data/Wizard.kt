@@ -11,7 +11,9 @@ import kotlinx.serialization.json.put
  * "Make it like this", the set of models and the look. The idea's card is the message box (its words, photos and
  * files); the others are ordinary cards. The answers go to POST /api/attach/start as `{wizard: {id: {chosen, other}}}`.
  */
-data class WizardFlow(val asks: List<Ask>, val answers: Map<String, AskReply> = emptyMap(), val at: Int = 0) {
+data class WizardFlow(val asks: List<Ask>, val answers: Map<String, AskReply> = emptyMap(), val at: Int = 0,
+                      /** "Work on something I already have → From GitHub" (1.7.4): owner/name, fetched on the PC. */
+                      val existing: String? = null) {
     val current: Ask? get() = asks.getOrNull(at)
     val done: Boolean get() = at >= asks.size
     /** "2 of 5". */
@@ -37,6 +39,7 @@ data class WizardFlow(val asks: List<Ask>, val answers: Map<String, AskReply> = 
 
     /** The `wizard` object of POST /api/attach/start, the idea's words from the box ([idea]). */
     fun body(idea: String): JsonObject = buildJsonObject {
+        if (existing != null) put("existing", buildJsonObject { put("repo", existing) })
         for (a in asks) {
             val r = if (a.id == IDEA) AskReply(emptyList(), idea) else answers[a.id] ?: continue
             put(a.id, buildJsonObject {
@@ -50,6 +53,7 @@ data class WizardFlow(val asks: List<Ask>, val answers: Map<String, AskReply> = 
         const val IDEA = "idea"
         const val LIKE = "like"
         const val URL = "/api/asks?wizard=1"
+        const val URL_EXISTING = "/api/asks?wizard=1&existing=1"
 
         /** The cards to ask; a card whose options are all "Coming" (disabled) keeps its typed answer. */
         fun of(asks: List<Ask>) = WizardFlow(asks.filter { it.kind == "wizard" || it.id in setOf("profile", "look") })

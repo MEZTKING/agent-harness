@@ -250,8 +250,9 @@ class Api(var link: PcLink, private val client: OkHttpClient = pinnedClient(link
     }
 
     /** The new-project cards (asks.py wizard_asks), asked one by one on the phone. */
-    suspend fun wizardAsks(): List<com.meztking.roundtable.data.Ask> =
-        com.meztking.roundtable.data.Asks.parse(call("GET", com.meztking.roundtable.data.WizardFlow.URL))
+    suspend fun wizardAsks(existing: Boolean = false): List<com.meztking.roundtable.data.Ask> =
+        com.meztking.roundtable.data.Asks.parse(call("GET", if (existing) com.meztking.roundtable.data.WizardFlow.URL_EXISTING
+            else com.meztking.roundtable.data.WizardFlow.URL))
 
     suspend fun closeTodo(agent: String, id: String) { call("POST", "/api/journal/${q(agent)}/${q(id)}/close", "{}") }
     suspend fun logEntry(agent: String, kind: String, text: String, priority: String = "normal") {

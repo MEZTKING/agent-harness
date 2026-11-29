@@ -773,3 +773,11 @@ pre.files-code { max-height: 62vh; white-space: pre; tab-size: 4; }
 .cmd > summary { cursor: pointer; padding: 4px 0; overflow-wrap: anywhere; font-weight: 400; }
 .cmd summary code { font-family: var(--font-mono); }
 .cmd .good { color: var(--color-good); } .cmd .bad { color: var(--color-bad); }
+
+/* 1.7.4: your own GitHub projects (repos.js) */
+.existing-row { width: 100%; margin-bottom: 10px; border-style: dashed; }
+.repo-list { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; margin-top: 8px; }
+.repo-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 10px 14px; height: auto; }
+.repo-row:hover { border-color: var(--color-accent); background: var(--color-surface); }
+.repo-row .repo-desc { display: block; margin-top: 2px; font-weight: 400; }
+.repo-row .repo-meta { white-space: nowrap; font-weight: 400; }

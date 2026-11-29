@@ -1,5 +1,16 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.7.4
+
+- **Work on your own GitHub projects.** In New project, tap **Work on something I already have**: choose one of your
+  GitHub repositories (with your GitHub key, saved right there if it isn't yet) and it's fetched onto your PC with a
+  bar, or choose a folder you already have. Then say what you want done.
+- **Your main branch is never touched.** The work goes on a branch of its own. **Send to GitHub** on the project
+  turns it into a pull request for you to look at (it asks first, the first time); **Get the latest from GitHub**
+  brings in newer changes, and if they clash a plain card says so and nothing is lost.
+- **From the phone too**: "+ New idea → Work on something I already have → From GitHub" lists your repositories; your
+  PC fetches the one you pick (it needs to be on).
+
 ### What's new in 1.7.3
 
 - **Prompt caching you can see.** While a model's cache is warm, a project shows how many minutes are left at the cheap price and what it has saved; Home shows Cache saved today. On Claude the harness now chooses for each conversation whether a cache is kept 5 minutes or an hour, or not used, whichever costs least.
@@ -58,22 +69,3 @@ Plug-ins: easy to make, and they install.
   read-only or too-long path, a file in use – each says what happened and what to do next, never a raw error.
 - **A bar while it installs**, a broken download tried again once by itself, and **an update that fails keeps the
   plug-in you had**.
-
-### What's new in 1.6.2
-
-Installing tools on the Tools page, made clearer.
-
-- **A bar that shows how much is done**: while a tool installs you see "Downloading 132 MB of 340 MB (39 %)",
-  then "Checking the download", "Installing…" and "Done". The installer's own lines are under **More**.
-  The picture maker's card shows the same bar while it downloads.
-- **Windows' permission box is said first**: before an install that needs it, the row says "Windows will ask for
-  permission to install LibreOffice – press Yes." While the box is up it says "Waiting for you to press Yes in
-  Windows' box". If you press No, it says so and Install tries again. Git, Python, uv and Godot now install just for
-  you first (no box at all); only if that fails do they install for everyone.
-- **New tools are found straight away**: after an install the harness reads Windows' saved list of program
-  folders again and looks in winget's own folders, so uv and the others are found without closing the app.
-- **A broken download is tried again by itself** once. If it breaks again you get one plain sentence and
-  **Install** to try again. For LibreOffice the harness then fetches LibreOffice's own installer from
-  download.documentfoundation.org, checks it against its checksum and runs it.
-- **Fix**: a command that moves into a folder of the project and writes to `../.harness/…` is no longer called
-  "outside the project".

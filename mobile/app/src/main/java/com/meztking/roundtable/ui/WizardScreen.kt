@@ -21,7 +21,10 @@ import androidx.compose.ui.unit.dp
 import com.meztking.roundtable.RoundtableApp
 import com.meztking.roundtable.data.Ask
 import com.meztking.roundtable.data.AskReply
+import com.meztking.roundtable.data.GitHubRepos
 import com.meztking.roundtable.data.WizardFlow
+import com.meztking.roundtable.net.Api
+import kotlinx.coroutines.launch
 import com.meztking.roundtable.ui.theme.Hall
 
 /**
@@ -37,6 +40,32 @@ fun WizardScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
     var flow by remember { mutableStateOf<WizardFlow?>(null) }
     var tried by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var mine by remember { mutableStateOf<Pair<WizardFlow, Api>?>(null) }  // one of the owner's GitHub projects (1.7.4)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    if (picking) {
+        RepoPickScreen(onBack = { picking = false }, onPicked = { r ->
+            val link = app.store.link
+            if (link == null) { notice = GitHubRepos.PC_OFF; picking = false; return@RepoPickScreen }
+            scope.launch {
+                val pc = Api(link)
+                runCatching { WizardFlow.of(pc.wizardAsks(existing = true)).copy(existing = r.fullName) }
+                    .onSuccess { mine = it to pc; notice = null }.onFailure { notice = GitHubRepos.PC_OFF }
+                picking = false
+            }
+        })
+        return
+    }
+    mine?.let { (mf, pc) ->
+        val pcSender = remember(pc) { composerSender(pc) }
+        WizardContent(mf, notice, onBack = { if (mf.at > 0) mine = mf.back() to pc else mine = null },
+            onAnswer = { a, r -> mine = mf.answer(a.id, r) to pc }) {
+            Composer(key = "new-idea", onSend = { d, read -> pcSender.startWizard(d, mf, read) }, onSent = onStarted,
+                onProblem = { notice = it }, placeholder = "What should change? A fix, something new, something faster…",
+                sendLabel = "Make the plan")
+        }
+        return
+    }
     LaunchedEffect(api) {
         flow = api?.let { a -> runCatching { WizardFlow.of(a.wizardAsks()) }.getOrNull()?.takeIf { it.asks.isNotEmpty() } }
             ?.let { ordered(it) }
@@ -45,7 +74,8 @@ fun WizardScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
     val f = flow
     if (!tried) { Loading("Getting the questions…"); return }
     if (f == null || sender == null) { NewIdeaScreen(onBack, onStarted); return }
-    WizardContent(f, notice, onBack = { if (f.at > 0) flow = f.back() else onBack() }, onAnswer = { a, r -> flow = f.answer(a.id, r) }) {
+    WizardContent(f, notice, onBack = { if (f.at > 0) flow = f.back() else onBack() }, onAnswer = { a, r -> flow = f.answer(a.id, r) },
+        onExisting = { picking = true }) {
         Composer(
             key = "new-idea",
             onSend = { d, read -> sender.startWizard(d, f, read) },
@@ -61,12 +91,17 @@ fun WizardScreen(onBack: () -> Unit, onStarted: (String) -> Unit) {
 private fun ordered(f: WizardFlow) = f.copy(asks = f.asks.filter { !f.isIdea(it) } + f.asks.filter { f.isIdea(it) })
 
 @Composable
-fun WizardContent(f: WizardFlow, notice: String?, onBack: () -> Unit, onAnswer: (Ask, AskReply) -> Unit, box: @Composable () -> Unit) {
+fun WizardContent(f: WizardFlow, notice: String?, onBack: () -> Unit, onAnswer: (Ask, AskReply) -> Unit,
+                  onExisting: (() -> Unit)? = null, box: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onBack) { Text("← Back", color = Hall.muted) }
         Text("New project", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
         Text("Step ${f.step}. Nothing is built until you approve the plan; making the plan costs a little, usually a few cents.",
             color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        if (f.existing != null) Text("Yours: ${f.existing}", color = Hall.text, style = MaterialTheme.typography.bodyMedium)
+        else if (onExisting != null && f.at == 0) TextButton(onExisting) {
+            Text("Work on something I already have → From GitHub", color = Hall.gold)
+        }
         val said = f.asks.take(f.at).mapNotNull { a -> f.said(a.id).takeIf { it.isNotBlank() }?.let { "${a.header}: $it" } }
         if (said.isNotEmpty()) Text(said.joinToString(" · "), color = Hall.text, style = MaterialTheme.typography.bodySmall)
         val a = f.current
