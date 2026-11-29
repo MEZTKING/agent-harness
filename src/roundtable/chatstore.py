@@ -308,7 +308,20 @@ def _write_local(home, rel: str, text: str) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(f".{p.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, p)
+    _replace(tmp, p)
+
+
+def _replace(tmp: Path, p: Path, tries: int = 50) -> None:
+    """``os.replace`` that waits while Windows refuses because a reader has ``p`` open for a moment
+    (another thread reading the chat): up to about a second, then the error stands."""
+    for i in range(tries):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            threading.Event().wait(0.02)
 
 
 def _push(home, hub, chat: str, seat: str) -> int:

@@ -6,6 +6,16 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.7's release run: a chat write refused on Windows
+
+- The release run (app.yml on main 3d82652) failed one Windows test, `test_hall_passes_a_message_to_the_projects_chat`:
+  `os.replace` of a chat day file raised `PermissionError [WinError 5]` while another thread had the file open to read
+  it, so the answer line was lost. A real fault on the owner's PC too (the Hall and a project's chat at once).
+- Fixed: `chatstore._replace` retries the swap for about a second while Windows refuses; `_write_local` uses it. Test
+  `test_a_chat_write_waits_while_windows_holds_the_file`. The tag v1.7.7 was never made (the publish job was skipped), so
+  the fix goes out as 1.7.7 through a new pull request.
+- Open: `asktimer.py`, `desktop.py` and `documents.py` swap files the same way; the same retry belongs there if they show it.
+
 ## 2026-11-29 – 1.7.7: an art checker that catches what the owner caught
 
 - Asked: the office art shipped with mistakes only the owner saw in the finished room (a working loop drawn as a stack
