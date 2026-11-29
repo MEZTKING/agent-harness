@@ -224,8 +224,20 @@ class ChatImagesProvider(ImageProvider):
             raise ProviderError(why, retryable=False)
         transparent = bool(options.get("transparent"))
         how = ("model" if natively_transparent(model, options) else "cut-out") if transparent else ""
+        try:
+            return self._generate(model, prompt, options, transparent, how)
+        except ProviderError as e:
+            # the endpoint refused a see-through background it was thought to make (seen on OpenRouter's
+            # openai/gpt-5.4-image-2, 29 November 2026: 'background "transparent" is not supported'): ask again
+            # once with the plain key colour and cut it out here
+            if how == "model" and "transparent" in str(e).lower() and "not supported" in str(e).lower():
+                return self._generate(model, prompt, options, transparent, "cut-out")
+            raise
+
+    def _generate(self, model: str, prompt: str, options: dict[str, Any], transparent: bool,
+                  how: str) -> tuple[bytes, str, Usage]:
         extra: dict[str, Any] = {"modalities": ["image", "text"], "usage": {"include": True}}
-        config = image_config({**options, "_model": model})
+        config = image_config({**options, "_model": model, **({"transparent_native": False} if how == "cut-out" else {})})
         if config:
             extra["image_config"] = config
         text = prompt
