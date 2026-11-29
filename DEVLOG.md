@@ -6,6 +6,10 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – The phone's own sentences translated (1.7.5)
+
+- The top-up the phone's languages needed (owner: "Do the phone translations"): only the missing sentences, 983–1030 a language, all eleven; nothing left English. The harness counted $0.48; the real DeepSeek balance went from $11.52 to $11.13 (39 cents).
+
 ## 2026-11-29 – The office has its pictures (MD-29 to Have)
 
 - Asked (owner): the office art sample and the rest, "thorough and very good", GPT's image model allowed.
