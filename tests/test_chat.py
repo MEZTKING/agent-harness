@@ -384,3 +384,20 @@ def test_a_seat_s_chat_is_chat_id_of_its_hub_name_as_on_the_phone(tmp_path):
     assert chat.chat_of_seat(app, {"id": "x", "path": str(tmp_path / "Shop Site")}) == "shop-site"  # no hub: its folder
     assert chat.chat_of_seat(app, {"id": "Some Agent"}) == "some-agent"
     assert chat.chat_of_seat(app, {"id": "hall"}) == "project-hall"  # never the Hall's own chat
+
+
+def test_a_chat_write_waits_while_windows_holds_the_file(tmp_path, monkeypatch):
+    from roundtable import chatstore
+
+    calls = {"n": 0}
+    real = chatstore.os.replace
+
+    def busy(a, b):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise PermissionError(5, "Access is denied")
+        return real(a, b)
+
+    monkeypatch.setattr(chatstore.os, "replace", busy)
+    chatstore._write_local(tmp_path, "chats/x/day.jsonl", "a line\n")
+    assert (tmp_path / "chats/x/day.jsonl").read_text(encoding="utf-8") == "a line\n" and calls["n"] == 3
