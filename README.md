@@ -27,6 +27,19 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.0
+
+Your PC is the main hub: taps from the phone are done at once.
+
+- **Straight to your PC**: while your PC is on, the phone talks to it directly and every tap (answers, approvals,
+  chat, settings) is done straight away, not after a trip through GitHub.
+- **GitHub keeps a copy in the background**, and the phone uses it when your PC is off, as before. Nothing is lost
+  either way, and a tap is never done twice.
+- **The phone says which way it's connected**: "Connected to your PC" or "Through GitHub (your PC is off)" at the
+  top of the Table.
+- Settings → Your phone says **Main hub**, and warns first that Windows will ask once whether the app may use your
+  network (press Allow).
+
 ### What's new in 1.6.3
 
 Plug-ins: easy to make, and they install.

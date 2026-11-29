@@ -8,6 +8,24 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.7.0, the PC as the main hub: what only a real PC and phone can prove, and what's left** (29 November):
+  built and tested with stand-in phones, a bare git repository as GitHub and Kotlin fakes; never run between a
+  real phone and a real PC. To prove there (Remote Control on the owner's PC, the phone by USB): the Windows
+  firewall's "Allow access?" box appearing once when Your phone is turned on, and the phone reaching the PC after
+  Allow; the phone's line switching between "Connected to your PC" and "Through GitHub (your PC is off)" when the
+  app on the PC is closed and opened again; a tap while the PC sleeps (2 seconds, then through GitHub, done once
+  when it wakes); the background push against the real private hub on GitHub (two pushes a minute at most while
+  busy); a phone on mobile data with Tailscale reaching the PC's 100.x address. Left for later: (1) **a chat line
+  sent twice** – a line the PC kept, whose answer was lost, is written again by the phone's GitHub fallback with
+  a new id, so it can show twice (the PC dedupes a repeat straight to it, not one that came round through
+  GitHub); the fix is the phone choosing the line's id and the PC keeping it (`chat.say_line` taking `id`), 1.7.x.
+  (2) **Away from home without Tailscale** would need either a relay the owner trusts (a cloud service we'd run:
+  rejected for now, owner's rule on outside services) or a port opened on the owner's router (never done for
+  them): neither is planned; through GitHub is the way when away. (3) **Two PCs both "main"**: each pushes its own
+  copy in the background; a file both change in the same minute keeps the newer copy as before (claims still
+  go first-come at once); files the hub shares are one per machine or one per message, so this hasn't happened
+  in tests, but it hasn't been tried with two real PCs.
+
 - **1.6.3, plug-ins that change the app's own screens, and what the owner's PC has to prove** (28 November):
   a plug-in can't add a page, card or button to the desktop app yet (its hooks reach the builders' work, the chat
   box's commands and `/api/plugins/<id>/…` routes only; the app says so under "What can plug-ins do?"). What it

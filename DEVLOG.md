@@ -6,6 +6,63 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.0: the PC as the main hub
+
+Asked (the owner): "can we use my phone as the hub, would that be faster (and pc main if its one)", then "Yes, PC
+main": when the PC is on it is the main hub and the phone talks straight to it; GitHub becomes a background copy,
+used when the PC is off; nothing lost either way. Before this, a command from the phone went through the GitHub hub
+even with the PC answering (a commit and push from the phone, then up to a minute until the PC's auto-sync), and
+every hub write on the PC (a chat line, an answer's record) waited for a pull and a push.
+
+Design: `plans/pc-hub.md` (short).
+
+Done:
+- `core/store.py`: `GitStore.background(quiet_s, most_s, retry_s)` / `background_push()` / `ahead()` /
+  `_push_now()` / `_write_behind()`; new `BackgroundPush` (`note`, `pushed`, `push_now` = `flush`, `status`,
+  `stop(flush)`; one per clone in `_BACKGROUND`). With it on, a write is committed in the clone at once (no
+  network) and pushed with the others after 2 s of quiet (10 s at most), retried every 30 s while GitHub can't be
+  reached; a claim (`resolve_side == "upstream"`) still goes at once and takes the waiting ones with it; the next
+  start pushes what an early close left.
+- New `src/roundtable/pchub.py`: `OpLog` (`begin`, `finish`, `forget`, `get`; `phone-ops.json`, newest 500 for a
+  week), `log_for`, `valid`, `start(app)` / `stop(app)` / `status(app)` / `words(copy)`, `act_now(app)` (one
+  `remote.process` pass now, one more if a command lands meanwhile).
+- `phone.py`: `X-Roundtable-Op` on a POST is taken once (`_op`, `_op_key`: `sent-<op>` for `/api/hub/command`,
+  whose hub copy carries the bare op); a repeat gets the first answer with `repeat: true`; a failure forgets it;
+  `/api/ping` and `status()` carry `pc_main`; `FIREWALL_WORDS` on the card.
+- `remote.py`: `process(..., ops_home)` skips a request whose `op` was done (straight or by an earlier copy) and
+  records the ones it does; `execute` drops `op` from the action's words.
+- `ui/server.py`: `hub_command` does a command for a project this PC builds at once (`_builds_here`,
+  `pchub.act_now`; reply "Done on this PC now…"); `reload_hub` keeps PC main on a new hub. `desktop.py`:
+  `pchub.start(app)` after the phone server, `_flush_hub` when the window closes.
+- `ui/static/settings.js` (Your phone): **Main hub** line with the copy's state and a tooltip; the firewall warning
+  before it's first turned on (Windows asks once).
+- Phone: new `data/PcHub.kt` (`OpTag`, `currentOp`, `Way`, `LinkLine`, `PcHub.newOp`, `needsCheck`, `way`, `line`,
+  `answersWithin`, `unreachable`, `tap`); `MultiBackend.act/answer/command/saveShared` go straight to the machine
+  that has the project when it answers (`direct`: "are you there?" for at most 2 s unless it answered in the last
+  30 s), else through the hub with the same id; a PC that answers "no" is shown, never sent round; `way()`,
+  `linkLine()`. `Backend.reach()` (PcBackend: `/api/ping`). `Api.call` sends the op header; `GitHubHub.command`
+  puts `op` in the command. `FallbackBrain` waits 2 s (was 5) and no longer waits on a blocked network call
+  inside `withTimeout` (it never stopped early: the call's own time-out decided). `TableScreen(link=…)` and
+  `LinkStatus` (the line under the title, tooltip); `MainActivity` passes `backend.linkLine()`.
+- Tests: `tests/test_pchub.py` (13: background push batched, a claim at once, GitHub away and back, closing
+  before the push, two writers, the op log, a tap done at once and once, the GitHub copy skipped, catching up from
+  the hub, unpaired refused, ping and the card, a failure tried again, the timing). Kotlin: `PcHubTest` (7: straight
+  to the PC, 2 s then GitHub with the same id, unreachable vs "no", one id, the line, the 30 s check, the wait),
+  `PcHubScreensTest` (3 screenshots), `SyncTest` updated (a plan command now goes straight to the PC).
+
+Measured (this machine, stand-ins; scratchpad `v170-measure.py` and `test_direct_tap_is_faster_than_through_a_slow_hub`):
+a tap straight to the PC – the Table read in 37 ms, a to-do ticked off and done in 61 ms from the tap. Through a
+stand-in GitHub with 1.5 s a write (about what the contents API takes from a phone) it was at least 1.5 s to
+write, then up to 60 s for the PC's next sync. On the PC a hub write pushed at once took 54 ms each against a local
+stand-in (no network; GitHub adds 1–3 s); in the background 10 ms each, and one push of all ten took 45 ms.
+
+Decided: PC main is on whenever the desktop app runs (no new switch for the owner): the background copy speeds up
+the PC's own taps too and loses nothing. Claims stay immediate. Ids rather than locks: the PC is the one place that
+sees both ways in.
+
+Open: the real PC and phone (gaps.md, 1.7.0 entry); a chat line sent twice when its answer was lost (1.7.x);
+away from home without Tailscale (not planned).
+
 ## 2026-11-28 – 1.6.3: plug-ins easy to make, and installs that work or say why
 
 Asked (the owner): "also show an option to make plugins for this whole app itself" and "also plugins install seems

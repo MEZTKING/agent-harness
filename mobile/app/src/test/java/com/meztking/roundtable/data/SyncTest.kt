@@ -244,6 +244,7 @@ class SyncTest {
         override val mode = Mode.PC
         override val identity = "me"
         override suspend fun hall(): HallState { if (fail) throw java.io.IOException("$name is off"); return HallState(seatsOut, needsOut) }
+        override suspend fun reach() { if (fail) throw java.io.IOException("$name is off") }
         override suspend fun projects() = seatsOut.map { it.id }
         override suspend fun status(project: String) = StatusDoc()
         override suspend fun plan(seat: SeatView) = PlanView()
@@ -275,9 +276,11 @@ class SyncTest {
         assertEquals(setOf(Source.PC, Source.HUB, Source.PHONE), m.connected)
         // the PC answers: its own button goes straight to it
         assertEquals("pc did it", m.act(h.needs.single(), "retry"))
-        // plan commands go through the hub, addressed to the PC and to the project's folder
-        m.command("lantern", "revise", mapOf("text" to "x"))
-        assertEquals("command harness revise {machine=desk-pc, project_folder=lantern, text=x}", hub.calls.last())
+        // PC main (1.7.0): plan commands go straight to the PC too, addressed to the project's folder; GitHub is untouched
+        val hubBefore = hub.calls.size
+        assertEquals("pc sent", m.command("lantern", "revise", mapOf("text" to "x")))
+        assertEquals("command lantern revise {machine=desk-pc, project_folder=lantern, text=x}", pc.calls.last())
+        assertEquals(hubBefore, hub.calls.size)
 
         // the PC goes off: its seat stays (from the hub), and its button goes through the hub to it
         pc.fail = true

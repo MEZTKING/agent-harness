@@ -35,6 +35,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,10 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -142,6 +144,8 @@ fun TableScreen(
     pins: TablePins? = null,
     /** What waits for the owner is drawn beside the Table (two panes), so the peek at the bottom isn't needed. */
     needsBeside: Boolean = false,
+    /** Which way taps go: "Connected to your PC" or "Through GitHub (your PC is off)"; null with no PC paired. */
+    link: com.meztking.roundtable.data.LinkLine? = null,
 ) {
     val data = hall.data
     var showAutopilot by rememberSaveable { mutableStateOf(false) }
@@ -179,6 +183,7 @@ fun TableScreen(
     val waits = remember(needs) { NeedsOrder.organise(needs).associate { it.project to it.summary } }
     Column(Modifier.fillMaxSize()) {
         Header(whereLabel, mode, hall.loading, onRefresh, onNotes, onSearch, onNewIdea, onGallery)
+        if (link != null) LinkStatus(link, Modifier.padding(start = 60.dp, end = 16.dp, bottom = 2.dp))
         if (mode != null) AutopilotToggle(data?.autopilot, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { showAutopilot = true }
         UpdateBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         PullToRefreshBox(isRefreshing = hall.loading && data != null, onRefresh = onRefresh, modifier = Modifier.weight(1f)) {
@@ -817,6 +822,23 @@ fun rememberMachines(): (String) -> com.meztking.roundtable.net.Api? {
             val src = com.meztking.roundtable.data.Source.of(key)
             if (app == null || src == null || src == com.meztking.roundtable.data.Source.HUB) null
             else runCatching { (app.backend()?.parts?.get(src) as? com.meztking.roundtable.data.PcBackend)?.api }.getOrNull()
+        }
+    }
+}
+
+
+/** The one small line under the title: which way the phone talks to the harness, with a tooltip saying what it means. */
+@Composable
+fun LinkStatus(link: com.meztking.roundtable.data.LinkLine, modifier: Modifier = Modifier) {
+    TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip { Text(link.tip) } },
+        state = rememberTooltipState()) {
+        Row(modifier.semantics(mergeDescendants = true) { contentDescription = "${link.text}. ${link.tip}" },
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (link.good) Icons.Filled.Wifi else Icons.Filled.CloudQueue, null, Modifier.size(14.dp),
+                tint = if (link.good) Hall.good else Hall.gold)
+            Spacer(Modifier.width(6.dp))
+            Text(link.text, style = MaterialTheme.typography.labelMedium, color = if (link.good) Hall.text else Hall.muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

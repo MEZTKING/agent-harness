@@ -187,18 +187,49 @@ class MultiBackend(
         else -> null
     }
 
-    override suspend fun act(need: NeedView, action: String): String {
+    override suspend fun act(need: NeedView, action: String): String = PcHub.tap {
         val src = Source.of(need.source) ?: parts.keys.minBy { it.ordinal }
         val b = parts[src] ?: throw IllegalStateException("That came from a connection that's gone. Pull down to refresh.")
-        if (src == Source.HUB || src in connected || action == "read") return b.act(need, action)
-        // the machine that has it doesn't answer: through the hub, addressed to it
-        val hub = parts[Source.HUB] ?: return b.act(need, action)
-        val (cmd, fields) = hubAction(action, need) ?: throw IllegalStateException("${src.title} is off. Try again when it's on.")
+        if (src == Source.HUB || action == "read") return@tap b.act(need, action)
+        val hub = parts[Source.HUB]
+        val viaHub = hubAction(action, need)
+        if (hub == null || viaHub == null) return@tap b.act(need, action)
+        // straight to the machine that has it when it answers; else through the hub, addressed to it, with the same id
+        direct(src) { b.act(need, action) }?.let { return@tap it }
+        val (cmd, fields) = viaHub
         val s = seat(need.project)
         val route = Route(Source.HUB, false, holder = src, machine = s?.machine?.ifBlank { null } ?: parts[src]?.seatId.orEmpty())
         hub.command(s?.hubAgent?.ifBlank { null } ?: need.project, cmd, fields + addressed(s, need.project, route))
-        return Sync.sentLine(route, selves)
+        Sync.sentLine(route, selves)
     }
+
+    /**
+     * PC main: [block] on [src] when it answers – asked "are you there?" first (at most [PcHub.ANSWER_MS]) unless
+     * it answered lately. Null when it doesn't answer or can't be reached part-way: the caller goes through the hub
+     * with the same id, so a tap the machine did after all isn't done twice. An answer of "no" is shown as it is.
+     */
+    private suspend fun <T> direct(src: Source, block: suspend () -> T): T? {
+        val b = parts[src] ?: return null
+        if (PcHub.needsCheck(health(src), now())) {
+            val ok = PcHub.answersWithin(PcHub.ANSWER_MS) { b.reach() }
+            if (!ok) { mark(src, IllegalStateException("${src.title} didn't answer within 2 seconds.")); return null }
+        }
+        return try {
+            block().also { mark(src, null) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!PcHub.unreachable(e)) throw e
+            mark(src, e)
+            null
+        }
+    }
+
+    /** Which way taps go now, for the line at the top of the Table. */
+    fun way(): Way = PcHub.way(configured, health(Source.PC).ok, health(Source.PHONE).ok)
+
+    /** The line itself; null with no PC paired. */
+    fun linkLine(): LinkLine? = PcHub.line(way(), Source.PC in configured)
 
     private fun addressed(s: SeatView?, project: String, r: Route): Map<String, Any?> = buildMap {
         if (r.machine.isNotBlank()) put("machine", r.machine)
@@ -208,29 +239,45 @@ class MultiBackend(
     override suspend fun asks(seat: SeatView): List<Ask> =
         firstUseful(seat, { it.isEmpty() }) { it.asks(seat.copy(path = if (it is PcBackend && Source.of(seat.holder) != it.here) null else seat.path)) }
 
-    override suspend fun answer(ask: Ask, reply: AskReply): String {
+    override suspend fun answer(ask: Ask, reply: AskReply): String = PcHub.tap {
         val s = seat(ask.project)
-        val r = Sync.route(s, connected, configured, selves) ?: throw IllegalStateException("Nothing is connected. Open Settings, Your computers.")
+        val r = Sync.route(s, reachable(), configured, selves) ?: throw IllegalStateException("Nothing is connected. Open Settings, Your computers.")
+        if (r.direct && Source.HUB in parts) {
+            direct(r.via) { parts.getValue(r.via).answer(ask, reply) }?.let { return@tap it }
+            val hubRoute = r.copy(via = Source.HUB, direct = false)
+            val said = parts.getValue(Source.HUB).answer(ask.copy(project = s?.hubName?.ifBlank { null } ?: ask.project), reply)
+            return@tap if (hubRoute.holder == null) said else Sync.sentLine(hubRoute, selves)
+        }
         val b = parts.getValue(r.via)
         if (r.direct || r.via == Source.HUB) {
             val said = b.answer(if (r.direct) ask else ask.copy(project = s?.hubName?.ifBlank { null } ?: ask.project), reply)
-            return if (r.direct || r.holder == null) said else Sync.sentLine(r, selves)
+            return@tap if (r.direct || r.holder == null) said else Sync.sentLine(r, selves)
         }
-        return b.answer(ask, reply)
+        b.answer(ask, reply)
     }
 
+    /** The machines to try straight: those that answer, and those not checked yet (asked "are you there?" first). */
+    private fun reachable(): Set<Source> = parts.keys.filter { it != Source.HUB && health(it).ok != false }.toSet() + connected
+
     /** A plan command: straight to the machine for Approve, otherwise into the hub addressed to that machine. */
-    override suspend fun command(project: String, action: String, fields: Map<String, Any?>): String {
+    /** A plan command: straight to the machine that has the project when it answers (PC main: done at once), else
+     *  into the hub addressed to that machine, with the same id so it's never done twice. */
+    override suspend fun command(project: String, action: String, fields: Map<String, Any?>): String = PcHub.tap {
         val s = seat(project)
-        val r = Sync.route(s, connected, configured, selves) ?: throw IllegalStateException("Nothing is connected. Open Settings, Your computers.")
-        if (r.direct && action == "approve" && s?.path != null) return parts.getValue(r.via).command(project, action, fields)
+        val r = Sync.route(s, reachable(), configured, selves) ?: throw IllegalStateException("Nothing is connected. Open Settings, Your computers.")
         val extra = addressed(s, project, r)
+        if (r.direct) {
+            val via = parts.getValue(r.via)
+            val asked = if (action == "approve" && s?.path != null) fields else fields + extra
+            direct(r.via) { via.command(project, action, asked) }?.let { return@tap it }
+        }
         val hub = parts[Source.HUB]
         if (hub != null) {
             hub.command(s?.hubAgent?.ifBlank { null } ?: s?.hubName?.ifBlank { null } ?: project, action, fields + extra)
-            return if (r.direct && r.holder != null) "Sent: ${r.holder.words} does it within a minute or so." else Sync.sentLine(r.copy(direct = false), selves)
+            return@tap Sync.sentLine(r.copy(via = Source.HUB, direct = false), selves)
         }
-        return parts.getValue(r.via).command(project, action, fields + extra)
+        if (r.direct) throw IllegalStateException("${r.via.title} isn't answering and there's no hub to send this through. Try again when it's on.")
+        parts.getValue(r.via).command(project, action, fields + extra)
     }
 
     override suspend fun autopilot(): AutopilotState? {
@@ -312,9 +359,11 @@ class MultiBackend(
     }
 
     /** Straight to a machine that answers; otherwise as a hub command to the machine seen most recently. */
-    override suspend fun saveShared(changes: JsonObject, to: String?): String {
+    override suspend fun saveShared(changes: JsonObject, to: String?): String = PcHub.tap { saveSharedTap(changes, to) }
+
+    private suspend fun saveSharedTap(changes: JsonObject, to: String?): String {
         for (src in listOf(Source.PC, Source.PHONE)) {
-            if (src in connected) return parts.getValue(src).saveShared(changes)
+            if (src in parts && health(src).ok != false) direct(src) { parts.getValue(src).saveShared(changes) }?.let { return it }
         }
         val hub = parts[Source.HUB] ?: throw IllegalStateException("Your PC is off and there's no hub to send this through. Try again when it's on.")
         val target = to ?: info.machines.maxByOrNull { parseInstant(it.last_seen) ?: Instant.EPOCH }?.seat ?: selves.pc ?: selves.phone

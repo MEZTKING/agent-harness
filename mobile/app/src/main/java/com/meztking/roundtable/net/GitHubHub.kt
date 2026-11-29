@@ -287,9 +287,11 @@ class GitHubHub(
      * owner's inbox. [fields] are the action's own fields, e.g. "decision" and "option" for "choose".
      */
     suspend fun command(from: String, project: String, action: String, fields: Map<String, Any?> = emptyMap()): Message {
+        val op = com.meztking.roundtable.data.currentOp()  // the same tap's id as straight to the PC (pchub.py)
         val body = buildJsonObject {
             put("action", action)
             for ((k, v) in fields) if (v != null) put(k, Api.jsonOf(v))
+            if (op != null && !fields.containsKey(com.meztking.roundtable.data.OpTag.FIELD)) put(com.meztking.roundtable.data.OpTag.FIELD, op)
         }.toString()
         return send(from, project, "roundtable: $action", body, kind = "request")
     }
