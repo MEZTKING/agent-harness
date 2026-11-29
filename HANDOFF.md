@@ -1,4 +1,4 @@
-# Handoff – 28 November 2026 (1.6.0 put together on `v16-integrate`, not pushed or released)
+# Handoff – 29 November 2026 (1.7.1 released; everything is on `main`)
 
 For the next agent (any model, any tool). Read this first, then `AGENTS.md` (short
 rules), `CLAUDE.md` (the same rules in full), `PLAN.md`, the newest entries of
@@ -30,39 +30,28 @@ AppId, the phone's applicationId `com.meztking.roundtable`, the `roundtable://pa
 | Phone Part B | **Merged** into the session branch before wave 9 (commit 4d0e2e6); its leftovers (Part A of w9-phone) are in `w9-integrate` |
 | Wave 9 → **1.5.0** | **Merged** on branch `w9-integrate` (all seven helpers and every hook-up line; version 1.5.0; not pushed, not released): sound (ElevenLabs, Stable Audio, $2 a project, made in code otherwise), the office (built; its pictures not made), eleven languages and right to left (built; the tables not made; the sweep done), to-dos as buttons and every hub project a seat with who runs it (`reach.readers`), the set-up a repository declares, the estimate's defaults from real runs, the critic looking again, local counts and run timelines, the iPhone page (built, off), a running app's frame on the phone, the proof run, a picture limit per project, the phone's Part A. **Not done:** the coordinator's paid runs, the phone's Part B (languages) |
 | The chat → **1.5.0** | **Merged** on branch `chat-integrate` (step 0, chat-server, chat-desktop, chat-phone and every hook-up; not pushed): a chat for each project and one for everything (Hall) on the PC and the phone, in place of Letters; DeepSeek V4 Flash, $1 a day (Settings → Spending, shared); cards for anything that spends; the phone answers by itself with its own DeepSeek key; old letters under "Earlier messages"; the Letters screens deleted. Untried on a real PC and phone; the ten-message real check and the owner's music-player test are still to do |
-| **1.6.0** | **Merged** on branch `v16-integrate` (on the released 1.5.0, the eleven language tables and a gaps note; not pushed, not released): the asset finder (af-core, af-stores, af-screens: ready-made art, models, sounds and fonts found before the plan, a card in the chat with **thumbnails and a bigger view**, Use it / Already have it, Fab only through the owner pressing Add to Project, the ledger, credits, git rules, the release check), VoiceStudio sound and voices first when it answers (ElevenLabs the paid fallback), only some models for a project (`models_allowed`, `/models`, also from the phone), the translation's real price and top-ups of only what is missing. DEVLOG's newest entry has every hook-up; plans/gaps.md what the PC still has to prove |
+| **1.5.0 to 1.7.1** | **Released** (v1.5.0, v1.6.0, v1.6.1, v1.6.3, v1.7.0, v1.7.1; v1.6.2 was never cut, it is inside 1.6.3). 1.5 the chat (in place of Letters), sound, the office, eleven languages; 1.6.0 the asset finder with thumbnails, VoiceStudio first, only some models; 1.6.1 Opus 5.5 at medium effort by default, a refused key or empty account never leaves a job stuck, Fab and VoiceStudio on Tools, full permission (off by default, a hard list in code), card taps answered at once, the live view on Watch, example pictures and the look pictures (the harness's own chrome-headless-shell, never Edge); 1.6.2/1.6.3 the install progress bar, Windows' permission box explained, tools found without a restart, "Make a plug-in", 16 plug-in install failures fixed; 1.7.0 the PC as the main hub (the phone straight to it, GitHub a background copy, one id per tap; `plans/pc-hub.md`); 1.7.1 the gate reads commands like a shell (fewer false cards), builders told what the computer can't do (no emulator, no screen) |
 | Phone ↔ PC sync, This phone | Built and tested with made-up hubs; **never run on real machines** |
 | Engines | MCP tool servers (Unreal, Godot, Blender), the Godot checker – not yet tried with the real programs |
 
 ## 3. What to do next
 
-0. **1.6.0** (branch `v16-integrate`): pull request to `main`, CI green, merge, release (CLAUDE.md "Releasing").
-   Before or after, on the owner's PC through Remote Control (no folder was shared for this session): VoiceStudio
-   at 127.0.0.1:3900 (a free effect and a voice line), the Fab route (Already have it → the owner presses Add to
-   Project → Content/ watched → Unreal MCP → the ledger), one Sketchfab CC0 fetch with the owner's token, the
-   thumbnails on the desktop and phone. The paid runs, each priced first: the language top-up (about 5 cents, only
-   the missing sentences: `python -m roundtable.translate --config … --lang <code>` for each, then `--confirm`).
-
-1. Merge `w9-integrate` into the session branch (all tests green there: see DEVLOG's newest entry).
-2. The coordinator's paid runs, each priced first, the real figure in DEVLOG (the list and the estimates are in
-   DEVLOG's newest entry): the language tables (about $0.92), the sound adapters' real calls (about $0.30), the
-   office art (quote free, sample at most $1.50, the rest only after the owner's yes, at most $10 in all), the proof
-   run (at most $3), one real streamed call per provider.
-3. Ask Fable, and note in `plans/notes-for-owner.md`: the iPhone page and its certificate, the frame relay, the
-   loopback telemetry receiver and the outside-collector switch, sound licences for a game the owner might sell,
-   a subscription as a service's price, machine-translated words shipped and labelled.
-4. The phone's Part B (the language tables in the APK, plural forms, right to left), after the tables exist.
-5. The chat (merged on `chat-integrate`): the real check first, ten messages in a made-up project on DeepSeek V4
-   Flash with the balance read before and after (about one cent); then on the owner's PC and phone through Remote
-   Control: the installed build shows the chat and streams, `#/letters` lands on it, the hub's old letters show
-   under Earlier messages and `inbox/` is unchanged; the test APK installs over the last one and the Chat tab answers
-   in all three modes. Then the owner drives the music player's five accepted ideas through it (at most $2) before
-   the release. What it leaves: `plans/gaps.md` ("The chat, what 1.5.0 leaves", "A hub request can't be proven to
-   come from a tap").
-6. Release 1.5.0 (CLAUDE.md "Releasing").
-7. On the owner's PC and phone through Remote Control: the beta list above, wave 8's table in DEVLOG's 1.4.0
-   entry, and wave 9's (the office in the frozen window, a bought sound playing, Arabic on both, Part A's
-   screens on a real phone).
+1. **The owner's PC and phone, through Remote Control** (no folder has been shared in any session so far; ask with
+   `list_computer_folders` then `request_computer_folder`). Most of 1.5–1.7 has only run against stand-ins: the PC as
+   main hub (Windows' Allow box, the "Connected to your PC" line, a sleeping PC, the background push to the real hub),
+   the picture maker's download and pictures, the install bar with real winget output, per-user installs, VoiceStudio
+   (the owner has an **AMD** card: voices work, sound effects go on to ElevenLabs), the Fab route, plug-in installs on
+   Windows, medium effort accepted by Openference and OpenRouter. `plans/gaps.md` has the full list per release.
+2. **The Music Player** (`MEZTKING`'s test project, built in a cloud session's scratchpad, not on the PC): T19 (the
+   Android wrapper) is done; T20 (the Windows wrapper, needs `npm install` of Electron) and T21 (checks and README) are
+   left, with 97 cents of the owner's $2 allowance (DeepSeek balance $12.60 before, $11.57 after). The owner must tap
+   each command card; answering cards for them is not allowed. Moving a project to another machine is a gap (1.7.x).
+3. Known gaps worth doing next (`plans/gaps.md`): a chat line can show twice when the PC kept it and the phone's
+   GitHub fallback writes it again (the phone should choose the line's id); plug-ins can't add screens yet (a
+   data-only card format, 1.8); adding a skills repository from its link; the office art (sample at most $1.50, then
+   at most $10, only with the owner's yes); the proof run (at most $3); the iPhone page (Fable's advice and the
+   owner's yes first).
+4. Each release: CLAUDE.md "Releasing". The Windows test job takes about 35 minutes now (limit 75).
 
 ## 4. Where to read more
 
