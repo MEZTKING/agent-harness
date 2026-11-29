@@ -62,7 +62,7 @@ async function home() {
   const seats = (rt.seats || []).filter((s) => s.kind !== "notes");
   const waiting = (rt.needs_you || []).length;
   return h("div", { class: "page" },
-    waiting ? h("p", { class: "wp-note", title: "Answer these on the PC or in the Android app" }, t("{n} things wait for you – answer them on the PC or the Android app.", { n: waiting })) : null,
+    waiting ? h("p", { class: "wp-note", title: "Answer these on the PC or in the Android app" }, waiting === 1 ? t("One thing waits for you – answer it on the PC or the Android app.") : t("{n} things wait for you – answer them on the PC or the Android app.", { n: waiting })) : null,
     card("Your projects", seats.length ? h("ul", { class: "wp-list" }, seats.map((s) => h("li", {},
       h("a", { href: "#/p/" + encodeURIComponent(s.path || s.id) }, h("b", { raw: true }, s.name || s.id)),
       h("span", { class: "small muted" }, s.state || s.detail || ""),
