@@ -269,7 +269,51 @@ class GitStore(FileStore):
         with _lock_for(self.root):
             self._write_json_locked(items, message)
 
+    # -- PC main (1.7.0): pushed in the background --------------------------
+    def background(self, quiet_s: float = 2.0, most_s: float = 10.0, retry_s: float = 30.0) -> "BackgroundPush | None":
+        """Commit each write here at once and push to the hub a few at a time in the background (the desktop
+        app, the main hub while it runs). A claim still goes to the hub at once: the first to reach it wins.
+        None when there's nowhere to push to."""
+        if not (self._has_remote and self.push_enabled):
+            return None
+        with _BACKGROUND_GUARD:
+            bg = _BACKGROUND.get(str(self.root))
+            if bg is None or bg.stopped:
+                bg = _BACKGROUND[str(self.root)] = BackgroundPush(self, quiet_s, most_s, retry_s).start()
+        return bg
+
+    def background_push(self) -> "BackgroundPush | None":
+        """The background pusher for this clone, when the desktop app turned it on."""
+        bg = _BACKGROUND.get(str(self.root))
+        return bg if bg is not None and not bg.stopped else None
+
+    def ahead(self) -> int:
+        """Commits here the hub hasn't got yet (0 when it can't tell)."""
+        try:
+            return int(self._git("rev-list", "--count", f"origin/{self.branch}..HEAD").strip() or 0)
+        except (GitError, ValueError):
+            return 0
+
+    def _push_now(self) -> None:
+        """Bring in the hub's changes and push every commit made here (the caller holds the lock)."""
+        delay = 1.0
+        for attempt in range(self.retries + 1):
+            try:
+                self._pull()
+                self._git("push", "origin", f"HEAD:{self.branch}")
+                self._last_sync = time.monotonic()
+                return
+            except GitError:
+                if attempt == self.retries:
+                    raise
+                time.sleep(delay)
+                delay *= 2
+
     def _write_json_locked(self, items: dict[str, Any], message: str) -> None:
+        bg = self.background_push()
+        if bg is not None and not any(resolve_side(rel) == "upstream" for rel in items):  # a claim: at once
+            self._write_behind(items, message, bg)
+            return
         self.sync(force=True)
         removed = [rel for rel, data in items.items() if data is None]
         tracked = self._git("ls-files", "--", *removed).split() if removed else []
@@ -288,6 +332,8 @@ class GitStore(FileStore):
         for attempt in range(self.retries + 1):
             try:
                 self._git("push", "origin", f"HEAD:{self.branch}")
+                if bg is not None:
+                    bg.pushed()  # the commits waiting in the background went with it
                 return
             except GitError:
                 if attempt == self.retries:
@@ -295,6 +341,121 @@ class GitStore(FileStore):
                 time.sleep(delay)
                 delay *= 2
                 self._pull()
+
+    def _write_behind(self, items: dict[str, Any], message: str, bg: "BackgroundPush") -> None:
+        """Written and committed here at once; the push follows within seconds (no network now)."""
+        removed = [rel for rel, data in items.items() if data is None]
+        tracked = self._git("ls-files", "--", *removed).split() if removed else []
+        written = self._write_files(items)
+        if written:
+            self._git("add", "--", *written)
+        if tracked:
+            self._git("rm", "-q", "--cached", "--ignore-unmatch", "--", *tracked)
+        paths = written + tracked
+        if not paths or not self._git("status", "--porcelain", "--", *paths).strip():
+            return
+        self._git("commit", "-m", message, "--", *paths)
+        bg.note()
+
+
+_BACKGROUND: dict[str, "BackgroundPush"] = {}
+_BACKGROUND_GUARD = threading.Lock()
+
+
+class BackgroundPush:
+    """PC main: the hub on GitHub as a copy kept up in the background. Each write is already committed in the
+    clone; this pushes them together once things go quiet for ``quiet_s`` (at most ``most_s`` after the first),
+    and tries again every ``retry_s`` while the hub can't be reached. Nothing is lost when the app closes first:
+    the commits stay in the clone and the next start pushes them."""
+
+    def __init__(self, store: GitStore, quiet_s: float = 2.0, most_s: float = 10.0, retry_s: float = 30.0):
+        self.store, self.quiet_s, self.most_s, self.retry_s = store, quiet_s, most_s, retry_s
+        self._wake = threading.Event()
+        self._halt = threading.Event()
+        self._guard = threading.Lock()
+        self.waiting = 0  # commits not on the hub yet
+        self._first = 0.0
+        self._last = 0.0
+        self.pushes = 0  # pushes made (each may carry several commits)
+        self.last_push = ""
+        self.last_error = ""
+        self.stopped = False
+        self.thread = threading.Thread(target=self._loop, daemon=True, name="hub-background-push")
+
+    def start(self) -> "BackgroundPush":
+        with _lock_for(self.store.root):
+            ahead = self.store.ahead()  # left from last time the app closed before pushing
+        if ahead:
+            with self._guard:
+                self.waiting += ahead
+                self._first = self._last = time.monotonic() - self.most_s
+            self._wake.set()
+        self.thread.start()
+        return self
+
+    def note(self) -> None:
+        now = time.monotonic()
+        with self._guard:
+            self.waiting += 1
+            self._first = self._first or now
+            self._last = now
+        self._wake.set()
+
+    def pushed(self) -> None:
+        with self._guard:
+            self.waiting, self._first = 0, 0.0
+        self.last_push = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self.last_error = ""
+
+    def status(self) -> dict[str, Any]:
+        return {"waiting": self.waiting, "pushes": self.pushes, "last_push": self.last_push, "error": self.last_error}
+
+    def push_now(self) -> bool:
+        """Push what waits now; False when the hub couldn't be reached (kept for the next try)."""
+        with self._guard:
+            if not self.waiting:
+                return True
+        try:
+            with _lock_for(self.store.root):
+                self.store._push_now()
+        except GitError as e:
+            self.last_error = str(e)[:300]
+            return False
+        self.pushes += 1
+        self.pushed()
+        return True
+
+    flush = push_now
+
+    def _loop(self) -> None:
+        while not self._halt.is_set():
+            self._wake.wait()
+            self._wake.clear()
+            if self._halt.is_set():
+                break
+            while not self._halt.is_set():  # wait for a quiet moment, or the longest wait
+                with self._guard:
+                    first, last, waiting = self._first, self._last, self.waiting
+                now = time.monotonic()
+                if not waiting or now - last >= self.quiet_s or now - first >= self.most_s:
+                    break
+                self._halt.wait(0.05)
+            if self._halt.is_set():
+                break
+            if not self.push_now() and not self._halt.wait(self.retry_s):
+                self._wake.set()
+
+    def stop(self, flush: bool = True) -> None:
+        self._halt.set()
+        self._wake.set()
+        if self.thread.is_alive():
+            self.thread.join(timeout=5)
+        if flush:
+            self.push_now()
+        self.stopped = True
+        with _BACKGROUND_GUARD:
+            if _BACKGROUND.get(str(self.store.root)) is self:
+                _BACKGROUND.pop(str(self.store.root), None)
 
 
 def make_store(cfg: dict[str, Any], base_dir: Path) -> Store:

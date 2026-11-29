@@ -227,6 +227,9 @@ async function phonePart() {
     fill(box,
       h("p", {}, "Now: ", s.running ? h("span", { class: "pill good" }, "On") : s.enabled ? h("span", { class: "pill bad", title: s.error || "" }, "On, but not working") : h("span", { class: "pill" }, "Off")),
       s.error ? h("p", { class: "bad small" }, s.error, " Turn it off and on again; if it still fails, restart the app.") : null,
+      s.running && s.pc_main ? h("p", { class: "pc-main", title: "While this PC is on, your phone talks straight to it and every tap is done at once. GitHub keeps a copy in the background, and your phone uses it when this PC is off. Nothing is lost either way." },
+        h("span", { class: "pill good" }, "Main hub"), " Your phone talks straight to this PC. ", h("span", { class: "muted small" }, s.pc_main.words || "")) : null,
+      !s.enabled && s.firewall ? h("p", { class: "warn small", title: "This happens once. If you pressed Block by mistake, turn phone access off and on again, or allow it in Windows Security → Firewall." }, s.firewall) : null,
       h("p", { class: "muted small" }, "A paired phone sees every project, answers what waits, approves, tries again, and chats with the Hall and every project. Keys, settings and updates stay on this computer. The connection is private; away from home it works through Tailscale."),
       h("div", { class: "row" },
         s.running ? h("button", { class: "primary", onclick: (ev) => call(ev.currentTarget, { action: "pair" }) }, "Pair a phone")

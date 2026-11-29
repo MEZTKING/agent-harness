@@ -239,6 +239,10 @@ class UIApp:
             with self.hub_lock:
                 self.hub = Hub(load_config(self.hub_config_path))
                 self.hub_error = ""
+            if getattr(self, "pc_main", False):  # a hub connected or changed while the app runs
+                from .. import pchub
+
+                pchub.start(self)
         except Exception as e:
             self.hub, self.hub_error = None, str(e)
 
@@ -1394,10 +1398,27 @@ class UIApp:
                 hub.send(self.agent, [agent], f"{PREFIX} {action}", json.dumps(cmd), kind="request")
         except (PermissionError, ValueError) as e:
             raise ApiError(f"The hub didn't take it: {e}. Check the hub's rules let you message this project.") from None
+        if self._builds_here(folder or agent, cmd.get("machine")):  # PC main: done now, not at the next sync
+            from .. import pchub
+
+            if pchub.act_now(self) is not None:
+                return {"reply": "Done on this PC now. Its answer comes back in its chat.", "waiting": False,
+                        "away": False, "builder": builder, "here": True}
         if builder and builder["away"]:
             return {"reply": f"Sent. {builder['words']}", "waiting": True, "away": True, "builder": builder}
         return {"reply": "Sent: it starts when that computer next checks the hub. Its answer comes back in "
                          "its chat.", "waiting": True, "away": False, "builder": builder}
+
+    def _builds_here(self, folder: str, machine: Any) -> bool:
+        """This PC has the project's folder and the command isn't for another machine."""
+        from .. import sync
+
+        if machine and str(machine) != sync.this_machine()["id"]:
+            return False
+        try:
+            return folder in {p.name for p in self._lab_projects()}
+        except Exception:  # noqa: BLE001
+            return False
 
     def activity(self, q):
         from .roundtable import activity

@@ -476,6 +476,9 @@ def start_server(paths: Paths, keystore: KeyStore, port: int | None = None):
 
     otelapi.start(app)  # the coding helpers' telemetry on 127.0.0.1, only when switched on
     app.phone.start()  # phone access, if it was turned on in Settings
+    from . import pchub
+
+    pchub.start(app)  # the PC is the main hub while it runs: the hub on GitHub is kept up in the background
     app.preview.start()  # the projects' own apps, for their Live tabs
     from .ui import soundapi  # VoiceStudio first when it answers on this PC (the owner's "you can use this")
 
@@ -555,6 +558,7 @@ def main(argv: list[str] | None = None) -> int:
             webview.start()  # blocks until the window is closed
             httpd.shutdown()
             _stop_apps()
+            _flush_hub(app)
             return 0
         except Exception as e:  # no GUI toolkit: fall back to the browser
             print(f"native window unavailable ({e}); opening the browser", flush=True)
@@ -567,7 +571,18 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         httpd.shutdown()
         _stop_apps()
+        _flush_hub(app)
     return 0
+
+
+def _flush_hub(app) -> None:
+    """What waits for GitHub goes before the app closes (kept in the clone for the next start if it can't)."""
+    try:
+        from . import pchub
+
+        pchub.stop(app, flush=True)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _stop_apps() -> None:

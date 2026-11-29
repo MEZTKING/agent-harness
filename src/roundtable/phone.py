@@ -126,6 +126,9 @@ PHONE_PREFIXES = (("GET", "/api/journal/"), ("POST", "/api/journal/"), ("GET", "
 
 
 PC_ONLY = "That can only be done on the PC itself."
+# shown on the card before phone access is first turned on (Windows asks once)
+FIREWALL_WORDS = ("Windows will ask whether Darkness Harness may use your network – press Allow. "
+                  "Only your paired phone can talk to it.")
 
 
 class NarrowRefused(PermissionError):
@@ -329,7 +332,13 @@ class PhoneAccess:
         s = self.settings()
         running = self.httpd is not None
         out = {**s, "port": self.port or s["port"], "running": running, "error": self.error, "name": self.name, "devices": self.devices(),
-               "addresses": local_addresses(), "pairing": None}
+               "addresses": local_addresses(), "pairing": None, "firewall": FIREWALL_WORDS}
+        try:
+            from . import pchub
+
+            out["pc_main"] = pchub.status(self.app)
+        except Exception:  # noqa: BLE001 - the card works without it
+            pass
         if running and self.cert.is_file():
             out["fingerprint"] = cert_fingerprint(self.cert)
         p = self._pairing
@@ -490,12 +499,20 @@ def wait_for_change(app, since: str, wait_s: float, poll_s: float = 1.5) -> dict
         time.sleep(poll_s)
 
 
+def _repeat(data: Any) -> Any:
+    """The first answer to a tap, marked as a repeat (nothing was done again)."""
+    return {**data, "repeat": True} if isinstance(data, dict) else data
+
+
 # -- the phone server -------------------------------------------------------------------------
 def make_phone_handler(phone: PhoneAccess):
     """The phone server's handler. `phone.local` (onphone.LocalAccess) is Roundtable running on the
     phone itself: plain HTTP on 127.0.0.1, the app's launch token, no pairing, plus health and keys."""
     app = phone.app
     local = bool(getattr(phone, "local", False))
+    from . import pchub
+
+    oplog = pchub.log_for(phone.home)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "roundtable-phone"
@@ -568,8 +585,10 @@ def make_phone_handler(phone: PhoneAccess):
                 if (method, path) == ("GET", "/api/ping"):
                     from . import __version__
 
+                    from . import pchub
+
                     return self._json(200, {"name": phone.name, "version": __version__, "device": dev["name"],
-                                            "agent": app.agent})
+                                            "agent": app.agent, "pc_main": pchub.status(app)})
                 if (method, path) == ("GET", "/api/changes"):
                     since = (q.get("since") or [""])[0]
                     wait = float((q.get("wait") or ["25"])[0])
@@ -587,9 +606,26 @@ def make_phone_handler(phone: PhoneAccess):
                 if isinstance(body, dict) and path in ("/api/asks", "/api/perms/full"):  # the phone says where it came from (fullperm.py)
                     body = {k: v for k, v in body.items() if k != "_origin"}
                     body["_origin"] = "phone"
-                data = app.dispatch(method, path, q, body)
+                op_raw = self._op(method)
+                op = self._op_key(op_raw, path) if op_raw else ""
+                if op and not oplog.begin(op):  # the same tap again (its answer was lost, or it came by GitHub)
+                    done = oplog.get(op) or {}
+                    if done.get("status"):
+                        return self._json(done["status"], _repeat(done.get("data")))
+                    return self._json(409, {"error": "Your PC is still doing that: wait a moment and refresh.",
+                                            "repeat": True})
+                if op and path == "/api/hub/command" and isinstance(body, dict):  # the hub copy carries it too
+                    body = {**body, "fields": {**(body.get("fields") or {}), "op": op_raw}}
+                try:
+                    data = app.dispatch(method, path, q, body)
+                except Exception:
+                    if op:
+                        oplog.forget(op)  # nothing was done: the phone may try again
+                    raise
                 if (method, path) == ("GET", "/api/asks") and isinstance(data, dict):  # PC-only cards stay there
                     data = {**data, "asks": [a for a in data.get("asks") or [] if not a.get("pc_only")]}
+                if op:
+                    oplog.finish(op, 200, data, "phone")
                 self._json(200, data)
             except Exception as e:  # same error shapes as the desktop API
                 from .ui.server import ApiError
@@ -597,5 +633,17 @@ def make_phone_handler(phone: PhoneAccess):
                 status = e.status if isinstance(e, ApiError) else 400 if isinstance(
                     e, (ValueError, KeyError, PermissionError, RuntimeError, FileNotFoundError)) else 500
                 self._json(status, {"error": str(e).strip("'\"") if status != 500 else f"{type(e).__name__}: {e}"})
+
+        def _op(self, method: str) -> str:
+            """The phone's own id for this action (pchub.py): only on a POST, and only a proper one."""
+            from . import pchub
+
+            op = (self.headers.get(pchub.OP_HEADER) or "").strip()
+            return op if method == "POST" and pchub.valid(op) else ""
+
+        def _op_key(self, op: str, path: str) -> str:
+            """Sent on through the hub: the hub copy is checked when it's done (remote.py), so this one only
+            stops the same command being sent twice."""
+            return ("sent-" + op)[:64] if path == "/api/hub/command" else op
 
     return Handler

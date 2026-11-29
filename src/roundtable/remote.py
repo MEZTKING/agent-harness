@@ -74,7 +74,7 @@ def execute(cfg, project: Path, cmd: dict[str, Any], log: Callable[[str], None] 
     orch = Orchestrator(cfg, project, on_event=lambda k, d: None)
     action = cmd.get("action")
     kw = {k: v for k, v in cmd.items() if k not in ("action", FOLDER, MACHINE, "chat", "chat_turn", "chat_card",
-                                                    "max_cost_usd")}
+                                                    "max_cost_usd", "op")}
     from .harness.slash import build_project, cap_budget
 
     cap_budget(orch, float(cmd["max_cost_usd"]) if cmd.get("max_cost_usd") else None)  # "at most $N" from a chat card
@@ -250,7 +250,7 @@ def _answer(orch, kw: dict[str, Any]) -> str:
     return " ".join(x for x in (r["reply"], finish(orch, r)) if x)
 
 
-def process(cfg, hub, background: bool = False, log: Callable[[str], None] = print) -> int:
+def process(cfg, hub, background: bool = False, log: Callable[[str], None] = print, ops_home=None) -> int:
     """One pass: find owner commands for the projects this Roundtable runs, do them, reply."""
     from .harness.orchestrator import Orchestrator
 
@@ -267,6 +267,9 @@ def process(cfg, hub, background: bool = False, log: Callable[[str], None] = pri
     machine = this_machine()
     me = machine["id"]
     done = 0
+    from . import pchub
+
+    ops = pchub.log_for(app_home()) if ops_home is None else pchub.log_for(ops_home)
     hub.store.sync()
     for project in project_dirs(cfg):
         orch = Orchestrator(cfg, project)
@@ -286,6 +289,10 @@ def process(cfg, hub, background: bool = False, log: Callable[[str], None] = pri
             if cmd.get("chat") and chatmod.cancelled(hub, app_home(), cmd):
                 hub.mark_read(agent, [msg["id"]])  # the owner cancelled its card in the chat: never run it
                 continue
+            op = cmd.get("op")
+            if op and ops is not None and not ops.begin(op):
+                hub.mark_read(agent, [msg["id"]])  # done already (straight from the phone, or an earlier copy)
+                continue
             key = f"{project}:{msg['id']}"
             with _busy_lock:
                 if key in _busy:
@@ -300,6 +307,8 @@ def process(cfg, hub, background: bool = False, log: Callable[[str], None] = pri
                 except Exception as e:  # every failure goes back to the owner as a reply
                     text = f"Couldn't do '{cmd.get('action')}': {e}"
                 finally:
+                    if op and ops is not None:
+                        ops.finish(op, 200, {"reply": text}, "hub")
                     with _busy_lock:
                         _busy.discard(key)
                 try:
