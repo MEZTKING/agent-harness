@@ -143,7 +143,14 @@ class RepoStage:
             return None
         _, branch, _ = self._git_out("symbolic-ref", "--short", "-q", "HEAD")
         _, dirty, _ = self._git_out("status", "--porcelain")
-        return {"start_commit": head, "start_branch": branch, "dirty": bool(dirty), "detected_at": utcnow()}
+        out = {"start_commit": head, "start_branch": branch, "dirty": bool(dirty), "detected_at": utcnow()}
+        _, origin, _ = self._git_out("remote", "get-url", "origin")
+        from ..ghrepos import github_name  # one of the owner's GitHub projects: Send to GitHub, Get the latest (1.7.4)
+
+        full = github_name(origin)
+        if full:
+            out["github"] = full
+        return out
 
     def _exclude_harness(self) -> None:
         """``.harness/`` in .git/info/exclude: the owner's .gitignore stays as it is."""
