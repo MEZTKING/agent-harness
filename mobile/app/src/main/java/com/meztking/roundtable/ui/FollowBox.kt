@@ -30,6 +30,7 @@ import com.meztking.roundtable.net.Api
 import com.meztking.roundtable.ui.theme.Hall
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.meztking.roundtable.data.Words
 
 /** Follow-ups to one finished task: what was asked before, and the box. */
 interface FollowSource {
@@ -73,10 +74,10 @@ fun FollowBox(task: String, source: FollowSource, onClose: () -> Unit) {
     price?.let { (mode, p) ->
         AlertDialog(
             onDismissRequest = { price = null },
-            title = { Text(if (mode == "ask") "Ask it?" else "Are you sure?") },
+            title = { Text(if (mode == "ask") Words.t("Ask it?") else Words.t("Are you sure?")) },
             text = { Text(p.confirm) },
-            confirmButton = { TextButton(onClick = { price = null; go(mode, true) }) { Text(if (mode == "ask") "Ask" else "Do it") } },
-            dismissButton = { TextButton(onClick = { price = null }) { Text("Not now") } },
+            confirmButton = { TextButton(onClick = { price = null; go(mode, true) }) { Text(if (mode == "ask") Words.t("Ask") else Words.t("Do it")) } },
+            dismissButton = { TextButton(onClick = { price = null }) { Text(Words.t("Not now")) } },
         )
     }
 }
@@ -88,16 +89,16 @@ fun FollowView(task: String, items: List<FollowItem>, text: String, busy: Boolea
         for (i in items.takeLast(5)) {
             Text(i.question.ifBlank { i.change }, color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
             if (i.answer.isNotBlank()) Text(i.answer, color = Hall.text, style = MaterialTheme.typography.bodySmall)
-            else if (i.change.isNotBlank()) Text("Made into a new task.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+            else if (i.change.isNotBlank()) Text(Words.t("Made into a new task."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         }
         OutlinedTextField(text, onText, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !busy,
-            placeholder = { Text("Ask about $task, or say what to change") })
+            placeholder = { Text(Words.t("Ask about {task}, or say what to change", "task" to task)) })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onAsk, enabled = !busy && text.isNotBlank()) { Text("Ask") }
-            OutlinedButton(onChange, enabled = !busy && text.isNotBlank()) { Text("Change it") }
-            TextButton(onClose) { Text("Close") }
+            Button(onAsk, enabled = !busy && text.isNotBlank()) { Text(Words.t("Ask")) }
+            OutlinedButton(onChange, enabled = !busy && text.isNotBlank()) { Text(Words.t("Change it")) }
+            TextButton(onClose) { Text(Words.t("Close")) }
         }
-        Text("Ask shows the price first. Change it adds a new task that builds on this one.", color = Hall.muted,
+        Text(Words.t("Ask shows the price first. Change it adds a new task that builds on this one."), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall)
         said?.let { Text(it, color = Hall.good, style = MaterialTheme.typography.bodySmall) }
     }

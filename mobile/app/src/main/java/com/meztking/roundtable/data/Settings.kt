@@ -30,6 +30,8 @@ data class SharedSettings(
     val roles: List<RoleChoice> = emptyList(),
     val updatedAt: String = "",
     val updatedBy: String = "",
+    /** The language the PC shows (the desktop's Settings → Language), when the shared settings carry it. */
+    val language: String = "",
 ) {
     companion object {
         /** The limits the phone shows, in the order shown, with what each means. */
@@ -49,7 +51,7 @@ data class SharedSettings(
             "designer" to "Designs the screens", "scout" to "Looks things up first",
         )
 
-        fun roleLabel(role: String) = ROLES[role] ?: role.replace('_', ' ').replaceFirstChar { it.uppercase() }
+        fun roleLabel(role: String) = Words.t(ROLES[role] ?: role.replace('_', ' ').replaceFirstChar { it.uppercase() })
 
         fun parseJson(text: String?): SharedSettings? =
             text?.takeIf { it.isNotBlank() }?.let { runCatching { ApiJson.parseToJsonElement(it) as? JsonObject }.getOrNull() }
@@ -79,7 +81,8 @@ data class SharedSettings(
                 }
                 RoleChoice(role, models.firstOrNull().orEmpty(), (models + choices[role].orEmpty() + extra).distinct())
             }.orEmpty()
-            return SharedSettings(limits, on, cap, str(o["default_profile"]), profiles, roles, str(o["updated_at"]), str(o["updated_by"]))
+            return SharedSettings(limits, on, cap, str(o["default_profile"]), profiles, roles, str(o["updated_at"]), str(o["updated_by"]),
+                str(o["language"]))
         }
 
         private fun str(e: JsonElement?) = (e as? JsonPrimitive)?.contentOrNull.orEmpty()

@@ -19,15 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 /** A part shown by its title only, opened with a tap (short first, details on request). */
 @Composable
 fun Fold(title: String, startOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable(title) { mutableStateOf(startOpen) }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open") { open = !open }
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) Words.t("Close") else Words.t("Open")) { open = !open }
             .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (open) "▾" else "▸", Modifier.width(20.dp), color = Hall.gold)
+            Text(Words.folded(open), Modifier.width(20.dp), color = Hall.gold)
             Text(title, Modifier.weight(1f), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
         }
         if (open) Column(Modifier.fillMaxWidth().padding(start = 20.dp, bottom = 8.dp)) { content() }

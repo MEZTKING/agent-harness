@@ -64,6 +64,7 @@ import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import com.meztking.roundtable.ui.theme.rememberHaptics
 import kotlin.math.roundToInt
+import com.meztking.roundtable.data.Words
 
 /**
  * Comfort (beta until tried on a real phone): how the app looks and feels on this phone. Short first: each choice
@@ -75,31 +76,31 @@ fun ComfortScreen(comfort: Comfort, onBack: () -> Unit, dark: Boolean = comfort.
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Hall.gold) }
-            Text("Comfort", style = MaterialTheme.typography.headlineSmall, color = Hall.goldBright, modifier = Modifier.weight(1f))
-            Chip("beta", Hall.muted)
+            Text(Words.t("Comfort"), style = MaterialTheme.typography.headlineSmall, color = Hall.goldBright, modifier = Modifier.weight(1f))
+            Chip(Words.t("beta"), Hall.muted)
         }
-        Text("How ${Brand.NAME} looks and feels on this phone. These stay on this phone only.", color = Hall.muted,
+        Text(Words.t("How {app} looks and feels on this phone. These stay on this phone only.", "app" to Brand.NAME), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall)
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("LOOK", style = Label)
-            Hint(comfort.look.hint)
+            Text(Words.t("Look").uppercase(), style = Label)
+            Hint(Words.t(comfort.look.hint))
             Spacer(Modifier.height(8.dp))
             Choices(Look.entries, comfort.look, { it.words }) { comfort.pickLook(it); buzz() }
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("ACCENT COLOUR", style = Label)
-            Hint("The colour of buttons and the selected tab. Each one is easy to read in every look.")
+            Text(Words.t("Accent colour").uppercase(), style = Label)
+            Hint(Words.t("The colour of buttons and the selected tab. Each one is easy to read in every look."))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Accent.entries.forEach { a ->
                     val c = Color(if (dark) a.dark else a.light)
                     val on = comfort.accent == a
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable(role = Role.RadioButton, onClickLabel = "Use ${a.words}") { comfort.pickAccent(a); buzz() }
-                            .semantics { contentDescription = a.words + if (on) ", chosen" else "" }) {
+                        modifier = Modifier.clickable(role = Role.RadioButton, onClickLabel = Words.t("Use {words}", "words" to a.words)) { comfort.pickAccent(a); buzz() }
+                            .semantics { contentDescription = a.words + if (on) Words.t(", chosen") else "" }) {
                         Box(Modifier.size(40.dp).background(c, CircleShape).border(if (on) 3.dp else 1.dp, if (on) Hall.text else Hall.line, CircleShape))
-                        Text(a.words, style = MaterialTheme.typography.labelMedium, color = if (on) Hall.text else Hall.muted,
+                        Text(Words.t(a.words), style = MaterialTheme.typography.labelMedium, color = if (on) Hall.text else Hall.muted,
                             fontWeight = if (on) FontWeight.Bold else null, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
@@ -107,26 +108,26 @@ fun ComfortScreen(comfort: Comfort, onBack: () -> Unit, dark: Boolean = comfort.
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("TEXT SIZE", style = Label)
-            Hint("On top of the phone's own text size.")
+            Text(Words.t("Text size").uppercase(), style = Label)
+            Hint(Words.t("On top of the phone's own text size."))
             val pct = (comfort.textScale * 100).roundToInt()
-            Text("Aa · $pct%", color = Hall.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp))
+            Text(Words.t("Aa · {pct}%", "pct" to pct), color = Hall.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp))
             Slider(comfort.textScale, { comfort.pickTextScale((it * 20).roundToInt() / 20f) },
                 valueRange = Comfort.SCALE_MIN..Comfort.SCALE_MAX, steps = 7,
                 colors = SliderDefaults.colors(thumbColor = Hall.gold, activeTrackColor = Hall.gold),
-                modifier = Modifier.semantics { contentDescription = "Text size, $pct percent" })
+                modifier = Modifier.semantics { contentDescription = Words.t("Text size, {pct} percent", "pct" to pct) })
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("BUZZ", style = Label)
-            Hint("A small buzz when you press and hold, or pick something here.")
+            Text(Words.t("Buzz").uppercase(), style = Label)
+            Hint(Words.t("A small buzz when you press and hold, or pick something here."))
             Spacer(Modifier.height(8.dp))
             Choices(Haptics.entries, comfort.haptics, { it.words }) { comfort.pickHaptics(it); buzz() }
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Text("HOW MUCH THE LIVE TAB SHOWS", style = Label)
-            Hint(comfort.detail.hint)
+            Text(Words.t("How much the live tab shows").uppercase(), style = Label)
+            Hint(Words.t(comfort.detail.hint))
             Spacer(Modifier.height(8.dp))
             Choices(Detail.entries, comfort.detail, { it.words }) { comfort.pickDetail(it); buzz() }
         }
@@ -165,8 +166,8 @@ object BatteryChecklist {
     /** One plain sentence: all set, or how many things may stop it. */
     fun summary(checks: List<BatteryCheck>): String {
         val bad = checks.count { it.ok == false }
-        return if (bad == 0) "All set: ${Brand.NAME} can keep checking while the phone sleeps."
-        else "$bad thing${if (bad == 1) "" else "s"} may stop ${Brand.NAME} checking while the phone sleeps."
+        return if (bad == 0) Words.t("All set: {app} can keep checking while the phone sleeps.", "app" to Brand.NAME)
+        else Words.plural(bad, "{n} thing may stop {app} checking while the phone sleeps.", "{n} things may stop {app} checking while the phone sleeps.", "app" to Brand.NAME)
     }
 
     /** What this phone reports now. */
@@ -196,24 +197,24 @@ object BatteryChecklist {
 @Composable
 fun BatteryPanel(checks: List<BatteryCheck>, onOpen: () -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
-        Text("WHILE THE PHONE SLEEPS", style = Label)
+        Text(Words.t("While the phone sleeps").uppercase(), style = Label)
         Spacer(Modifier.height(6.dp))
         val bad = checks.any { it.ok == false }
         Text(BatteryChecklist.summary(checks), color = if (bad) Hall.candle else Hall.text, style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (bad) FontWeight.SemiBold else null)
-        Fold("What to check (${checks.size})", startOpen = false) {
+        Fold(Words.t("What to check ({checks})", "checks" to checks.size), startOpen = false) {
             checks.forEach { c ->
                 Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(when (c.ok) { true -> "✓"; false -> "!"; null -> "?" }, Modifier.width(20.dp),
                         color = when (c.ok) { true -> Hall.good; false -> Hall.bad; null -> Hall.muted }, fontWeight = FontWeight.Bold)
-                    Text(c.words, color = Hall.text, style = MaterialTheme.typography.bodySmall)
+                    Text(Words.t(c.words), color = Hall.text, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Text("A question mark is something the phone can't tell ${Brand.NAME}: look for it in the phone's battery settings.",
+            Text(Words.t("A question mark is something the phone can't tell {app}: look for it in the phone's battery settings.", "app" to Brand.NAME),
                 Modifier.padding(top = 4.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         }
-        OutlinedButton(onClick = onOpen) { Text("Open battery settings") }
-        Text("Choose ${Brand.NAME} there, then Unrestricted (or \"Don't optimise\"). This list checks again when you come back.",
+        OutlinedButton(onClick = onOpen) { Text(Words.t("Open battery settings")) }
+        Text(Words.t("Choose {app} there, then Unrestricted (or \"Don't optimise\"). This list checks again when you come back.", "app" to Brand.NAME),
             color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -222,12 +223,12 @@ fun BatteryPanel(checks: List<BatteryCheck>, onOpen: () -> Unit) {
 @Composable
 fun ComfortEntry(comfort: Comfort, onOpen: () -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
-        Text("COMFORT", style = Label)
+        Text(Words.t("Comfort").uppercase(), style = Label)
         Spacer(Modifier.height(6.dp))
         Text(comfortLine(comfort.look, comfort.accent, comfort.textScale, comfort.detail), color = Hall.muted,
             style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(6.dp))
-        OutlinedButton(onClick = onOpen) { Text("Open") }
+        OutlinedButton(onClick = onOpen) { Text(Words.t("Open")) }
     }
 }
 

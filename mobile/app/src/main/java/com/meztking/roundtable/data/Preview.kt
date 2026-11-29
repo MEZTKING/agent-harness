@@ -75,7 +75,7 @@ object Preview {
     /** "12 files, 3.4 MB in all", and how many names point outside the folder. */
     fun archiveLine(p: FilePreview): String {
         val n = if (p.count > 0) p.count else p.entries.size
-        val base = "$n item${if (n == 1) "" else "s"}, ${Files.size(p.total)} in all"
+        val base = Words.plural(n, "{n} item, {size} in all", "{n} items, {size} in all", "size" to Files.size(p.total))
         return if (p.unsafe > 0) "$base. ${p.unsafe} would land outside the folder: never unpacked here." else "$base."
     }
 

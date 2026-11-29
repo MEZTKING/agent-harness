@@ -107,9 +107,8 @@ object Rewind {
     fun handEdits(p: RewindPreview): String? {
         val n = p.hand_edits.size
         if (n == 0) return null
-        val files = "$n file${if (n == 1) "" else "s"}"
-        return if (p.hand_edits_kept) "Your own edits to $files stay as they are."
-        else "Your own edits to $files are kept safe and come back with Put it back."
+        return if (p.hand_edits_kept) Words.plural(n, "Your own edits to {n} file stay as they are.", "Your own edits to {n} files stay as they are.")
+        else Words.plural(n, "Your own edits to {n} file are kept safe and come back with Put it back.", "Your own edits to {n} files are kept safe and come back with Put it back.")
     }
 
     /** Whether the Undo it button can be pressed. */

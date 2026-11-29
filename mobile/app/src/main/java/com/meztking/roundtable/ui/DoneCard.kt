@@ -37,6 +37,7 @@ import com.meztking.roundtable.data.DoneItem
 import com.meztking.roundtable.data.DoneList
 import com.meztking.roundtable.data.DoneSummary
 import com.meztking.roundtable.net.Api
+import com.meztking.roundtable.data.Words
 
 /**
  * The done list under the plan's summary: one line first ("Done when: 5 of 7 ✓"), the items on a tap, each item's
@@ -55,12 +56,12 @@ fun DoneCard(api: Api?, path: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp))
         .border(1.dp, c.outlineVariant, RoundedCornerShape(10.dp)).background(c.surfaceVariant)) {
         Text(DoneList.line(d), Modifier.fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = if (open) "Close the done list" else "See what finished means") { open = !open }
+            .clickable(role = Role.Button, onClickLabel = if (open) Words.t("Close the done list") else Words.t("See what finished means")) { open = !open }
             .padding(10.dp), color = if (d.failed > 0) c.error else c.onSurface, style = MaterialTheme.typography.bodyMedium)
         if (open) Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             d.items.forEach { DoneRow(api, path, it) }
-            if (d.unchecked > 0) Text("${d.unchecked} couldn't be checked yet or here: they show no tick.",
+            if (d.unchecked > 0) Text(Words.t("{unchecked} couldn't be checked yet or here: they show no tick.", "unchecked" to d.unchecked),
                 color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -78,8 +79,8 @@ private fun DoneRow(api: Api?, path: String, i: DoneItem) {
             val tags = DoneList.tags(i)
             Text(i.text + if (tags.isEmpty()) "" else "  · " + tags.joinToString(" · "), color = c.onSurface,
                 style = MaterialTheme.typography.bodySmall)
-            if (i.words.isNotBlank()) Text(i.words, color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            if (i.state != "open") Fold("More") { Evidence(api, path, i.id) }
+            if (i.words.isNotBlank()) Text(Words.t(i.words), color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            if (i.state != "open") Fold(Words.t("More")) { Evidence(api, path, i.id) }
         }
     }
 }
@@ -96,7 +97,7 @@ private fun Evidence(api: Api?, path: String, item: String) {
     val c = MaterialTheme.colorScheme
     val e = ev
     if (e == null || !e.found) {
-        if (tried) Text("The check left nothing more to show.", color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (tried) Text(Words.t("The check left nothing more to show."), color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         return
     }
     val pics = remember(e) { DoneList.pictureBytes(e).mapNotNull { (name, b) ->
@@ -105,6 +106,6 @@ private fun Evidence(api: Api?, path: String, item: String) {
         Image(bmp, "${e.text}: $name", Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.FillWidth)
     }
     e.texts.forEach { (k, v) -> Text("$k: $v", color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 12) }
-    if (pics.isEmpty() && e.texts.isEmpty()) Text("The check left nothing more to show.", color = c.onSurfaceVariant,
+    if (pics.isEmpty() && e.texts.isEmpty()) Text(Words.t("The check left nothing more to show."), color = c.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall)
 }

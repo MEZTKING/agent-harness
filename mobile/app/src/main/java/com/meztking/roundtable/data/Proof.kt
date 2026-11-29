@@ -70,7 +70,7 @@ object Proof {
     private val NAMES = mapOf("desktop" to "Computer", "phone" to "Phone", "dark" to "Dark mode", "start" to "Start",
                               "middle" to "Playing")
 
-    fun name(kind: String): String = NAMES[kind] ?: kind
+    fun name(kind: String): String = Words.t(NAMES[kind] ?: kind)
 
     /** The PC's address for one task's proof, pictures included (for Api.feature("GET", ...)). */
     fun url(path: String, task: String): String =

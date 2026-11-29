@@ -123,7 +123,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        val comfort = com.meztking.roundtable.data.Comfort.get(this)
+        com.meztking.roundtable.data.Language.apply(this, comfort.language) // before the first frame
         setContent {
+            // Settings → Language: the phone's own language unless the owner picked one (or the PC's)
+            var pcLanguage by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+            androidx.compose.runtime.LaunchedEffect(comfort.language) {
+                if (comfort.language == "pc") pcLanguage = runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { (application as RoundtableApp).backend()?.sharedSettings()?.language }
+                }.getOrNull()
+            }
+            androidx.compose.runtime.LaunchedEffect(comfort.language, pcLanguage) {
+                com.meztking.roundtable.data.Language.apply(this@MainActivity, comfort.language, pcLanguage)
+            }
             RoundtableTheme {
                 // wave 9: right to left for Arabic, Hebrew, Persian and Urdu (data/Words.kt)
                 CompositionLocalProvider(
@@ -467,15 +479,15 @@ private fun CrashCard(details: String, onSend: () -> Unit, onTryAgain: () -> Uni
         Modifier.fillMaxSize().padding(20.dp).androidx_verticalScroll(),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
     ) {
-        Text("${Brand.NAME} closed unexpectedly last time", color = Hall.text, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-        Text("Sorry about that. To stop it happening again straight away, nothing has loaded yet. " +
-            "Send the details to your PC so it can be fixed, then try again.", color = Hall.muted)
+        Text(Words.t("{app} closed unexpectedly last time", "app" to Brand.NAME), color = Hall.text, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+        Text(Words.t("Sorry about that. To stop it happening again straight away, nothing has loaded yet. " +
+            "Send the details to your PC so it can be fixed, then try again."), color = Hall.muted)
         androidx.compose.material3.Button(onClick = onSend, modifier = Modifier.fillMaxWidth(),
             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
-            Text("Send the details to my PC")
+            Text(Words.t("Send the details to my PC"))
         }
-        androidx.compose.material3.OutlinedButton(onClick = onTryAgain, modifier = Modifier.fillMaxWidth()) { Text("Try loading again", color = Hall.text) }
-        Text("What happened (for the fix)", color = Hall.muted, style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+        androidx.compose.material3.OutlinedButton(onClick = onTryAgain, modifier = Modifier.fillMaxWidth()) { Text(Words.t("Try loading again"), color = Hall.text) }
+        Text(Words.t("What happened (for the fix)"), color = Hall.muted, style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
         Text(details.take(3000), color = Hall.muted, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
     }
 }

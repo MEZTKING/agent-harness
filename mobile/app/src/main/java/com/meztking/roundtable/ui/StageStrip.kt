@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.meztking.roundtable.data.StageRow
 import com.meztking.roundtable.data.Stages
 import com.meztking.roundtable.data.StagesView
+import com.meztking.roundtable.data.Words
 
 /**
  * The plan's stages over the task list: one plain sentence and a chip per stage; the parts and the warnings fold
@@ -36,13 +37,13 @@ fun StageStrip(path: String, load: suspend () -> String?) {
     LaunchedEffect(path) { view = runCatching { Stages.parse(load()) }.getOrNull()?.takeIf { it.stages.isNotEmpty() } }
     val v = view ?: return
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (v.words.isNotBlank()) Text(v.words, color = MaterialTheme.colorScheme.onSurface,
+        if (v.words.isNotBlank()) Text(Words.t(v.words), color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             v.stages.forEachIndexed { i, s -> StageChip(i, s) }
         }
         val more = Stages.moreLines(v)
-        if (more.isNotEmpty()) Fold("More") {
+        if (more.isNotEmpty()) Fold(Words.t("More")) {
             more.forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
         }
     }

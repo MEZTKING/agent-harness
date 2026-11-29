@@ -38,6 +38,7 @@ import com.meztking.roundtable.data.Md
 import com.meztking.roundtable.data.Note
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Panel
+import com.meztking.roundtable.data.Words
 
 /** My notes: the owner's saved documents in the hub, by title; one opens as readable markdown. */
 @Composable
@@ -67,14 +68,14 @@ fun NotesScreen(onBack: () -> Unit) {
 @Composable
 fun NotesList(notes: Load<List<Note>>, onBack: () -> Unit, onRefresh: () -> Unit, onOpen: (Note) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopRow("My notes", onBack, onRefresh)
+        TopRow(Words.t("My notes"), onBack, onRefresh)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (notes.error != null) item { ErrorLine(notes.error, onRefresh) }
             val list = notes.data
             when {
-                list == null && notes.loading -> item { Loading("Reading your documents…") }
+                list == null && notes.loading -> item { Loading(Words.t("Reading your documents…")) }
                 list.isNullOrEmpty() -> if (notes.error == null) item {
-                    Text("No saved documents yet. Documents saved in the hub's notes folder show here.", color = Hall.muted,
+                    Text(Words.t("No saved documents yet. Documents saved in the hub's notes folder show here."), color = Hall.muted,
                         modifier = Modifier.padding(vertical = 24.dp))
                 }
                 else -> items(list, key = { it.name }) { n ->
@@ -97,7 +98,7 @@ fun NoteReader(title: String, text: Load<String>, onBack: () -> Unit, onRefresh:
         TopRow(title, onBack, onRefresh)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
             if (text.error != null) item { ErrorLine(text.error, onRefresh) }
-            if (text.data == null && text.loading) item { Loading("Opening it…") }
+            if (text.data == null && text.loading) item { Loading(Words.t("Opening it…")) }
             if (body.isNotEmpty()) item { MdBlocks(body) }
         }
     }

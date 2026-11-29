@@ -28,6 +28,7 @@ import com.meztking.roundtable.data.GitHubRepo
 import com.meztking.roundtable.data.GitHubRepos
 import com.meztking.roundtable.net.GitHubRepoList
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 /**
  * "Work on something I already have → From GitHub" (1.7.4): the owner's repositories, read with the phone's own
@@ -51,18 +52,18 @@ fun RepoPickScreen(onBack: () -> Unit, onPicked: (GitHubRepo) -> Unit) {
 fun RepoPickContent(repos: List<GitHubRepo>?, problem: String?, onBack: () -> Unit, onPicked: (GitHubRepo) -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onBack) { Text("← Back", color = Hall.muted) }
-        Text("Your GitHub repositories", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
-        Text("Tap one: your PC fetches it and works on a branch of its own. Nothing goes to GitHub until you say so.",
+        TextButton(onBack) { Text(Words.t("← Back"), color = Hall.muted) }
+        Text(Words.t("Your GitHub repositories"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+        Text(Words.t("Tap one: your PC fetches it and works on a branch of its own. Nothing goes to GitHub until you say so."),
             color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         when {
             problem != null -> Text(problem, color = Hall.warn)
-            repos == null -> Text("Looking at your GitHub…", color = Hall.muted)
+            repos == null -> Text(Words.t("Looking at your GitHub…"), color = Hall.muted)
             else -> {
                 OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("Search your repositories") })
+                    placeholder = { Text(Words.t("Search your repositories")) })
                 val shown = GitHubRepos.search(repos, text)
-                if (shown.isEmpty()) Text(if (repos.isEmpty()) "No repositories yet, or your key can't see them." else "None like that.", color = Hall.muted)
+                if (shown.isEmpty()) Text(if (repos.isEmpty()) Words.t("No repositories yet, or your key can't see them.") else Words.t("None like that."), color = Hall.muted)
                 for (r in shown) Column(
                     Modifier.fillMaxWidth().border(1.dp, Hall.muted.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
                         .clickable { onPicked(r) }.padding(12.dp),

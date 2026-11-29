@@ -22,6 +22,7 @@ import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import com.meztking.roundtable.data.Words
 
 /**
  * A task's reply as it is being written (GET /api/stream), read again every second or so while words come and less
@@ -50,15 +51,15 @@ fun StreamWordsView(s: StreamText, modifier: Modifier = Modifier) {
     if (s.empty) return
     Panel(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (s.done) "WHAT IT WROTE" else "WORDS AS THEY ARE WRITTEN", Modifier.weight(1f), style = Label, color = Hall.muted)
-            if (!s.done) Text("● Writing", color = Hall.good, style = MaterialTheme.typography.labelMedium)
+            Text(if (s.done) Words.t("What it wrote").uppercase() else Words.t("Words as they are written").uppercase(), Modifier.weight(1f), style = Label, color = Hall.muted)
+            if (!s.done) Text(Words.t("● Writing"), color = Hall.good, style = MaterialTheme.typography.labelMedium)
         }
-        if (s.cut) Text("Only the newest part is kept here.", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        if (s.cut) Text(Words.t("Only the newest part is kept here."), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         if (s.text.isNotBlank()) Text(s.text.trim(), Modifier.padding(top = 6.dp), color = Hall.text, style = MaterialTheme.typography.bodyMedium)
-        else if (!s.done) Text("Thinking first…", Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
+        else if (!s.done) Text(Words.t("Thinking first…"), Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
         if (s.thinking.isNotBlank()) {
             val n = s.thinking.trim().split(Regex("\\s+")).size
-            Fold("Its thinking ($n word${if (n == 1) "" else "s"})") {
+            Fold(Words.plural(n, "Its thinking ({n} word)", "Its thinking ({n} words)")) {
                 Text(s.thinking.trim(), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             }
         }

@@ -32,6 +32,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
+import com.meztking.roundtable.data.Words
 
 /** Put on a project's screen: while it is in front, that project's news makes no notification. */
 @Composable
@@ -60,9 +61,9 @@ fun ColumnScope.NotifySettingsPanel() {
     val ctx = LocalContext.current
     val prefs = remember { NotifyPrefs(ctx) }
     val on = remember { mutableStateMapOf<String, Boolean>().apply { NewsKind.ALL.forEach { put(it, prefs.on(it)) } } }
-    Text("NOTIFICATIONS", style = Label)
+    Text(Words.t("Notifications").uppercase(), style = Label)
     Spacer(Modifier.height(8.dp))
-    Text("Every 15 minutes or so the phone looks for news and tells you once about each. Answer short questions from the notification itself.",
+    Text(Words.t("Every 15 minutes or so the phone looks for news and tells you once about each. Answer short questions from the notification itself."),
         style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(6.dp))
     NewsKind.ALL.forEach { kind ->
@@ -73,7 +74,7 @@ fun ColumnScope.NotifySettingsPanel() {
                 Text(NewsKind.hint(kind), style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             }
             Switch(checked = on[kind] == true, onCheckedChange = { v -> prefs.set(kind, v); on[kind] = v },
-                modifier = Modifier.semantics { contentDescription = "${NewsKind.name(kind)} notifications" })
+                modifier = Modifier.semantics { contentDescription = Words.t("{v} notifications", "v" to (NewsKind.name(kind))) })
         }
     }
     Spacer(Modifier.height(6.dp))
@@ -81,5 +82,5 @@ fun ColumnScope.NotifySettingsPanel() {
         val i = if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
         else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
         ctx.startActivity(i)
-    }) { Text("Sounds and more") }
+    }) { Text(Words.t("Sounds and more")) }
 }

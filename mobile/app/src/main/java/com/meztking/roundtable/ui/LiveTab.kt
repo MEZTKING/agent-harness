@@ -65,6 +65,7 @@ import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import kotlin.math.roundToInt
+import com.meztking.roundtable.data.Words
 
 private fun bitmap(bytes: ByteArray): ImageBitmap? =
     runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
@@ -98,7 +99,7 @@ fun LiveTab(live: Load<LiveView>, mode: Mode?, onRefresh: () -> Unit, finished: 
         Transcript(keys, followEnd = false) {
             if (live.error != null) item(key = "error") { ErrorLine(live.error, onRefresh) }
             when {
-                v == null && live.loading -> item(key = "loading") { Loading("Fetching the pictures…") }
+                v == null && live.loading -> item(key = "loading") { Loading(Words.t("Fetching the pictures…")) }
                 v == null -> {}
                 else -> {
                     item(key = "pictures") { Pictures(v, finished, onTakePictures, sent) { label, img -> big = label to img } }
@@ -117,18 +118,18 @@ private fun Pictures(v: LiveView, finished: Boolean, onTake: (() -> Unit)?, sent
     Panel(Modifier.fillMaxWidth()) {
         val s = v.shots
         val has = s != null && v.kinds.isNotEmpty()
-        Text(if (finished && has) "FINAL PICTURES" + (s?.at?.ifBlank { null }?.let { " · ${day(it)}" } ?: "") else "PICTURES OF THE APP",
+        Text(if (finished && has) Words.t("Final pictures").uppercase() + (s?.at?.ifBlank { null }?.let { " · ${day(it)}" } ?: "") else Words.t("Pictures of the app").uppercase(),
             style = Label, color = Hall.muted)
         if (!has) {
             if (finished) {
-                Text("No pictures of this project yet.", color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(Words.t("No pictures of this project yet."), color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
                 if (onTake != null) {
                     Spacer(Modifier.height(8.dp))
                     if (sent != null) Text(sent, color = Hall.good, style = MaterialTheme.typography.bodySmall)
-                    else androidx.compose.material3.Button(onClick = onTake) { Text("Take pictures now") }
+                    else androidx.compose.material3.Button(onClick = onTake) { Text(Words.t("Take pictures now")) }
                 }
             } else Text(s?.failed?.ifBlank { null } ?: s?.note?.ifBlank { null }
-                ?: "${Brand.NAME} takes pictures of the app after every finished task. None yet.",
+                ?: Words.t("{app} takes pictures of the app after every finished task. None yet.", "app" to Brand.NAME),
                 color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
             return@Panel
         }
@@ -136,15 +137,15 @@ private fun Pictures(v: LiveView, finished: Boolean, onTake: (() -> Unit)?, sent
         if (!finished) Text(listOfNotNull(s.title.ifBlank { null }?.let { "After “$it”" }, s.at.ifBlank { null }?.let { ago(it) })
             .joinToString(" · "), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(10.dp))
-        v.images["desktop"]?.let { Shot("Computer", it, Modifier.fillMaxWidth(), open) }
+        v.images["desktop"]?.let { Shot(Words.t("Computer"), it, Modifier.fillMaxWidth(), open) }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            v.images["phone"]?.let { Shot("Phone", it, Modifier.weight(0.42f), open) }
-            v.images["dark"]?.let { Shot("Dark mode", it, Modifier.weight(1f), open) } ?: Spacer(Modifier.weight(1f))
+            v.images["phone"]?.let { Shot(Words.t("Phone"), it, Modifier.weight(0.42f), open) }
+            v.images["dark"]?.let { Shot(Words.t("Dark mode"), it, Modifier.weight(1f), open) } ?: Spacer(Modifier.weight(1f))
         }
-        if (s.errors.isNotEmpty() && !finished) Text("The page reported ${s.errors.size} error${if (s.errors.size > 1) "s" else ""}: ${s.errors.first()}",
+        if (s.errors.isNotEmpty() && !finished) Text(Words.plural(s.errors.size, "The page reported {n} error: {error}", "The page reported {n} errors: {error}", "error" to s.errors.first()),
             Modifier.padding(top = 10.dp), color = Hall.bad, style = MaterialTheme.typography.bodySmall, maxLines = 3)
         if (s.note.isNotBlank() && !finished) Text(s.note, Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-        Text("Tap a picture to see it full size.", Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
+        Text(Words.t("Tap a picture to see it full size."), Modifier.padding(top = 6.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -167,21 +168,21 @@ private fun Session(v: LiveView, mode: Mode?, finished: Boolean, d: LiveDetail) 
     val t = shown.lastOrNull()
     Panel(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (finished && !v.running) "WHAT IT DID LAST" else if (shown.size > 1) "WORKING ON ${shown.size} TASKS AT ONCE" else "WHAT IT'S DOING",
+            Text(if (finished && !v.running) Words.t("What it did last").uppercase() else if (shown.size > 1) Words.t("WORKING ON {shown} TASKS AT ONCE", "shown" to shown.size) else Words.t("What it's doing").uppercase(),
                 style = Label, color = Hall.muted, modifier = Modifier.weight(1f))
-            if (v.running) Text("● Live" + if (v.progress.isNotBlank() && shown.size < 2) " · ${v.progress}" else "", color = Hall.good, style = MaterialTheme.typography.labelMedium)
+            if (v.running) Text("● " + Words.t("Live") + if (v.progress.isNotBlank() && shown.size < 2) " · ${v.progress}" else "", color = Hall.good, style = MaterialTheme.typography.labelMedium)
         }
-        if (v.from.isNotBlank()) Text(v.from + (s?.at?.ifBlank { null }?.let { " · ${ago(it)}" } ?: "") + if (v.running) " · updates by itself" else "",
+        if (v.from.isNotBlank()) Text(v.from + (s?.at?.ifBlank { null }?.let { " · ${ago(it)}" } ?: "") + if (v.running) Words.t(" · updates by itself") else "",
             color = Hall.muted, style = MaterialTheme.typography.bodySmall)
         if (t == null) {
-            Text(if (finished) "This project was built before ${Brand.NAME} kept a step list." else "The steps show here once a task has run.",
+            Text(if (finished) Words.t("This project was built before {app} kept a step list.", "app" to Brand.NAME) else Words.t("The steps show here once a task has run."),
                 color = Hall.muted, style = MaterialTheme.typography.bodyMedium)
             return@Panel
         }
         if (shown.size > 1) {
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (task in shown) TaskRow(task, d) }
-            for (task in shown) Fold("Steps: ${task.title.ifBlank { task.id }} (${task.steps.size})", startOpen = d.stepsOpen && d.moreOpen) { Steps(task.steps) }
+            for (task in shown) Fold(Words.t("Steps: {v} ({steps})", "v" to (task.title.ifBlank { task.id }), "steps" to task.steps.size), startOpen = d.stepsOpen && d.moreOpen) { Steps(task.steps) }
         } else {
             Text("[${t.id}] ${t.title}", color = Hall.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
             if (d.more) Text(listOfNotNull(t.role.ifBlank { null }, t.status.ifBlank { null }, if (t.cost > 0) "$%.4f".format(t.cost) else null)
@@ -190,10 +191,10 @@ private fun Session(v: LiveView, mode: Mode?, finished: Boolean, d: LiveDetail) 
                 overflow = TextOverflow.Ellipsis)
             if (d.timeLine) TimeLine(t, Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(8.dp))
-            if (d.stepsOpen) Steps(t.steps) else Fold("Its steps (${t.steps.size})") { Steps(t.steps) }
+            if (d.stepsOpen) Steps(t.steps) else Fold(Words.t("Its steps ({steps})", "steps" to t.steps.size)) { Steps(t.steps) }
             if (d.more) More(t, d.moreOpen)
         }
-        if (mode == Mode.HUB && v.from.isBlank() && !finished) Text("Only the latest task's last steps come through the hub; the PC app shows every step and change.",
+        if (mode == Mode.HUB && v.from.isBlank() && !finished) Text(Words.t("Only the latest task's last steps come through the hub; the PC app shows every step and change."),
             Modifier.padding(top = 8.dp), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -207,7 +208,7 @@ private fun TaskRow(t: SessionTask, d: LiveDetail) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t.title.ifBlank { t.id }, Modifier.weight(1f), color = Hall.text, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(STATE_WORDS[t.status] ?: t.status, color = if (t.status == "failed") Hall.bad else Hall.good, style = MaterialTheme.typography.labelMedium)
+            Text(Words.t(STATE_WORDS[t.status] ?: t.status), color = if (t.status == "failed") Hall.bad else Hall.good, style = MaterialTheme.typography.labelMedium)
         }
         Text(t.now.ifBlank { "Starting" }, color = Hall.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (d.timeLine) TimeLine(t, Modifier.padding(top = 6.dp))
@@ -225,7 +226,7 @@ private fun TimeLine(t: SessionTask, modifier: Modifier = Modifier) {
         if (time != null) {
             val total = time.total.coerceAtLeast(1)
             Row(Modifier.width(120.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Hall.line)
-                .semantics { contentDescription = "Where the time went: " + time.parts.joinToString(", ") { "${it.label} ${duration(it.ms)}" } }) {
+                .semantics { contentDescription = Words.t("Where the time went: {parts}", "parts" to time.parts.joinToString(", ") { "${Words.t(it.label)} ${duration(it.ms)}" }) }) {
                 for (p in time.parts) Box(Modifier.weight(maxOf(p.ms.toFloat(), total / 100f)).fillMaxHeight().background(PART_COLOURS[p.key] ?: Hall.muted))
             }
             Text(duration(time.total), color = Hall.text, style = MaterialTheme.typography.bodySmall)
@@ -237,8 +238,8 @@ private fun TimeLine(t: SessionTask, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxWidth(share.toFloat().coerceIn(0.03f, 1f)).fillMaxHeight()
                         .background(if (share >= 0.85) PART_COLOURS.getValue("you") else if (share >= 0.6) PART_COLOURS.getValue("model") else PART_COLOURS.getValue("tools")))
                 }
-                Text("${(share * 100).roundToInt()}% full", color = Hall.text, style = MaterialTheme.typography.bodySmall)
-            } else Text("${tokens(ctx.used)} tokens", color = Hall.text, style = MaterialTheme.typography.bodySmall)
+                Text(Words.t("{v}% full", "v" to ((share * 100).roundToInt())), color = Hall.text, style = MaterialTheme.typography.bodySmall)
+            } else Text(Words.t("{v} tokens", "v" to (tokens(ctx.used))), color = Hall.text, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -249,7 +250,7 @@ private fun More(t: SessionTask, open: Boolean = false) {
     val time = t.time?.takeIf { it.parts.isNotEmpty() }
     if (time == null && t.context == null && t.changes.isEmpty()) return
     val n = t.changes.size
-    Fold(if (n > 0) "More · changed $n file${if (n > 1) "s" else ""}" else "More", startOpen = open) {
+    Fold(if (n > 0) Words.t("More") + " · " + Words.plural(n, "changed {n} file", "changed {n} files") else Words.t("More"), startOpen = open) {
         time?.parts?.forEach { p ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(2.dp)).background(PART_COLOURS[p.key] ?: Hall.muted))
@@ -257,12 +258,13 @@ private fun More(t: SessionTask, open: Boolean = false) {
             }
         }
         t.context?.let { c ->
-            Text("Context: ${"%,d".format(c.used)} tokens" + (c.window?.let { " of ${"%,d".format(it)}" } ?: " (how much this model holds isn't known)"),
+            Text(c.window?.let { Words.t("Context: {used} tokens of {window}", "used" to "%,d".format(c.used), "window" to "%,d".format(it)) }
+                ?: Words.t("Context: {used} tokens (how much this model holds isn't known)", "used" to "%,d".format(c.used)),
                 Modifier.padding(top = 4.dp), color = Hall.text, style = MaterialTheme.typography.bodySmall)
-            c.cache_hit?.let { Text("From the cache: ${(it * 100).roundToInt()}% of what the models read (cheaper)", color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+            c.cache_hit?.let { Text(Words.t("From the cache: {v}% of what the models read (cheaper)", "v" to ((it * 100).roundToInt())), color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
         }
         if (n > 0) {
-            Text("Changed $n file${if (n > 1) "s" else ""} · +${t.changes.sumOf { it.added }} −${t.changes.sumOf { it.removed }}",
+            Text(Words.plural(n, "Changed {n} file", "Changed {n} files") + " · +${t.changes.sumOf { it.added }} −${t.changes.sumOf { it.removed }}",
                 Modifier.padding(top = 4.dp), color = Hall.text, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             for (c in t.changes) Text("${c.path}  ${if (c.new) "new · " else ""}+${c.added} −${c.removed}", color = Hall.text,
                 fontFamily = com.meztking.roundtable.ui.theme.Mono, fontSize = 12.sp)
@@ -331,7 +333,7 @@ private fun FullScreen(label: String, img: ImageBitmap, close: () -> Unit) {
                 contentScale = ContentScale.Fit)
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f).padding(start = 8.dp), color = TermText)
-                TextButton(onClick = close) { Text("Close", color = TermText) }
+                TextButton(onClick = close) { Text(Words.t("Close"), color = TermText) }
             }
         }
     }

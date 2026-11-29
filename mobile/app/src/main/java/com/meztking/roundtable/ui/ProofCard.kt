@@ -42,6 +42,7 @@ import com.meztking.roundtable.data.Proof
 import com.meztking.roundtable.data.ProofPicture
 import com.meztking.roundtable.data.TaskProof
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 private fun proofBitmap(bytes: ByteArray): ImageBitmap? =
     runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
@@ -59,34 +60,34 @@ fun ProofCard(task: String, load: suspend () -> String?) {
     val p = proof ?: return
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp))
         .border(1.dp, Hall.line, RoundedCornerShape(10.dp)).background(Hall.bgDeep)) {
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Close the proof" else "See the pictures before and after") { open = !open }
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) Words.t("Close the proof") else Words.t("See the pictures before and after")) { open = !open }
             .padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val tint = when (p.verdict) { "shows_it" -> Hall.good; "does_not" -> Hall.bad; "cant_tell" -> Hall.warn; else -> Hall.muted }
             Text(p.mark, Modifier.size(22.dp).clip(CircleShape).background(Hall.line).wrapContentSize(Alignment.Center)
                 .semantics { contentDescription = Proof.markWords(p.verdict) }, color = tint,
                 style = MaterialTheme.typography.labelMedium)
-            Text(p.words, Modifier.weight(1f), color = Hall.text, style = MaterialTheme.typography.bodySmall,
+            Text(Words.t(p.words), Modifier.weight(1f), color = Hall.text, style = MaterialTheme.typography.bodySmall,
                 maxLines = if (open) 6 else 2)
         }
         if (open) Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val pics = remember(p) { p.pictures() }
-            if (pics.isEmpty()) Text(p.after?.note?.takeIf { it.isNotBlank() } ?: "No pictures for this task: it has no screens to show.",
+            if (pics.isEmpty()) Text(p.after?.note?.takeIf { it.isNotBlank() } ?: Words.t("No pictures for this task: it has no screens to show."),
                 color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             pics.forEach { BeforeAfter(it) }
             Text(Proof.markWords(p.verdict), color = Hall.muted, style = MaterialTheme.typography.bodySmall)
             p.judge?.takeIf { it.looked && it.problems.isNotEmpty() }?.let { j ->
-                Fold("What it noticed (${j.problems.size})") { j.problems.forEach { Text("• $it", color = Hall.text, style = MaterialTheme.typography.bodySmall) } }
+                Fold(Words.t("What it noticed ({problems})", "problems" to j.problems.size)) { j.problems.forEach { Text("• $it", color = Hall.text, style = MaterialTheme.typography.bodySmall) } }
             }
             if (p.lines_text.isNotBlank()) Text(p.lines_text, color = Hall.text, style = MaterialTheme.typography.bodySmall)
             p.tests?.takeIf { it.words.isNotBlank() }?.let { t ->
-                Text(t.words, color = Hall.text, style = MaterialTheme.typography.bodySmall)
-                if (t.broke.isNotEmpty()) Text("Broke: " + t.broke.take(6).joinToString(", "), color = Hall.bad, style = MaterialTheme.typography.bodySmall)
+                Text(Words.t(t.words), color = Hall.text, style = MaterialTheme.typography.bodySmall)
+                if (t.broke.isNotEmpty()) Text(Words.t("Broke: {tests}", "tests" to t.broke.take(6).joinToString(", ")), color = Hall.bad, style = MaterialTheme.typography.bodySmall)
                 val tail = t.after?.tail.orEmpty()
-                if (tail.isNotBlank()) Fold("The tests' last lines") { Text(tail, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
+                if (tail.isNotBlank()) Fold(Words.t("The tests' last lines")) { Text(tail, color = Hall.muted, style = MaterialTheme.typography.bodySmall) }
             }
             val more = Proof.moreLines(p)
-            if (more.isNotEmpty()) Fold("More") { more.forEach { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) } }
+            if (more.isNotEmpty()) Fold(Words.t("More")) { more.forEach { Text(it, color = Hall.muted, style = MaterialTheme.typography.bodySmall) } }
         }
     }
 }
@@ -104,17 +105,17 @@ private fun BeforeAfter(pic: ProofPicture) {
                 Image(before, "${pic.label}, before the task", Modifier.fillMaxWidth().drawWithContent {
                     clipRect(right = size.width * split) { this@drawWithContent.drawContent() }
                 }, contentScale = ContentScale.FillWidth)
-                Text("Before", Modifier.align(Alignment.TopStart).padding(6.dp).background(Hall.ink.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
+                Text(Words.t("Before"), Modifier.align(Alignment.TopStart).padding(6.dp).background(Hall.ink.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 1.dp), color = Hall.parchment,
                     style = MaterialTheme.typography.labelSmall)
             }
-            Text(if (before != null) "After" else "New", Modifier.align(Alignment.TopEnd).padding(6.dp)
+            Text(if (before != null) Words.t("After") else Words.t("New"), Modifier.align(Alignment.TopEnd).padding(6.dp)
                 .background(Hall.ink.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
                 color = Hall.parchment,
                 style = MaterialTheme.typography.labelSmall)
         }
         if (before != null) Slider(split, { split = it }, Modifier.fillMaxWidth()
-            .semantics { contentDescription = "${pic.label}: slide between before and after" })
+            .semantics { contentDescription = Words.t("{label}: slide between before and after", "label" to pic.label) })
         Text("${pic.label} · ${pic.words}", color = Hall.muted, style = MaterialTheme.typography.bodySmall)
     }
 }

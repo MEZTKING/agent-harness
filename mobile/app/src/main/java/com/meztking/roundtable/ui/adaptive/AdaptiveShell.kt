@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.meztking.roundtable.ui.theme.Hall
+import com.meztking.roundtable.data.Words
 
 /** The plan the shell is drawn with now, for the screens inside it (two panes: what waits is already beside). */
 val LocalShellPlan = compositionLocalOf { ShellPlan(ShellNav.BOTTOM_BAR, 1) }
@@ -95,7 +96,7 @@ private fun BottomBar(places: List<ShellPlace>, selected: Int, onSelect: (Int) -
         val colors = NavigationBarItemDefaults.colors(selectedIconColor = Hall.onAccent, indicatorColor = Hall.gold, selectedTextColor = Hall.text,
             unselectedIconColor = Hall.muted, unselectedTextColor = Hall.muted)
         places.forEachIndexed { i, p ->
-            NavigationBarItem(selected == i, { onSelect(i) }, icon = { Badged(p) }, label = { Text(p.label) }, colors = colors)
+            NavigationBarItem(selected == i, { onSelect(i) }, icon = { Badged(p) }, label = { Text(Words.t(p.label)) }, colors = colors)
         }
     }
 }
@@ -106,7 +107,7 @@ private fun Rail(places: List<ShellPlace>, selected: Int, onSelect: (Int) -> Uni
         val colors = NavigationRailItemDefaults.colors(selectedIconColor = Hall.onAccent, indicatorColor = Hall.gold, selectedTextColor = Hall.text,
             unselectedIconColor = Hall.muted, unselectedTextColor = Hall.muted)
         places.forEachIndexed { i, p ->
-            NavigationRailItem(selected == i, { onSelect(i) }, icon = { Badged(p) }, label = { Text(p.label) }, colors = colors)
+            NavigationRailItem(selected == i, { onSelect(i) }, icon = { Badged(p) }, label = { Text(Words.t(p.label)) }, colors = colors)
         }
     }
 }

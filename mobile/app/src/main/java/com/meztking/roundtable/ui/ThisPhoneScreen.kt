@@ -68,6 +68,7 @@ import com.meztking.roundtable.ui.theme.Hall
 import com.meztking.roundtable.ui.theme.Label
 import com.meztking.roundtable.ui.theme.Panel
 import com.meztking.roundtable.ui.theme.hallBackground
+import com.meztking.roundtable.data.Words
 
 const val DEEPSEEK_KEYS_URL = "https://platform.deepseek.com/api_keys"
 
@@ -78,14 +79,14 @@ fun ThisPhoneCard(onSetUp: () -> Unit, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.PhoneAndroid, null, tint = Hall.goldBright)
             Spacer(Modifier.width(8.dp))
-            Text("THIS PHONE (BETA)", style = Label)
+            Text(Words.t("This phone (beta)").uppercase(), style = Label)
         }
         Spacer(Modifier.height(8.dp))
-        Text("${Brand.NAME} runs on this phone: no computer and no GitHub needed. About 250 MB to download once.",
+        Text(Words.t("{app} runs on this phone: no computer and no GitHub needed. About 250 MB to download once.", "app" to Brand.NAME),
             style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(10.dp))
         Button(onClick = onSetUp, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text("Set up") }
+            colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) { Text(Words.t("Set up")) }
     }
 }
 
@@ -119,7 +120,7 @@ fun ThisPhoneSetupScreen(onDone: () -> Unit, onBack: () -> Unit, vm: RuntimeView
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text("Set up this phone", style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
+            Text(Words.t("Set up this phone"), style = MaterialTheme.typography.titleLarge, color = Hall.goldBright)
             if (ui.test) { Spacer(Modifier.width(8.dp)); TestBadge() }
         }
         SetupSteps(state, step, ui.downloadBytes)
@@ -127,29 +128,29 @@ fun ThisPhoneSetupScreen(onDone: () -> Unit, onBack: () -> Unit, vm: RuntimeView
             Panel(Modifier.fillMaxWidth()) {
                 Text(f.failure.plain(), color = Hall.bad)
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { if (f.record != null) vm.start() else vm.setUp() }) { Text("Try again") }
+                Button(onClick = { if (f.record != null) vm.start() else vm.setUp() }) { Text(Words.t("Try again")) }
             }
         }
         if (ui.waitingForWifi) Panel(Modifier.fillMaxWidth()) {
-            Text("Waiting for Wi-Fi. Connect to Wi-Fi, then press Set up.", color = Hall.muted)
+            Text(Words.t("Waiting for Wi-Fi. Connect to Wi-Fi, then press Set up."), color = Hall.muted)
             Spacer(Modifier.height(8.dp))
-            Button(onClick = { vm.setUp() }) { Text("Set up") }
+            Button(onClick = { vm.setUp() }) { Text(Words.t("Set up")) }
         }
         if (step < 4) CommandQuestion(vm)
         if (state is RuntimeState.Running) KeyForm(ui, onSave = vm::saveKey, onSkip = vm::skipKey)
         if (state is RuntimeState.Downloading || state is RuntimeState.Unpacking) {
-            Text("You can leave this page or the app: it keeps going. A cut download carries on where it stopped.",
+            Text(Words.t("You can leave this page or the app: it keeps going. A cut download carries on where it stopped."),
                 color = Hall.muted, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = vm::cancel) { Text("Pause the download", color = Hall.muted) }
+            TextButton(onClick = vm::cancel) { Text(Words.t("Pause the download"), color = Hall.muted) }
         }
     }
 
     if (ui.askMobileData) AlertDialog(
         onDismissRequest = vm::waitForWifi,
-        title = { Text("Use mobile data?") },
-        text = { Text("You're on mobile data. The download is about ${RuntimeFailure.mb(ui.downloadBytes ?: 0)}. Download now, or wait for Wi-Fi?") },
-        confirmButton = { TextButton(onClick = { vm.setUp(mobileDataOk = true) }) { Text("Download now") } },
-        dismissButton = { TextButton(onClick = vm::waitForWifi) { Text("Wait for Wi-Fi") } },
+        title = { Text(Words.t("Use mobile data?")) },
+        text = { Text(Words.t("You're on mobile data. The download is about {v}. Download now, or wait for Wi-Fi?", "v" to (RuntimeFailure.mb(ui.downloadBytes ?: 0)))) },
+        confirmButton = { TextButton(onClick = { vm.setUp(mobileDataOk = true) }) { Text(Words.t("Download now")) } },
+        dismissButton = { TextButton(onClick = vm::waitForWifi) { Text(Words.t("Wait for Wi-Fi")) } },
         containerColor = Hall.panelHi,
     )
 }
@@ -158,10 +159,10 @@ fun ThisPhoneSetupScreen(onDone: () -> Unit, onBack: () -> Unit, vm: RuntimeView
 fun TestBadge() {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text("A test build of ${Brand.NAME} for this phone, signed with a public test key. The official one comes later.") } },
+        tooltip = { PlainTooltip { Text(Words.t("A test build of {app} for this phone, signed with a public test key. The official one comes later.", "app" to Brand.NAME)) } },
         state = rememberTooltipState(),
     ) {
-        Text("Test download", color = Hall.onAccent, style = MaterialTheme.typography.labelMedium,
+        Text(Words.t("Test download"), color = Hall.onAccent, style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.background(Hall.candle, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
     }
 }
@@ -169,7 +170,7 @@ fun TestBadge() {
 @Composable
 internal fun SetupSteps(state: RuntimeState, step: Int, bytes: Long?) {
     Panel(Modifier.fillMaxWidth()) {
-        Text("STEPS", style = Label)
+        Text(Words.t("Steps").uppercase(), style = Label)
         Spacer(Modifier.height(8.dp))
         SETUP_STEPS.forEachIndexed { i, name ->
             Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -210,25 +211,25 @@ private fun progress(state: RuntimeState): Float? = when (state) {
 fun CommandQuestion(vm: RuntimeViewModel) {
     var choice by rememberSaveable { mutableStateOf(vm.commandChoice) }
     Panel(Modifier.fillMaxWidth(), highlight = choice.isBlank()) {
-        Text("When ${Brand.NAME} wants to run a command", style = MaterialTheme.typography.titleSmall, color = Hall.goldBright)
+        Text(Words.t("When {app} wants to run a command", "app" to Brand.NAME), style = MaterialTheme.typography.titleSmall, color = Hall.goldBright)
         Spacer(Modifier.height(4.dp))
-        Text("Building means running commands (installing parts, running tests). A phone has no safe box for them: " +
-            "they can't reach your photos or other apps, but they can change anything inside this app.",
+        Text(Words.t("Building means running commands (installing parts, running tests). A phone has no safe box for them: " +
+            "they can't reach your photos or other apps, but they can change anything inside this app."),
             style = MaterialTheme.typography.bodySmall, color = Hall.muted)
         Spacer(Modifier.height(8.dp))
         if (choice.isNotBlank()) {
-            Text(if (choice == "run") "Run it: chosen." else "Ask me first: chosen.", color = Hall.good)
-            if (choice == "ask") Text("Coming soon: until the harness on this phone can ask, it carries on running commands. Your choice is kept and passed on at every start.",
+            Text(if (choice == "run") Words.t("Run it: chosen.") else Words.t("Ask me first: chosen."), color = Hall.good)
+            if (choice == "ask") Text(Words.t("Coming soon: until the harness on this phone can ask, it carries on running commands. Your choice is kept and passed on at every start."),
                 style = MaterialTheme.typography.bodySmall, color = Hall.muted)
             TextButton(onClick = { val c = if (choice == "run") "ask" else "run"; vm.chooseCommands(c); choice = c }) {
-                Text(if (choice == "run") "Change to Ask me first" else "Change to Run it")
+                Text(if (choice == "run") Words.t("Change to Ask me first") else Words.t("Change to Run it"))
             }
         } else {
             Button(onClick = { vm.chooseCommands("run"); choice = "run" }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
-                Text("Run it (recommended for building)")
+                Text(Words.t("Run it (recommended for building)"))
             }
-            OutlinedButton(onClick = { vm.chooseCommands("ask"); choice = "ask" }, modifier = Modifier.fillMaxWidth()) { Text("Ask me first") }
+            OutlinedButton(onClick = { vm.chooseCommands("ask"); choice = "ask" }, modifier = Modifier.fillMaxWidth()) { Text(Words.t("Ask me first")) }
         }
     }
 }
@@ -239,19 +240,19 @@ internal fun KeyForm(ui: RuntimeViewModel.Ui, onSave: (String) -> Unit, onSkip: 
     var key by rememberSaveable { mutableStateOf("") }
     var show by rememberSaveable { mutableStateOf(false) }
     Panel(Modifier.fillMaxWidth(), highlight = true) {
-        Text("ADD A KEY", style = Label)
+        Text(Words.t("Add a key").uppercase(), style = Label)
         Spacer(Modifier.height(8.dp))
-        Text("${Brand.NAME} is running. To build, it needs your DeepSeek key. It goes straight to the harness on this phone; the app doesn't keep it.",
+        Text(Words.t("{app} is running. To build, it needs your DeepSeek key. It goes straight to the harness on this phone; the app doesn't keep it.", "app" to Brand.NAME),
             style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DEEPSEEK_KEYS_URL))) }) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Get a key from DeepSeek")
+            Text(Words.t("Get a key from DeepSeek"))
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            key, { key = it }, Modifier.fillMaxWidth(), label = { Text("DeepSeek key") }, singleLine = true,
+            key, { key = it }, Modifier.fillMaxWidth(), label = { Text(Words.t("DeepSeek key")) }, singleLine = true,
             placeholder = { Text("sk-…") },
             visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -265,8 +266,8 @@ internal fun KeyForm(ui: RuntimeViewModel.Ui, onSave: (String) -> Unit, onSkip: 
         Spacer(Modifier.height(8.dp))
         Button(onClick = { onSave(key) }, enabled = !ui.savingKey, modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Hall.gold, contentColor = Hall.onAccent)) {
-            if (ui.savingKey) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Save and open the Table")
+            if (ui.savingKey) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(Words.t("Save and open the Table"))
         }
-        TextButton(onClick = onSkip) { Text("Later", color = Hall.muted) }
+        TextButton(onClick = onSkip) { Text(Words.t("Later"), color = Hall.muted) }
     }
 }
