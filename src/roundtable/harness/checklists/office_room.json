@@ -1,0 +1,15 @@
+{
+  "id": "office_room",
+  "title": "The office room",
+  "about": "A finished pixel-art room as the app shows it, and the frames of each figure's animations.",
+  "items": [
+    {"id": "same_person", "check": "Each figure is the same person in every pose: the same hair, clothes, colours and size when walking and when working."},
+    {"id": "nothing_doubled", "check": "Nothing is doubled: no extra desks, chairs or screens that came with a figure, no people drawn into props, no second copy of anything."},
+    {"id": "facing", "check": "Things face the right way: a screen faces the person using it (so from the front of the room we see the back of the monitor), chairs face their desks, figures face their work."},
+    {"id": "in_front_behind", "check": "What is in front and what is behind is right: a figure sitting at a desk is behind it, its legs hidden by the desk; nobody floats over furniture or is cut by it in the wrong place."},
+    {"id": "whole_and_sharp", "check": "Nothing is cut off, blurred, smeared or the wrong size next to the rest (a figure as big as a desk, a tiny door)."},
+    {"id": "one_style", "check": "Every piece looks like one set: the same pixel size, outline, light direction and palette; colours sit together."},
+    {"id": "loops", "check": "The frames of one animation look like one smooth loop of the same figure doing one thing: no frame from another sheet, no jump in size or place, no stack of frames drawn as one picture."},
+    {"id": "walk_directions", "check": "Each walk has the four directions it says (down, left, right, up), each really facing that way."}
+  ]
+}

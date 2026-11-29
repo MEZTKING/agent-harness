@@ -6,6 +6,44 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.7: an art checker that catches what the owner caught
+
+- Asked: the office art shipped with mistakes only the owner saw in the finished room (a working loop drawn as a stack
+  of frames, figures with their own desks in front of the room's, monitors facing the viewer). Pieces were checked one
+  by one; nobody looked at the composed scene. The owner agreed to "an AI art reviewer that looks at the finished
+  picture … with a checklist … anything it flags is remade automatically, then checked again; only once it passes do
+  you get the Use it card; the same reviewer for anything visual the harness builds".
+- Done:
+  - `harness/visualreview.py` (new): `review(pictures, checklist, context, cfg, budget=, purse=, max_usd=, pieces=)`
+    → `{ok, looked, findings: [{what, where, severity, check?, piece?, fix?}], cost_usd, model, words, why?}`; never
+    raises. The role `art_critic` when set up, else `critic_refs` builds Claude Opus 5.5 (medium) through each service
+    with a key – Anthropic direct, OpenRouter, Openference (`OPUS_ROUTES`), refused keys swapped with
+    `keyhealth.same_model` and a refusal during the call marked and routed on (1.6.1's way). Pictures as vision blocks
+    (`attachments.picture_block`; both providers already passed list content through). Answer: one `submit_review`
+    call (`SCHEMA`), or strict JSON in the text (`_parse_text`). Priced before asking (`FALLBACK_PRICE` for an
+    unpriced model: counted dear); `max_usd_per_review` ($0.50) cap; charged to the budget (the usage ledger) or a
+    `Purse`. `ok` = nothing `serious` or `worth_fixing`. Settings section `visual_review:` (`Settings`).
+  - `harness/checklists/*.json` (new, packaged): `office_room`, `app_screen`, `game_screen`, `look`.
+  - Office: `officeart.check_room(provider, cfg, out, spent_file, journal=, ledger=)` – `review_pictures` (the
+    `room_preview` and the new `loops_strip`: every work frame and each walk's four directions, one row per figure),
+    `room_context` (the room and the piece ids), remakes the pieces findings name with the fix added to the prompt
+    (`remake(..., note=)`), at most `office_rounds` (2), inside the $10 cap (reviews are rows `stage: review` in the
+    same spend file). `state()["review"]` holds every round; `sample_ask` holds the Use it card while it works
+    (`_reviewing`, half an hour at most) and `room_ask` says it passed, or what's left under More (`more`,
+    `more_tip`; `asks.js` shows the tip). `ui/officeapi.py`: `_check` after the rest and after a remake, with the job's
+    lines, the hub journal and the usage ledger; `status` gives `review`.
+  - Projects: `ShowStage._visual_review` after an approved task's pictures → `visualreview.after_task` (once per task,
+    `.harness/visual-review.json`; findings → one follow-up task `V<task>` through `add_tasks`; a follow-up isn't
+    followed up again). `LookStage._look_review` → `review_looks`, kept as `look.review`; the notes for the chosen
+    look go into its restyle task. Project setting `visual_review` (auto, on, off; auto = with screens), shown under
+    What you see as "Art checker". `plandoc.estimate` adds `visual_review_usd`.
+  - Tests: `tests/test_visualreview.py` (24).
+- Decided: the live view's mid-task pictures aren't reviewed (they're the same app the after-task review sees, and
+  reviewing them would spend on every refresh). Looks aren't redrawn by themselves: the notes go with them.
+- Seen while building it: in the shipped walk sheets the first row (`rows_are[0]` = down) looks like the figure seen
+  from behind – the first real review should say whether the rows are in the wrong order.
+- Open: the first real review of the shipped room (the coordinator, OpenRouter, about $0.04).
+
 ## 2026-11-29 – The office's desks face the people at them
 
 - The owner: "Make sure the monitor is facing the correct way as well." The figures sit behind the desks facing us, so the monitors must face away. The desk remade with GPT's image model (two tries, $0.46: the first drew a person at the desk): an empty desk with the monitor seen from behind. The desk spots lowered so the desk hides the figure from the chest down. Checked on `officeart.room_preview`.

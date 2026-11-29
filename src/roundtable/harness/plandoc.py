@@ -526,6 +526,16 @@ def estimate(cfg, tasks, history: dict[str, dict[str, float]] | None = None, scr
                                           and cfg.roles[t.role].review and reviewer))
         proof_usd = prooflib.estimate_usd(cfg, looked)
         total += proof_usd
+    review_usd = 0.0
+    if screens:  # the art checker once a task with screens (visualreview.py)
+        try:
+            from . import visualreview
+
+            review_usd = round(visualreview.estimate_usd(cfg) * sum(1 for t in tasks if cfg.roles.get(t.role) is not None
+                                                                    and cfg.roles[t.role].kind == "chat"), 4)
+        except Exception:  # noqa: BLE001 - an estimate is a help
+            review_usd = 0.0
+        total += review_usd
     kept = []
     for e in extras or []:
         if not isinstance(e, dict):
@@ -544,6 +554,7 @@ def estimate(cfg, tasks, history: dict[str, dict[str, float]] | None = None, scr
         r["minutes"] = round(r["minutes"], 1)
     return {"cost_usd": round(total, 4), "minutes": round(minutes, 1), "tasks": len(tasks), "extras": kept,
             "unpriced": unpriced, "by_role": by_role, "at": utcnow(), "proof_usd": proof_usd,
+            "visual_review_usd": review_usd,
             "note": "rough: from past runs where there are some, else typical sizes; unpriced models aren't counted"}
 
 

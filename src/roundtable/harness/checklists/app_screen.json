@@ -1,0 +1,14 @@
+{
+  "id": "app_screen",
+  "title": "An app's screen",
+  "about": "Pictures of an app's own screens (desktop, phone, dark) after a task.",
+  "items": [
+    {"id": "readable", "check": "All text is readable: big enough, not clipped, not over a busy background."},
+    {"id": "no_overlap", "check": "Nothing overlaps, spills out of its box or is cut off at an edge; nothing is pushed off the screen on the phone size."},
+    {"id": "tappable", "check": "Buttons and links look like things you can press, and are big enough to tap on the phone size."},
+    {"id": "empty_states", "check": "An empty list or page says what goes there and what to do, instead of a blank space."},
+    {"id": "contrast", "check": "Text and important shapes stand out from what is behind them, in light and in dark."},
+    {"id": "aligned", "check": "Things line up and are spaced evenly; nothing looks broken, half-loaded or like a placeholder left in."},
+    {"id": "matches_task", "check": "The screen shows what the task was meant to add or change."}
+  ]
+}
