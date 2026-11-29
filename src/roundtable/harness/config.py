@@ -392,21 +392,29 @@ class HarnessConfig:
         return resources.files("roundtable").joinpath("prompts/worker.md").read_text(encoding="utf-8")
 
     # -- pricing -----------------------------------------------------------
+    def price_of(self, ref: ModelRef) -> dict | None:
+        """The price per million tokens of one model as it stands now (off-peak applied), or None."""
+        price = (self.pricing.get(str(ref)) or self.pricing.get(ref.model) or DEFAULT_PRICING.get(ref.model)
+                 or self._listed_price(ref))
+        return price_now(price) if price else None
+
     def cost(self, ref: ModelRef, usage) -> float | None:
         if getattr(usage, "cost_usd", None) is not None:
             return usage.cost_usd  # provider reported the exact charge
-        price = (self.pricing.get(str(ref)) or self.pricing.get(ref.model) or DEFAULT_PRICING.get(ref.model)
-                 or self._listed_price(ref))
+        price = self.price_of(ref)
         if not price:
             return None
-        price = price_now(price)
+        writes = usage.cache_write_tokens
+        hour = min(writes, int(getattr(usage, "cache_write_1h_tokens", 0) or 0))
         return (
             usage.input_tokens * price.get("input", 0)
             + usage.output_tokens * price.get("output", 0)
             # text the model has seen already: most makers (Anthropic, DeepSeek, OpenAI) bill it at
             # about a tenth of the input price; set cache_read in the pricing when it differs
             + usage.cache_read_tokens * price.get("cache_read", price.get("input", 0) * 0.1)
-            + usage.cache_write_tokens * price.get("cache_write", price.get("input", 0) * 1.25)
+            # a cache write: 1.25x input for 5 minutes, 2x for an hour (Claude; providers/cachefacts.py)
+            + (writes - hour) * price.get("cache_write", price.get("input", 0) * 1.25)
+            + hour * price.get("cache_write_1h", price.get("input", 0) * 2.0)
         ) / 1_000_000
 
 

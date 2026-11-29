@@ -9,6 +9,7 @@ import { feedLine } from "./activity.js";
 import { loadStates, stateWord, orderSeats, orderButtons } from "./board.js";
 import { t } from "./words.js";
 import { chatView } from "./chat.js";
+import { cacheSavedToday } from "./cache.js";
 
 const RING_MAX = 10;   // lights on the ring; more and the ring becomes a heading over a grid
 
@@ -81,7 +82,7 @@ export async function viewHall() {
   const office = await import("./office.js");
   const sw = await office.officeSwitch(() => { table._sig = undefined; table._office = false; draw(S.rt); }).catch(() => null);
   const root = h("div", { class: "page home" },
-    h("div", { class: "home-main" }, sw, table, notes, now, chatView("hall", { short: true, name: BRAND.short })), side);
+    h("div", { class: "home-main" }, sw, table, notes, now, h("p", { class: "home-cache" }, cacheSavedToday()), chatView("hall", { short: true, name: BRAND.short })), side);
   const newIdea = () => h("a", { class: "ring-card new-idea", href: "#/new", title: "A few taps, then the planner makes a plan for you to check. Nothing is built until you approve it." },
     h("i", { class: "unlit", "aria-hidden": "true" }), h("b", {}, "+ New idea"), h("span", {}, "Start a project"));
 
