@@ -99,7 +99,7 @@ def install(app, body) -> dict[str, Any]:
         return {"confirm": words, "tool": tid, "title": f"Install {tool.name}?"}
 
     def run(job):
-        return prereq.run_install(tid, job.line)
+        return prereq.run_install(tid, job.line, progress=lambda v: setattr(job, "progress", v))
 
     return app.jobs.start("install", f"install {tool.name}", run, target=f"install:{tid}").view()
 

@@ -1,5 +1,24 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.6.2
+
+Installing tools on the Tools page, made clearer.
+
+- **A bar that shows how much is done**: while a tool installs you see "Downloading 132 MB of 340 MB (39 %)",
+  then "Checking the download", "Installing…" and "Done". The installer's own lines are under **More**.
+  The picture maker's card shows the same bar while it downloads.
+- **Windows' permission box is said first**: before an install that needs it, the row says "Windows will ask for
+  permission to install LibreOffice – press Yes." While the box is up it says "Waiting for you to press Yes in
+  Windows' box". If you press No, it says so and Install tries again. Git, Python, uv and Godot now install just for
+  you first (no box at all); only if that fails do they install for everyone.
+- **New tools are found straight away**: after an install the harness reads Windows' saved list of program
+  folders again and looks in winget's own folders, so uv and the others are found without closing the app.
+- **A broken download is tried again by itself** once. If it breaks again you get one plain sentence and
+  **Install** to try again. For LibreOffice the harness then fetches LibreOffice's own installer from
+  download.documentfoundation.org, checks it against its checksum and runs it.
+- **Fix**: a command that moves into a folder of the project and writes to `../.harness/…` is no longer called
+  "outside the project".
+
 ### What's new in 1.6.1
 
 Fixes from your first day with 1.6, and a few things you asked for.
@@ -160,31 +179,3 @@ Beta notes: real learning costs real money: the first weekly cycle on your allow
 costs, so watch Settings → Spending the first week. On Windows the plug-in box stops a plug-in that tries to go
 online or outside its folder, but it is not proof against one written on purpose to break out (other programs
 are blocked by Windows itself); only add plug-ins from people you trust.
-
-### What's new in 1.2.0
-
-Every model at once: several makers' models now build, check and plan together, and you choose how much.
-
-- **Checking: Lean, Balanced or Maximum**, one choice per project, with each price shown on the plan before
-  anything is built. New plans start at Balanced: tasks the planner marks hard get two builders and two
-  checkers, risky ones two checkers. Maximum asks first and shows what it adds. Plans made before 1.2.0 stay
-  Lean. The extra checking has its own share of the money you agreed; when that is used, the rest is built
-  the usual way.
-- **Best of two**: on a hard task two models from different makers build it side by side; the tests and a
-  checker from a third maker pick the better one. The other is kept, with the reason, until you clear it on
-  the Tidy card.
-- **Checked by another maker**: work is checked by a model from a different company than the one that built
-  it. A rejection only counts when it quotes the line of the task it breaks.
-- **Each task to the model that does it best**: tasks are tagged by kind of work (game logic, layout,
-  shaders…), and the harness learns which model wins each kind. See it under Models → Strengths.
-- **Rival plans** under Maximum: two or three planners each plan the idea and your planner merges them. The
-  plan shows where they disagreed.
-- **Named agents**: one per job, with a name, your notes and what they learn (Models → Agents). Share one as
-  a file; nothing is brought in before you have read all of it.
-- **Limits per service and per job**, what each service has used this month (Settings → Spending), and who
-  has seen each project (its Settings).
-- **Privacy**: "Only models made by these companies" for a project, honoured by every part of the harness and
-  by the lab's replays.
-- **Beta until a real run**: the real cost of the extra checking, and how often a checker has to be asked
-  again to quote the line, are only known after a real run with two makers. Each task shows who built it
-  and who checked it, so you can see it as it happens.

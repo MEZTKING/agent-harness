@@ -213,8 +213,17 @@ def find_download(plat: str, opener: Callable[..., Any] | None = None) -> dict[s
     raise RuntimeError(why)
 
 
-def _download(url: str, dest: Path, opener: Callable[..., Any]) -> int:
-    """The zip into ``dest``; its size (and Google's MD5, when its storage sends one) checked. Returns the bytes."""
+_progress: dict[str, Any] = {}  # how far the download has got (1.6.2): {done, total, words}, shown on the card
+
+
+def progress() -> dict[str, Any] | None:
+    return dict(_progress) if _progress else None
+
+
+def _download(url: str, dest: Path, opener: Callable[..., Any],
+              on_bytes: Callable[[int, int | None], None] | None = None) -> int:
+    """The zip into ``dest``; its size (and Google's MD5, when its storage sends one) checked. Returns the bytes.
+    ``on_bytes(done, total)`` after each piece (the card's bar)."""
     import base64
     import hashlib
 
@@ -238,6 +247,8 @@ def _download(url: str, dest: Path, opener: Callable[..., Any]) -> int:
             got += len(chunk)
             md5.update(chunk)
             f.write(chunk)
+            if on_bytes:
+                on_bytes(got, size)
     if size is not None and got != size:
         raise RuntimeError(f"the download stopped part-way ({got} of {size} bytes)")
     if want_md5 and base64.b64encode(md5.digest()).decode() != want_md5:
@@ -306,11 +317,16 @@ def install(home: Path | None = None, opener: Callable[..., Any] | None = None,
                                                     "looks can't have pictures here. Tap Show me the looks to have "
                                                     "them drawn instead.")
     d = tools_dir(home)
+    _progress.clear()
     try:
         d.mkdir(parents=True, exist_ok=True)
         found = find_download(plat, opener)
         part = d / "download.part"
-        size = _download(found["url"], part, opener)
+        from ..installprogress import Tracker
+
+        tracker = Tracker(on_change=lambda v: _progress.update(v))
+        size = _download(found["url"], part, opener, on_bytes=tracker.bytes)
+        tracker.set("check", "Unpacking the picture maker")
         stage = d / f".staging-{os.getpid()}"
         shutil.rmtree(stage, ignore_errors=True)
         try:
@@ -332,8 +348,10 @@ def install(home: Path | None = None, opener: Callable[..., Any] | None = None,
         reason = str(ex).strip()[:200] or type(ex).__name__
         if isinstance(ex, OSError) and not isinstance(ex, FileNotFoundError):
             reason = f"no connection to Google, or the disk is full: {reason}"
+        _progress.clear()
         return _update(home, status="failed", why=f"The picture maker didn't install ({reason}). Check the internet, "
                                                   "then tap Try again.")
+    _progress.clear()
     _update(home, shell=shell)
     made = _take_waiting(home)
     return _update(home, status="done", why="", done_at=_now(), notice=DONE_WORDS, seen=False, made=made)
@@ -363,6 +381,8 @@ def card(home: Path | None = None) -> dict[str, Any] | None:
         return {"kind": "failed", "text": st.get("why") or "The picture maker didn't install.", "button": "Try again"}
     if s == "ask":
         return {"kind": "ask", "text": OFF_WORDS, "button": "Install it"}
+    if s == "installing" and _progress:  # the bar while it downloads (1.6.2)
+        return {"kind": "installing", "text": "Installing the picture maker (once).", "progress": progress()}
     return None
 
 

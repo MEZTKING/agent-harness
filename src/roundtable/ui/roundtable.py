@@ -413,18 +413,23 @@ def build(app) -> dict[str, Any]:
             m = _published_by(app, s["hub_name"])
             if m:
                 s["machine"], s["machine_name"] = m
+    installing: list[dict[str, Any]] = []
     try:  # the picture maker: installed by itself (a notice), or a card to install it / try again (1.6.1)
         from ..harness import picmaker
 
         pc = picmaker.card()
-        if pc:
-            needs.append({"kind": "picmaker", "project": "", "name": "Pictures", "text": pc["text"],
-                          "button": pc.get("button", ""), "state": pc["kind"], "actions": [], "at": ""})
+        card = {"kind": "picmaker", "project": "", "name": "Pictures", "text": pc["text"],
+                "button": pc.get("button", ""), "state": pc["kind"], "actions": [], "at": "",
+                "progress": pc.get("progress")} if pc else None
+        if card and pc["kind"] == "installing":
+            installing.append(card)  # only a bar (1.6.2): nothing waits for the owner, so not in Needs you
+        elif card:
+            needs.append(card)
     except Exception:  # noqa: BLE001
         pass
     return {
         "machines": machines,
-        "seats": seat_list, "needs_you": needs, "health": sorted(health, key=lambda h: h["model"]),
+        "seats": seat_list, "needs_you": needs, "installing": installing, "health": sorted(health, key=lambda h: h["model"]),
         "notes": notes,
         # agent: this machine's seat (sync.py); hub_agent: who this app is in the hub's letters ("me")
         "spend_today": round(spend_today, 6), "synced_at": app.last_auto_sync, "agent": me["id"],

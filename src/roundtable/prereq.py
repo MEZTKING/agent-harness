@@ -41,7 +41,21 @@ Line = Callable[[str], None]
 VERSION_TIMEOUT = 20.0
 INSTALL_TIMEOUT = 45 * 60.0
 WINGET_FLAGS = ["-e", "--silent", "--accept-package-agreements", "--accept-source-agreements"]
-WINGET_ALREADY = {-1978335189, 0x8A15002B, -1978335135, 0x8A150061}  # nothing newer / already installed
+WINGET_ALREADY = {0x8A15002B, 0x8A150061, 0x8A15010D}  # nothing newer / already installed (compared as u32)
+# the owner pressed No in Windows' permission box, or cancelled the installer: MSI's 1602, ERROR_CANCELLED (1223,
+# and as an HRESULT 0x800704C7), and winget's own "cancelled by the user" (0x8A15010C)
+CANCELLED = {1602, 1223, 0x800704C7, 0x8A15010C}
+NO_APPLICABLE_INSTALLER = 0x8A150010  # no installer for that scope: try the next one
+HASH_MISMATCH = 0x8A150011
+DOWNLOAD_FAILED = 0x8A150008
+RETRY_WAIT = 5.0  # seconds before the one automatic retry of a broken download
+# WinINet / WinHTTP errors (12001-12200 as HRESULTs: 0x80072EE1-0x80072FA8), in plain words
+NET_WORDS = {0x80072F78: "the server sent a bad answer", 0x80072EE2: "it took too long",
+             0x80072EE7: "the server's name wasn't found, so check the internet",
+             0x80072EFD: "it couldn't reach the server", 0x80072EFE: "the connection was cut",
+             0x80072EFF: "the connection was cut", 0x80072F7D: "the secure connection failed",
+             0x80072F8F: "the secure connection failed (check the PC's clock)",
+             0x80072F76: "the server sent a bad answer"}
 
 
 # -- the computer -------------------------------------------------------------------------------------
@@ -82,6 +96,19 @@ def _windows_saved_path() -> list[str]:
             out += [os.path.expandvars(p) for p in str(value).split(";") if p]
         except OSError:
             continue
+    return out
+
+
+def _winget_packages(local: Path | None) -> list[Path]:
+    """Folders winget unpacked "portable" programs into (uv): used when it couldn't make a link in WinGet\\Links
+    and only added the folder to the saved PATH (1.6.2)."""
+    if not local:
+        return []
+    base = local / "Microsoft" / "WinGet" / "Packages"
+    out: list[Path] = []
+    for d in _safe_dirs(base)[:200]:
+        out.append(d)
+        out += _safe_dirs(d)[:20]
     return out
 
 
@@ -133,7 +160,8 @@ class System:
         if self.os == "windows":
             out = [d / "Microsoft" / "WinGet" / "Links" for d in [self.env_dir("LOCALAPPDATA")] if d]
             out += [d / "npm" for d in [self.env_dir("APPDATA")] if d]
-            return out + [h / ".local" / "bin", h / ".cargo" / "bin"]
+            out += [h / ".local" / "bin", h / ".cargo" / "bin"]
+            return out + _winget_packages(self.env_dir("LOCALAPPDATA"))
         if self.os == "mac":
             return [self.at("/opt/homebrew/bin"), self.at("/usr/local/bin"), h / ".local" / "bin", h / ".cargo" / "bin"]
         return [h / ".local" / "bin", h / ".cargo" / "bin", self.at("/snap/bin"), self.at("/usr/local/bin")]
@@ -198,6 +226,9 @@ class Tool:
     places: Callable[[System], list[Path]] = field(default=lambda s: [])
     finder: Callable[[System, Tool], dict[str, Any] | None] | None = None
     extras: tuple[str, ...] = ()  # programs that come with it (npm, npx, uvx)
+    user_scope: bool = False  # winget can install it just for this user (no permission box): tried first
+    fallback: str = ""  # when winget's download keeps breaking: "msi" downloads the maker's own installer file
+    fallback_host: str = ""  # ... only from here (https), checked against winget's own hash
 
 
 def _glob(base: Path | None, *patterns: str) -> list[Path]:
@@ -277,7 +308,11 @@ def _blender_places(s: System) -> list[Path]:
 
 def _uv_places(s: System) -> list[Path]:
     exe = "uv.exe" if s.os == "windows" else "uv"
-    return [s.home / ".local" / "bin" / exe, s.home / ".cargo" / "bin" / exe]
+    out = [s.home / ".local" / "bin" / exe, s.home / ".cargo" / "bin" / exe]
+    if s.os == "windows":
+        out += _glob(s.env_dir("LOCALAPPDATA"), "Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe",
+                     "Microsoft/WinGet/Packages/astral-sh.uv*/*/uv.exe")
+    return out
 
 
 def _claude_places(s: System) -> list[Path]:
@@ -399,16 +434,17 @@ def _find_playwright(s: System, tool: Tool) -> dict[str, Any] | None:
 CATALOG: list[Tool] = [
     Tool("git", "Git", "Basics", "Keeps every project's history, so any change can be undone.",
          names=("git",), winget="Git.Git", brew=("git",), linux="sudo apt install git", admin=True,
-         places=_git_places),
+         places=_git_places, user_scope=True),
     Tool("node", "Node.js", "Basics", "Runs web apps and the helpers for Godot, Claude Code and Codex (with npm and npx).",
          names=("node",), winget="OpenJS.NodeJS.LTS", brew=("node",), linux="sudo apt install nodejs npm",
          admin=True, places=_node_places, extras=("npm", "npx")),
     Tool("python", "Python", "Basics", "Runs Python apps and their tests.",
          names=("python3", "python", "py"), winget="Python.Python.3.13", brew=("python@3.13",),
-         linux="sudo apt install python3 python3-venv", places=_python_places),
+         linux="sudo apt install python3 python3-venv", places=_python_places, user_scope=True),
     Tool("uv", "uv", "Basics", "Starts Python helpers such as MCP for Blender (with uvx).",
          names=("uv",), winget="astral-sh.uv", brew=("uv",),
-         linux="curl -LsSf https://astral.sh/uv/install.sh | sh", places=_uv_places, extras=("uvx",)),
+         linux="curl -LsSf https://astral.sh/uv/install.sh | sh", places=_uv_places, extras=("uvx",),
+         user_scope=True),
     Tool("playwright", "Playwright's browser", "Basics", "Takes the pictures of your apps that you see in Live.",
          any_os=("npx", "-y", "playwright", "install", "chromium"), needs=("node",), finder=_find_playwright,
          version_args=(), size="about 150 MB"),
@@ -416,6 +452,7 @@ CATALOG: list[Tool] = [
          "Shows Word, Excel and PowerPoint files exactly as they look, as a PDF (Files tab).",
          names=("soffice", "libreoffice"), winget="TheDocumentFoundation.LibreOffice", brew=("--cask", "libreoffice"),
          linux="sudo apt install libreoffice", admin=True, size="about 350 MB",
+         fallback="msi", fallback_host="https://download.documentfoundation.org/",
          places=lambda s: [d / "LibreOffice" / "program" / "soffice.exe" for d in _pf(s)] if s.os == "windows" else []),
     Tool("gdrive", "Google Drive for desktop", "Basics",
          "Keeps a copy of your settings and plans off this computer (Settings → Backups uses it by itself).",
@@ -438,7 +475,7 @@ CATALOG: list[Tool] = [
     Tool("godot", "Godot", "Games and 3D", "Makes 2D and 3D games; the harness starts the game itself to check it.",
          names=("godot", "godot4", "Godot"), min_version="4.4", winget="GodotEngine.GodotEngine",
          brew=("--cask", "godot"), linux="flatpak install flathub org.godotengine.Godot (or download it from godotengine.org)",
-         places=_godot_places),
+         places=_godot_places, user_scope=True),
     Tool("unreal", "Unreal Engine", "Games and 3D", "Makes big 3D games; its MCP server lets helpers work in the editor.",
          min_version="5.8", winget="EpicGames.EpicGamesLauncher", brew=("--cask", "epic-games"),
          linux="Unreal Engine isn't offered for Linux through the Epic launcher.", admin=True,
@@ -524,23 +561,34 @@ def find(tool: Tool | str, s: System | None = None, versions: bool = True,
 
 
 def install_plan(tool: Tool | str, os_name: str) -> dict[str, Any]:
-    """How the Install button installs it here: {can, command (argv), shown, text, admin, reboot, needs, note}."""
+    """How the Install button installs it here: {can, command (argv), shown, text, admin, reboot, needs, note,
+    machine_command (Windows: the for-everyone install tried when the just-for-you one fails), permission}."""
     tool = BY_ID[tool] if isinstance(tool, str) else tool
     argv: list[str] = []
+    machine: list[str] = []
     via = ""
     if tool.any_os:
         argv, via = list(tool.any_os), tool.any_os[0]
     elif os_name == "windows" and tool.winget:
-        argv, via = ["winget", "install", "--id", tool.winget, *WINGET_FLAGS], "winget"
+        machine, via = ["winget", "install", "--id", tool.winget, *WINGET_FLAGS], "winget"
+        argv = [*machine, "--scope", "user"] if tool.user_scope else machine
+        if not tool.user_scope:
+            machine = []
     elif os_name == "mac" and tool.brew:
         argv, via = ["brew", "install", *tool.brew], "brew"
+    admin = bool(argv) and via == "winget" and tool.admin and not tool.user_scope
     plan: dict[str, Any] = {
         "can": bool(argv), "via": via, "command": argv, "shown": " ".join(_quote(a) for a in argv),
         "text": "" if argv else (tool.linux if os_name == "linux" else "There's no automatic install for this here."),
-        "admin": bool(argv) and via == "winget" and tool.admin, "reboot": tool.reboot,
+        "admin": admin, "reboot": tool.reboot, "machine_command": machine,
+        "permission": permission_words(tool.name) if admin else "",
         "needs": list(tool.needs), "note": tool.note, "size": tool.size,
     }
     return plan
+
+
+def permission_words(name: str) -> str:
+    return f"Windows will ask for permission to install {name} – press Yes."
 
 
 def _quote(a: str) -> str:
@@ -553,7 +601,7 @@ def confirm_words(tool: Tool | str, os_name: str) -> str:
     plan = install_plan(tool, os_name)
     parts = []
     if plan["admin"]:
-        parts.append("Windows will ask whether to allow it: press Yes.")
+        parts.append(plan["permission"])
     if plan["reboot"]:
         parts.append("The computer needs a restart afterwards.")
     if plan["size"]:
@@ -612,29 +660,43 @@ def _row_words(r: dict[str, Any]) -> str:
 
 
 # -- installing ---------------------------------------------------------------------------------------
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]|\x1b\[[0-9;?]*[A-Za-z]")
+Progress = Callable[[dict[str, Any]], None]
 
 
 def _stream(argv: list[str], timeout: float, line: Line) -> int | None:
-    """Run an installer, passing on its output a line at a time (progress bars and spinners trimmed)."""
+    """Run an installer, passing on its output a piece at a time: each carriage return (a progress bar's redraw)
+    is a piece of its own, backspaces (winget's spinner) and escape codes taken out. ``line`` decides what is
+    a bar (the progress) and what goes in the log."""
     from .harness.safeenv import clean_env
+    from .installprogress import pieces
 
     kw: dict[str, Any] = {}
     if os.name == "nt":
         kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
     proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                            env=clean_env(), text=True, encoding="utf-8", errors="replace", **kw)
+                            env=clean_env(), **kw)
     timer = threading.Timer(timeout, proc.kill)
     timer.start()
     last = ""
     try:
         assert proc.stdout is not None
-        for raw in proc.stdout:
-            for piece in raw.split("\r"):
-                text = _CONTROL.sub("", piece).strip()
-                if len(text) > 2 and text != last and not re.fullmatch(r"[\s\-\\|/█▒░■#=.%0-9KMGBkib]*", text):
+        buf = b""
+        while True:
+            chunk = proc.stdout.read1(4096) if hasattr(proc.stdout, "read1") else proc.stdout.read(4096)
+            if not chunk:
+                break
+            buf += chunk
+            cut = max(buf.rfind(b"\r"), buf.rfind(b"\n"))
+            if cut < 0:
+                continue
+            done, buf = buf[:cut + 1], buf[cut + 1:]
+            for text in pieces(_decode(done)):
+                if text != last:
                     last = text
                     line(text[:300])
+        for text in pieces(_decode(buf)):
+            if text != last:
+                line(text[:300])
         return proc.wait()
     finally:
         timed_out = not timer.is_alive()
@@ -643,14 +705,180 @@ def _stream(argv: list[str], timeout: float, line: Line) -> int | None:
             line("It took too long and was stopped.")
 
 
+def _decode(b: bytes) -> str:
+    """winget writes UTF-8 when it can, else the console's code page: never fail on either."""
+    try:
+        return b.decode("utf-8")
+    except UnicodeDecodeError:
+        return b.decode("cp437", errors="replace")
+
+
+def u32(code: int | None) -> int | None:
+    """An exit code as Windows shows it (2147954552 = 0x80072F78), whichever way round it came."""
+    return None if code is None else code & 0xFFFFFFFF
+
+
+_EXIT_IN_TEXT = re.compile(r"exit code:?\s*(-?\d+|0x[0-9a-f]+)", re.I)
+_HEX_IN_TEXT = re.compile(r"0x(8007[0-9a-f]{4}|8a15[0-9a-f]{4}|8019[0-9a-f]{4})", re.I)
+
+
+def codes_seen(code: int | None, text: str) -> list[int]:
+    """The process's code and every code the installer's own lines name ("Installer failed with exit code: 1602")."""
+    out = [c for c in [u32(code)] if c is not None]
+    for m in _EXIT_IN_TEXT.finditer(text or ""):
+        v = m.group(1)
+        out.append(u32(int(v, 16) if v.lower().startswith("0x") else int(v)) or 0)
+    out += [int(m.group(1), 16) for m in _HEX_IN_TEXT.finditer(text or "")]
+    return out
+
+
+def outcome(code: int | None, text: str = "", via: str = "winget") -> str:
+    """ok · already · cancelled (No in Windows' box) · download (it broke off) · hash · scope (nothing for
+    this scope) · timeout · failed."""
+    if code is None:
+        return "timeout"
+    c = u32(code)
+    if c == 0:
+        return "ok"
+    if via == "winget" and c in WINGET_ALREADY:
+        return "already"
+    seen = codes_seen(code, text)
+    low = (text or "").lower()
+    if any(x in CANCELLED for x in seen) or "cancelled by the user" in low or "canceled by the user" in low:
+        return "cancelled"
+    if any(_is_net(x) for x in seen) or DOWNLOAD_FAILED in seen:
+        return "download"
+    if HASH_MISMATCH in seen or "hash does not match" in low:
+        return "hash"
+    if NO_APPLICABLE_INSTALLER in seen or "no applicable installer" in low:
+        return "scope"
+    return "failed"
+
+
+def _is_net(c: int) -> bool:
+    return 0x80072EE1 <= c <= 0x80072FA8 or 0x80190000 <= c <= 0x801901FF
+
+
+def net_words(code: int | None, text: str = "") -> str:
+    for c in codes_seen(code, text):
+        if c in NET_WORDS:
+            return NET_WORDS[c]
+    return "the connection broke"
+
+
+def _consent_showing() -> bool:
+    """Windows' permission box is up (consent.exe runs while it shows)."""
+    if os.name != "nt":
+        return False
+    try:
+        p = subprocess.run(["tasklist", "/FI", "IMAGENAME eq consent.exe", "/NH"], capture_output=True, text=True,
+                           timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        return "consent.exe" in (p.stdout or "").lower()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def watch_permission(tracker: Any, stop: threading.Event, showing: Callable[[], bool], every: float = 1.5) -> None:
+    """While the installer runs: "Waiting for you to press Yes in Windows' box" when the box is up."""
+    while not stop.is_set():
+        try:
+            up = showing()
+        except Exception:  # noqa: BLE001 - never stops an install
+            up = False
+        phase = tracker.view()["phase"]
+        if up and phase in ("install", "check", "download", "start"):
+            tracker.set("wait_yes")
+        elif not up and phase == "wait_yes":
+            tracker.set("install")
+        stop.wait(every)
+
+
+def _registry_environment() -> list[dict[str, str]]:
+    """The saved environment (machine, then user), as Windows has it now: {name: raw value}."""
+    try:
+        import winreg  # type: ignore[import-not-found]
+    except ImportError:
+        return []
+    out: list[dict[str, str]] = []
+    for hive, sub in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+                      (winreg.HKEY_CURRENT_USER, "Environment")):
+        vals: dict[str, str] = {}
+        try:
+            with winreg.OpenKey(hive, sub) as k:
+                i = 0
+                while True:
+                    try:
+                        n, v, _ = winreg.EnumValue(k, i)
+                    except OSError:
+                        break
+                    vals[str(n)] = str(v)
+                    i += 1
+        except OSError:
+            pass
+        out.append(vals)
+    return out
+
+
+def _expand(value: str, names: dict[str, str]) -> str:
+    """%NAME% filled in from ``names`` (case doesn't matter, as on Windows); unknown ones left as they are."""
+    low = {k.lower(): v for k, v in names.items()}
+    return re.sub(r"%([^%;]+)%", lambda m: low.get(m.group(1).lower(), m.group(0)), value)
+
+
+def refresh_path(env: dict[str, str] | None = None,
+                 reader: Callable[[], list[dict[str, str]]] = _registry_environment, sep: str = os.pathsep) -> list[str]:
+    """After an install: the saved PATH (machine and user, %VARS% expanded) into this app's own environment, so
+    a new program is found without closing the app. Returns the folders added."""
+    env = os.environ if env is None else env
+    saved = reader()
+    if not saved:
+        return []
+    names = dict(env)
+    for vals in saved:  # the saved variables too (JAVA_HOME set by the installer a moment ago)
+        names.update({k: v for k, v in vals.items() if k.lower() != "path"})
+    have = [p for p in (env.get("PATH") or "").split(sep) if p]
+    seen = {p.rstrip("\\/").lower() for p in have}
+    added: list[str] = []
+    for vals in saved:
+        raw = next((v for k, v in vals.items() if k.lower() == "path"), "")
+        for p in _expand(raw, names).split(";"):
+            p = p.strip()
+            if p and "%" not in p and p.rstrip("\\/").lower() not in seen:
+                seen.add(p.rstrip("\\/").lower())
+                added.append(p)
+    if added:
+        env["PATH"] = sep.join([*have, *added])
+    return added
+
+
+def _remember_folder(where: str, env: dict[str, str] | None = None) -> None:
+    """A tool found outside PATH (WinGet's Packages folder): its folder on this app's PATH, for the helpers."""
+    env = os.environ if env is None else env
+    d = str(Path(where).parent)
+    have = [p for p in (env.get("PATH") or "").split(os.pathsep) if p]
+    if d.rstrip("\\/").lower() not in {p.rstrip("\\/").lower() for p in have}:
+        env["PATH"] = os.pathsep.join([*have, d])
+
+
 def run_install(tool_id: str, line: Line, s: System | None = None,
                 stream: Callable[[list[str], float, Line], int | None] = _stream,
-                recheck: Callable[[], System] | None = None) -> dict[str, Any]:
-    """Install one tool (the owner pressed Install), then look for it again. Returns what the job shows."""
+                recheck: Callable[[], System] | None = None, progress: Progress | None = None,
+                sleep: Callable[[float], None] = time.sleep, permission: Callable[[], bool] | None = None,
+                opener: Callable[..., Any] | None = None, path_reader: Callable[[], list[dict[str, str]]] | None = None,
+                ) -> dict[str, Any]:
+    """Install one tool (the owner pressed Install), then look for it again. Returns what the job shows.
+
+    ``progress(view)`` gets how far it has got (installprogress.Tracker.view) whenever that changes. A broken
+    download is tried once more by itself; a just-for-you install that fails is tried for everyone (Windows
+    then asks permission); LibreOffice's own installer file is the last try when winget's download keeps
+    breaking."""
+    from .installprogress import Tracker
+
     tool = BY_ID.get(tool_id)
     if not tool:
         raise ValueError("The harness doesn't know that tool. Refresh the page and try again.")
     s = s or System.here()
+    real = s.root is None
     plan = install_plan(tool, s.os)
     if not plan["can"]:
         raise ValueError(f"{tool.name} can't be installed from the app here. {plan['text']}".strip())
@@ -661,26 +889,194 @@ def run_install(tool_id: str, line: Line, s: System | None = None,
     program = s.which(plan["command"][0])
     if not program:
         raise ValueError(_no_installer(plan["via"]))
+    tracker = Tracker(on_change=progress, admin=plan["admin"], name=tool.name)
+    if progress:
+        progress(tracker.view())
+    recent: list[str] = []
+
+    def out(text: str) -> None:
+        recent.append(text)
+        del recent[:-80]
+        if not tracker.feed(text):
+            line(text)
+
+    if permission is None:
+        permission = _consent_showing if (real and s.os == "windows") else (lambda: False)
+
+    def attempt(argv: list[str], shown: str, admin: bool) -> tuple[int | None, str]:
+        recent.clear()
+        tracker.admin = admin
+        line(f"Installing {tool.name}: {shown}")
+        stop = threading.Event()
+        watcher = None
+        if admin and s.os == "windows":
+            watcher = threading.Thread(target=watch_permission, args=(tracker, stop, permission), daemon=True)
+            watcher.start()
+        try:
+            code = stream(argv, INSTALL_TIMEOUT, out)
+        finally:
+            stop.set()
+            if watcher:
+                watcher.join(timeout=5)
+        return code, "\n".join(recent)
+
+    def with_retry(argv: list[str], shown: str, admin: bool) -> tuple[int | None, str, str]:
+        code, text = attempt(argv, shown, admin)
+        kind = outcome(code, text, plan["via"])
+        if kind in ("download", "hash"):
+            tracker.set("retry")
+            line(f"The download broke off ({net_words(code, text)}). Trying once more in a moment.")
+            sleep(RETRY_WAIT)
+            code, text = attempt(argv, shown, admin)
+            kind = outcome(code, text, plan["via"])
+        return code, text, kind
+
     argv = [str(program), *plan["command"][1:]]
-    line(f"Installing {tool.name}: {plan['shown']}")
-    code = stream(argv, INSTALL_TIMEOUT, line)
+    code, text, kind = with_retry(argv, plan["shown"], plan["admin"])
+    if plan["machine_command"] and kind in ("failed", "scope"):
+        line(f"It didn't install just for you, so it will install for everyone on this PC. "
+             f"{permission_words(tool.name)}")
+        m = plan["machine_command"]
+        code, text, kind = with_retry([str(program), *m[1:]], " ".join(_quote(a) for a in m), tool.admin)
+    used_fallback = False
+    if kind in ("download", "hash") and tool.fallback == "msi" and s.os == "windows":
+        line(f"winget's download keeps breaking, so the harness is fetching {tool.name}'s own installer instead.")
+        fb = _msi_fallback(tool, s, program, line, tracker, stream, out, opener)
+        if fb is not None:
+            used_fallback = True
+            code, text = fb
+            kind = outcome(code, text, "msi")
     forget_cache()
-    again = find(tool, recheck() if recheck else System.here() if s.root is None else s)
-    ok_code = code == 0 or (plan["via"] == "winget" and code in WINGET_ALREADY)
+    tracker.set("check", "Looking for it")
+    if real and s.os == "windows":
+        try:
+            refresh_path(reader=path_reader or _registry_environment)
+        except Exception:  # noqa: BLE001 - only a better chance of finding it
+            pass
+    again = find(tool, recheck() if recheck else System.here() if real else s)
+    if again["state"] == "found" and real and again.get("where"):
+        _remember_folder(again["where"])
+    ok_code = kind in ("ok", "already")
     if again["state"] == "found":
         words = f"{tool.name}{' ' + again['version'] if again['version'] else ''} is ready."
         if plan["note"]:
             words += " " + plan["note"]
+    elif kind == "cancelled":
+        words = f"You pressed No, so {tool.name} wasn't installed. Press Install to try again."
+    elif kind == "download":
+        words = f"The download broke off ({net_words(code, text)}). Press Install to try again."
+    elif kind == "hash":
+        words = (f"The download didn't match its checksum, so {tool.name} wasn't installed (that keeps you safe). "
+                 "Press Install to try again.")
+    elif kind == "timeout":
+        words = f"{tool.name} took too long to install and was stopped. Press Install to try again."
     elif ok_code:
         words = (f"It finished, but {tool.name} still isn't found. Close {NAME} and open it again so it "
                  "sees the new program, then press Check again.")
     else:
-        words = (f"{tool.name} didn't install (the installer stopped with code {code}). The log above says why; "
-                 "press Install to try again.")
+        shown = f"0x{u32(code):08X}" if code is not None and u32(code) > 0xFFFF else str(code)
+        words = (f"{tool.name} didn't install (the installer stopped with code {shown}). The installer's lines "
+                 "under More say why; press Install to try again.")
     line(words)
+    tracker.set("done" if again["state"] == "found" else "failed", "Done" if again["state"] == "found" else words)
     if plan["reboot"] and ok_code:
         line("Restart the computer to finish.")
-    return {"tool": tool.id, "ok": again["state"] == "found", "code": code, "words": words, "row": again}
+    return {"tool": tool.id, "ok": again["state"] == "found", "code": code, "words": words, "row": again,
+            "outcome": kind, "fallback": used_fallback, "progress": tracker.view()}
+
+
+# -- LibreOffice's own installer file (when winget's download keeps breaking) ---------------------------
+_SHOW_URL = re.compile(r"Installer Url:\s*(\S+)", re.I)
+_SHOW_SHA = re.compile(r"Installer SHA256:\s*([0-9a-fA-F]{64})", re.I)
+MSI_TIMEOUT = 60 * 60.0
+
+
+def _open_url(url: str, timeout: float = 60.0):
+    import urllib.request
+
+    req = urllib.request.Request(url, headers={"User-Agent": "darkness-harness-tools"})
+    return urllib.request.urlopen(req, timeout=timeout)  # noqa: S310 - https on the maker's host, checked first
+
+
+def download_checked(url: str, dest: Path, sha256: str, opener: Callable[..., Any],
+                     on_bytes: Callable[[int, int | None], None] | None = None) -> int:
+    """``url`` into ``dest``; refused unless its SHA-256 is ``sha256``. Returns the bytes."""
+    import hashlib
+
+    got = 0
+    h = hashlib.sha256()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with opener(url, 120) as r, open(dest, "wb") as f:
+        headers = getattr(r, "headers", None) or {}
+        try:
+            size = int(headers.get("Content-Length") or 0) or None
+        except (TypeError, ValueError, AttributeError):
+            size = None
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            got += len(chunk)
+            h.update(chunk)
+            f.write(chunk)
+            if on_bytes:
+                on_bytes(got, size)
+    if size is not None and got != size:
+        dest.unlink(missing_ok=True)
+        raise RuntimeError(f"the download stopped part-way ({got} of {size} bytes)")
+    if h.hexdigest().lower() != sha256.lower():
+        dest.unlink(missing_ok=True)
+        raise RuntimeError("the download doesn't match its checksum")
+    return got
+
+
+def _downloads() -> Path:
+    from .desktop import app_home
+
+    return app_home() / "tools" / "downloads"
+
+
+def _msi_fallback(tool: Tool, s: System, winget: Path, line: Line, tracker: Any,
+                  stream: Callable[[list[str], float, Line], int | None], out: Line,
+                  opener: Callable[..., Any] | None = None) -> tuple[int | None, str] | None:
+    """The maker's own .msi (from ``tool.fallback_host`` only), its SHA-256 from winget's manifest (else the
+    .sha256 next to the file), then msiexec with Windows' own progress bar. None: it couldn't be tried."""
+    opener = opener or _open_url
+    code, shown = s.run([str(winget), "show", "--id", tool.winget, "-e", "--accept-source-agreements"], 120)
+    m = _SHOW_URL.search(shown or "")
+    url = m.group(1) if m else ""
+    if not url.startswith(tool.fallback_host) or not url.lower().endswith(".msi") or not tool.fallback_host:
+        line("The installer file's address wasn't on the maker's own site, so it wasn't fetched.")
+        return None
+    sm = _SHOW_SHA.search(shown or "")
+    sha = sm.group(1) if sm else ""
+    if not sha:
+        try:
+            with opener(url + ".sha256", 60) as r:
+                hm = re.search(r"\b[0-9a-fA-F]{64}\b", r.read(4096).decode("utf-8", errors="replace"))
+            sha = hm.group(0) if hm else ""
+        except Exception:  # noqa: BLE001
+            sha = ""
+    if not sha:
+        line("There was no checksum to check the installer file against, so it wasn't fetched.")
+        return None
+    dest = (Path(s.env["ROUNDTABLE_DOWNLOADS"]) if s.env.get("ROUNDTABLE_DOWNLOADS") else _downloads()) / \
+        re.sub(r"[^\w.\-]", "_", url.rsplit("/", 1)[-1])
+    try:
+        download_checked(url, dest, sha, opener, on_bytes=tracker.bytes)
+    except Exception as ex:  # noqa: BLE001 - said plainly
+        line(f"The installer file didn't download ({str(ex)[:160]}).")
+        return 0x80072EFE, str(ex)
+    tracker.set("check")
+    line("The installer file matches its checksum.")
+    msiexec = s.which("msiexec") or Path(s.env.get("SystemRoot") or "C:/Windows") / "System32" / "msiexec.exe"
+    tracker.admin = True
+    tracker.set("install")
+    try:
+        code = stream([str(msiexec), "/i", str(dest), "/passive", "/norestart"], MSI_TIMEOUT, out)
+    finally:
+        dest.unlink(missing_ok=True)
+    return code, f"exit code: {code}"
 
 
 def _no_installer(via: str) -> str:

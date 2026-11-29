@@ -357,3 +357,36 @@ def test_a_tool_card_goes_through_the_same_machinery(tmp_path):
     assert out.startswith("The owner didn't allow this (delete notes.txt)") and out.endswith("not that one")
     quick = Gate(tmp_path, poll=0.01, timeout=0.05)
     assert quick.ask("Use x", ["new"], tool="mcp__a__x", remember="x").startswith("Nobody answered within")
+
+
+# -- 1.6.2: relative paths after a `cd` inside the project ---------------------------------------------
+@pytest.mark.parametrize("cmd", [
+    "cd web && echo hi > ../.harness/scratch/note.txt",
+    "cd web/src && cp a.txt ../../.harness/scratch/",
+    "cd web; mkdir -p ../.harness/scratch/run1",
+    "pushd web && touch ../.harness/scratch/x && popd && touch .harness/y",
+])
+def test_a_cd_inside_the_project_moves_where_paths_start(tmp_path, cmd):
+    (tmp_path / "web" / "src").mkdir(parents=True)
+    assert classify(cmd, tmp_path) == []
+    from roundtable.harness import fullperm
+    assert fullperm.hard_reasons(cmd, tmp_path) == []
+
+
+@pytest.mark.parametrize("cmd", [
+    "cd web && echo hi > ../../elsewhere.txt",  # still leaves the project
+    "cd /tmp && rm -rf build",  # relative to /tmp now, not to the project
+    "cd ~ && rm notes.txt",
+])
+def test_a_cd_still_catches_what_leaves_the_project(tmp_path, cmd):
+    (tmp_path / "web").mkdir()
+    assert classify(cmd, tmp_path), cmd
+
+
+def test_windows_dot_dot_inside_the_project_stays_inside():
+    """1.6.2 on Windows CI: ``C:\\p\\web\\..\\.harness`` was compared as text with the ``..`` left in."""
+    from roundtable.harness.gate import where
+    root = "C:/Users/someone/proj"
+    assert where("C:\\Users\\someone\\proj\\web\\..\\.harness\\scratch\\a", root) == "inside"
+    assert where("C:\\Users\\someone\\proj\\web\\src\\..\\..\\.harness\\y", root) == "inside"
+    assert where("C:\\Users\\someone\\proj\\web\\..\\..\\x", root) == "outside"

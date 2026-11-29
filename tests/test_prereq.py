@@ -202,10 +202,13 @@ def test_status_lists_everything_with_words_and_blocks(tmp_path):
 
 # -- install commands (never run for real) --------------------------------------------------------------
 def test_install_command_per_system():
-    w = prereq.install_plan("git", "windows")
+    w = prereq.install_plan("git", "windows")  # just for you first (no permission box), everyone if that fails
     assert w["command"] == ["winget", "install", "--id", "Git.Git", "-e", "--silent", "--accept-package-agreements",
-                            "--accept-source-agreements"]
-    assert w["admin"] is True and w["can"]
+                            "--accept-source-agreements", "--scope", "user"]
+    assert w["machine_command"] == w["command"][:-2] and w["admin"] is False and w["can"]
+    lo = prereq.install_plan("libreoffice", "windows")  # LibreOffice's MSI is for everyone: the box always shows
+    assert "--scope" not in lo["command"] and lo["admin"] is True and lo["machine_command"] == []
+    assert lo["permission"] == "Windows will ask for permission to install LibreOffice – press Yes."
     assert prereq.install_plan("uv", "windows")["admin"] is False
     ids = {t: prereq.install_plan(t, "windows")["command"][3] for t in
            ("node", "python", "uv", "java", "android", "godot", "unreal", "blender")}
@@ -221,7 +224,7 @@ def test_install_command_per_system():
         assert prereq.install_plan("claude", os_name)["command"] == ["npm", "install", "-g", "@anthropic-ai/claude-code"]
         assert prereq.install_plan("codex", os_name)["command"] == ["npm", "install", "-g", "@openai/codex"]
         assert prereq.install_plan("playwright", os_name)["command"][:2] == ["npx", "-y"]
-    assert "Windows will ask" in prereq.confirm_words("unreal", "windows") and "60 GB" in prereq.confirm_words("unreal", "windows")
+    assert "Windows will ask for permission to install Unreal Engine – press Yes." in prereq.confirm_words("unreal", "windows") and "60 GB" in prereq.confirm_words("unreal", "windows")
     assert prereq.confirm_words("uv", "windows") == ""
 
 
@@ -452,10 +455,10 @@ def test_api_shapes(lab, made_up_computer):
     assert all("spec" not in k for k in v["known"])
 
     # an install that needs permission asks first; nothing starts until the owner says yes
-    first = r[("POST", "/api/tools/install")]({"tool": "git"})
-    assert "Windows will ask" in first["confirm"] and app.jobs.started == []
-    job = r[("POST", "/api/tools/install")]({"tool": "git", "confirm": True})
-    assert job["kind"] == "install" and app.jobs.started == [("install", "install Git", "install:git")]
+    first = r[("POST", "/api/tools/install")]({"tool": "blender"})
+    assert "Windows will ask for permission to install Blender" in first["confirm"] and app.jobs.started == []
+    job = r[("POST", "/api/tools/install")]({"tool": "blender", "confirm": True})
+    assert job["kind"] == "install" and app.jobs.started == [("install", "install Blender", "install:blender")]
     r[("POST", "/api/tools/install")]({"tool": "uv"})  # no permission needed: starts at once
     assert app.jobs.started[-1][2] == "install:uv"
 

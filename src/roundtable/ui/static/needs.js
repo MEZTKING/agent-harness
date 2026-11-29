@@ -6,6 +6,7 @@ import { bulkBar } from "./bulk.js";
 import { todoButton } from "./todo.js";
 import { t as wt } from "./words.js";
 import { wroteCard } from "./chat.js";
+import { installBar } from "./installbar.js";
 
 const RANK_WORDS = ["Questions and decisions", "Money, commands and stopped work", "To-dos", "Messages"];
 const askRank = (a) => (a.kind === "money" || a.kind === "failed" || a.kind === "command" ? 1 : 0);
@@ -42,6 +43,8 @@ export async function gather(rt, full = true) {
       asks.forEach((a) => items.push({ project: n.project, rank: askRank(a), kind: "hub-ask", ask: a, need: n, more: full ? 0 : n.asks - 1 }));
     } else items.push({ project: n.project, rank: n.rank, kind: n.kind, need: n });
   }
+  // what is installing by itself (the picture maker, 1.6.2): a bar at the end, never counted as waiting
+  for (const n of rt.installing || []) items.push({ project: "", rank: 99, kind: n.kind, need: n });
   return items;
 }
 
@@ -99,7 +102,9 @@ export function needCard(it, done, opts = {}) {
     const go = n.button ? h("button", { class: "primary", title: "Installs Playwright's browser into the app's own folder (about 150 MB, no administrator rights)",
       onclick: (ev) => act(ev.currentTarget, () => post("/api/picmaker", { action: "install" }), "Installing the picture maker: the pictures come by themselves", () => after(done)) }, n.button) : null;
     const ok = h("button", { title: "Take this off the list", onclick: (ev) => act(ev.currentTarget, () => post("/api/picmaker", { action: "seen" }), null, () => after(done)) }, "Got it");
-    return box(n.state === "failed" ? "Didn't install" : "Pictures", n.text, go, n.state === "notice" ? ok : null);
+    let bar = null;
+    if (n.state === "installing" && n.progress) { const b = installBar(); b.show(n.progress); bar = h("div", { style: "flex: 1 1 100%" }, b); }  // 1.6.2: how far it has got
+    return box(n.state === "failed" ? "Didn't install" : "Pictures", n.text, bar, go, n.state === "notice" ? ok : null);
   }
   if (it.kind === "messages") return wroteCard(n);  // "<project> wrote to you", opening its chat (chat.js)
   return box("Waiting", n.text);

@@ -215,15 +215,16 @@ def tainted(root: str | Path) -> bool:
 
 
 # -- the hard list ----------------------------------------------------------------------------------------------------
-def _inside(p: str, root: Path) -> str:
-    """inside / project / outside, with symlinks and ``..`` resolved."""
+def _inside(p: str, root: Path, base: Path | None = None) -> str:
+    """inside / project / outside, with symlinks and ``..`` resolved; relative paths from ``base`` (the folder a
+    ``cd`` in the line moved to, inside the project) or the project."""
     from .gate import where
 
-    w = where(p, root)
+    w = where(p, root, base)
     if w != "inside":
         return w
     q = p.strip("\"'")
-    full = os.path.realpath(str(root / q.replace("\\", "/")) if not os.path.isabs(q) else q)
+    full = os.path.realpath(str((base or root) / q.replace("\\", "/")) if not os.path.isabs(q) else q)
     r = os.path.realpath(str(root))
     if full == r:
         return "project"
@@ -259,6 +260,7 @@ def hard_reasons(command: str, root: str | Path) -> list[str]:
         add("money")
     downloaded: set[str] = set()
     away = False
+    cwd: Path | None = None  # a `cd` to a folder inside the project moves where relative paths start (1.6.2)
     for seg in gate.segments(text):
         inner = gate._SHELL_INNER.match(seg)
         if inner:
@@ -273,9 +275,12 @@ def hard_reasons(command: str, root: str | Path) -> list[str]:
         low = [a.lower() for a in args]
         paths = gate._ps_paths(args) if "-" in name else gate._paths(name, args)
         if name in ("cd", "pushd", "set-location", "sl", "chdir"):
-            if paths and _inside(paths[0], root) == "outside":
+            target = [a for a in paths if a.lower() != "/d"]
+            if target and _inside(target[0], root, cwd) == "outside":
                 away = True
                 add("cd")
+            elif target and _inside(target[0], root, cwd) in ("inside", "project"):
+                cwd = gate._moved(cwd, target, root)
             continue
         if away:
             add("cd")
@@ -286,7 +291,7 @@ def hard_reasons(command: str, root: str | Path) -> list[str]:
             if name == "find" and "-delete" not in low:
                 targets = []
             for p in targets:
-                w = _inside(p, root)
+                w = _inside(p, root, cwd)
                 if w == "outside" or (w == "project" and name in gate.DELETERS):
                     add("delete")
                 elif w == "unknown":

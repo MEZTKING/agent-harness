@@ -28,6 +28,7 @@ The wording follows DSH Mobile's "Ask me first" (Allow once / Don't allow, the w
 from __future__ import annotations
 
 import json
+import ntpath
 import os
 import re
 import secrets
@@ -197,8 +198,14 @@ _DRIVE = re.compile(r"^[A-Za-z]:[\\/]|^[A-Za-z]:$")
 _HARMLESS = {"/dev/null", "nul", "/dev/stdout", "/dev/stderr", "con", "$null", "/dev/tty"}
 
 
-def where(path: str, root: Path | None) -> str:
-    """"inside", "outside", "project" (the project folder itself) or "unknown" (a setting decides it)."""
+_AWAY = Path("/\0away")  # a command's current folder after `cd` somewhere that can't be read (cd ~, cd $X)
+
+
+def where(path: str, root: Path | None, base: Path | None = None) -> str:
+    """"inside", "outside", "project" (the project folder itself) or "unknown" (a setting decides it).
+
+    ``base``: the folder the command is in at that point (after a ``cd`` within the line; default the project):
+    relative paths are read from there (1.6.2: ``cd web && echo x > ../.harness/scratch/a`` stays inside)."""
     p = path.strip("\"'")
     if not p or p.lower() in _HARMLESS:
         return "inside"
@@ -210,11 +217,16 @@ def where(path: str, root: Path | None) -> str:
         root = Path.cwd()
     if _DRIVE.match(p) or p.startswith("\\\\"):  # a Windows path: compare as text
         r = PureWindowsPath(str(root)).as_posix().lower().rstrip("/")
-        q = PureWindowsPath(p).as_posix().lower().rstrip("/")
+        q = PureWindowsPath(ntpath.normpath(p)).as_posix().lower().rstrip("/")  # "web\\..\\x" is "x"
         if not _DRIVE.match(str(root)):
             return "outside"
         return "project" if q == r else "inside" if q.startswith(r + "/") and ".." not in q.split("/") else "outside"
-    base = Path(p) if p.startswith("/") else root / p.replace("\\", "/")
+    if base is _AWAY and not p.startswith("/"):
+        return "unknown"
+    start = root if base is None else base
+    if _DRIVE.match(str(start)) and not p.startswith("/"):  # a cd to a Windows folder: compare as text
+        return where(str(PureWindowsPath(str(start)) / p), root)
+    base = Path(p) if p.startswith("/") else start / p.replace("\\", "/")
     try:
         full = Path(os.path.normpath(str(base)))
         r = Path(os.path.normpath(str(root)))
@@ -317,6 +329,8 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
         exact("it downloads a program from the internet and runs it straight away")
     if _SECRETS.search(command):
         exact("it reads saved passwords, keys or logins")
+    cwd: Path | None = None  # where the line is now (None: the project folder); `cd` within the line moves it
+    stack: list[Path | None] = []
     for seg in segments(command):
         inner = _SHELL_INNER.match(seg)
         if inner and _depth < 3:  # bash -c "…", cmd /c …, powershell -Command "…": read what's inside
@@ -329,9 +343,18 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
         if not name:
             continue
         low = [a.lower() for a in args]
+        if name in ("cd", "chdir", "pushd", "set-location", "sl", "popd"):
+            if name == "popd":
+                cwd = stack.pop() if stack else None
+                continue
+            if name == "pushd":
+                stack.append(cwd)
+            cwd = _moved(cwd, [a for a in args if a.lower() not in ("/d", "-path", "-literalpath")], root)
+            continue
+
         for m in _REDIRECT.finditer(seg):
             target = m.group(1).strip("\"'")
-            if not target.startswith("&") and where(target, root) in ("outside", "unknown"):
+            if not target.startswith("&") and where(target, root, cwd) in ("outside", "unknown"):
                 exact(f"it writes to {target}, outside the project", seg)
         if name in ELEVATE or (name in ("start-process", "start") and "runas" in low):
             exact("it runs with administrator rights", seg)
@@ -340,7 +363,7 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
                 out.extend(f for f in classify(rest, root, _depth + 1) if not f.exact)
         if name in SYSTEM:
             exact(SYSTEM[name], seg)
-        if name == "dd" and any(a.startswith("of=") and where(a[3:], root) != "inside" for a in args):
+        if name == "dd" and any(a.startswith("of=") and where(a[3:], root, cwd) != "inside" for a in args):
             exact("it writes straight onto a disk or a file outside the project", seg)
         if name.startswith("mkfs"):
             exact("it can wipe a disk", seg)
@@ -352,7 +375,7 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
             if name == "find" and not paths:
                 paths = ["."]
             for p in paths:
-                w = where(p, root)
+                w = where(p, root, cwd)
                 if w == "project" and name != "find":  # find picks files inside it: that's fine
                     exact("it deletes the whole project", seg)
                 elif w in ("outside", "unknown"):
@@ -364,7 +387,7 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
                 paths = paths[:2]
             moves = name in ("mv", "move", "move-item", "mi")
             for i, p in enumerate(paths if moves else paths[-1:]):
-                if where(p, root) in ("outside", "unknown"):
+                if where(p, root, cwd) in ("outside", "unknown"):
                     taking = moves and i < len(paths) - 1
                     exact(f"it {'takes' if taking else 'writes'} {p}, outside the project", seg)
         if name in WRITERS:
@@ -372,7 +395,7 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
             if name in ("chmod", "chown", "chgrp") and paths:
                 paths = paths[1:]
             for p in paths:
-                if where(p, root) in ("outside", "unknown"):
+                if where(p, root, cwd) in ("outside", "unknown"):
                     exact(f"it changes {p}, outside the project", seg)
         if name == "git":
             _git(args, seg, exact, prefix)
@@ -393,7 +416,7 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
             exact("it runs commands on another computer", seg)
         if name in ("curl", "wget", "invoke-webrequest", "iwr", "invoke-restmethod", "irm") and _SEND.search(" " + " ".join(args)):
             exact("it sends data from this computer to a website", seg)
-        if name in ("curl", "wget") and any(where(a[a.find("=") + 1:] if "=" in a else a, root) == "outside"
+        if name in ("curl", "wget") and any(where(a[a.find("=") + 1:] if "=" in a else a, root, cwd) == "outside"
                                             for a in _after(args, ("-o", "--output", "-O", "-P", "--output-document"))):
             exact("it downloads a file to a place outside the project", seg)
         if _depth < 2:
@@ -405,6 +428,24 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
             seen.add(key)
             unique.append(f)
     return unique
+
+
+def _moved(cwd: Path | None, args: list[str], root: Path | None) -> Path | None:
+    """Where ``cd <args>`` leaves the line."""
+    target = args[0].strip("\"'") if args else "~"
+    if target in ("-",) or target.startswith(("~", "$", "%")):
+        return _AWAY
+    if root is None:
+        root = Path.cwd()
+    start = root if cwd is None else cwd
+    if start is _AWAY and not (target.startswith("/") or _DRIVE.match(target)):
+        return _AWAY
+    if _DRIVE.match(target) or target.startswith("\\\\") or _DRIVE.match(str(start)):
+        return Path(str(PureWindowsPath(str(start)) / target))
+    try:
+        return Path(os.path.normpath(str(Path(target) if target.startswith("/") else start / target.replace("\\", "/"))))
+    except (OSError, ValueError):
+        return _AWAY
 
 
 def _after(args: list[str], opts: tuple[str, ...]) -> list[str]:

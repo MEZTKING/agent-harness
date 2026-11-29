@@ -6,6 +6,65 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.6.2's gate fix on Windows: `..` tidied before comparing
+
+- The 1.6.2 pull request's Windows tests failed 5 (gate and full permission): a `cd` inside the project on
+  Windows built `C:\…\proj\web\..\.harness\…`, and `gate.where` compared Windows paths as text with the
+  `..` still in, so it said "outside". Now `ntpath.normpath` first. Test:
+  `tests/test_gate.py::test_windows_dot_dot_inside_the_project_stays_inside` (fails without the fix on any OS).
+
+## 2026-11-28 – 1.6.2: tool installs on the Tools page (a real bar, Windows' permission box, found straight away)
+
+Asked (the owner, watching LibreOffice install): "show the downloading bar so i know how much is done and it also
+popped up a windows admin confirm or deny installing libre"; earlier "It finished, but uv still isn't found…" and
+"LibreOffice didn't install (the installer stopped with code 2147954552)" (0x80072F78, WinHTTP's bad server answer).
+
+Done:
+- New `src/roundtable/installprogress.py`: `pieces` (raw output split as a console shows it: carriage returns,
+  backspaces of winget's spinner, escape codes), `Tracker` (`feed` one piece → True when it was only a bar; `bytes`
+  for our own downloads; `set(phase)`; `view()` → {phase, done, total, pct, words}), `download_words`,
+  `size_words`, `is_bar`. Reads only numbers and words (winget's "132 MB / 340 MB", "45%", Playwright's "10% of
+  150.4 MiB", npm's "added 3 packages"), never the bar's characters (winget may print them in another code page).
+  Phases start · download · check · install · wait_yes · retry · done · failed.
+- `prereq.py`: `_stream` reads bytes as they come (`read1`), splits with `pieces`, decodes UTF-8 or cp437;
+  `run_install(..., progress, sleep, permission, opener, path_reader)` feeds a `Tracker` (bars kept out of the log),
+  `outcome(code, text)` (ok, already, cancelled, download, hash, scope, timeout, failed; codes compared as u32 and
+  also read from the installer's own lines, e.g. "Installer failed with exit code: 1602"), `CANCELLED` (1602, 1223,
+  0x800704C7, 0x8A15010C), `NET_WORDS`/`net_words` (WinINet/WinHTTP 0x80072EE1–0x80072FA8, 0x8019xxxx),
+  one automatic retry after `RETRY_WAIT` (5 s), then "The download broke off (…). Press Install to try again.";
+  "You pressed No, so X wasn't installed. Press Install to try again."; codes above 0xFFFF shown in hex.
+  `Tool.user_scope` (Git, Python, uv, Godot): `--scope user` first, `machine_command` if that fails (with the
+  permission sentence first). `install_plan` gains `machine_command` and `permission`; `permission_words`;
+  `confirm_words` uses it. `watch_permission` + `_consent_showing` (consent.exe in tasklist) switch the bar to
+  "Waiting for you to press Yes in Windows' box" while the box is up. Nothing tries to get round UAC.
+  `refresh_path` (HKLM and HKCU Environment, every saved variable used to expand %VARS%) into `os.environ` after
+  an install, `_remember_folder` (a tool found off PATH); `System.extra_dirs` and `_uv_places` look in
+  `%LOCALAPPDATA%\Microsoft\WinGet\Packages` (winget's portable folders when it couldn't make a link).
+  LibreOffice (`Tool.fallback="msi"`, `fallback_host`): when winget's download breaks twice, `_msi_fallback` reads
+  the installer's address and SHA-256 from `winget show` (else the `.sha256` beside the file), refuses any address
+  not on download.documentfoundation.org, `download_checked` (size and SHA-256, the bar counts bytes) into
+  `<app home>/tools/downloads/`, then `msiexec /i … /passive /norestart` (Windows' own progress), the file removed.
+- `ui/server.py` `Job.progress` (in `view()`); `ui/toolsapi.py` passes it. New `ui/static/installbar.js`
+  (`installBar()`: words + a native `<progress>`, a moving bar when no number is known, a tooltip per step);
+  `tools.js` shows it on each row, the permission sentence before Install, the installer's lines under More, and
+  the last failure kept on the row after the page is drawn again; polls every second while installing.
+- `harness/picmaker.py`: `_download(on_bytes=)`, `_progress`/`progress()`, `card()` kind "installing" with the
+  bar; `ui/roundtable.py` puts it in a new `installing` list (not `needs_you`: nothing waits for the owner, so no
+  count, notification or phone card); `needs.js` draws it last.
+- Gate (`harness/gate.py`): `where(path, root, base)`; `classify` follows `cd`/`pushd`/`popd`/`Set-Location`
+  within a line (`_moved`, `_AWAY` for `cd ~`/`cd $X`), so `cd web && echo x > ../.harness/scratch/a` is inside and
+  `cd /tmp && rm -rf build` is now caught. `fullperm.hard_reasons` and `_inside(p, root, base)` the same.
+- Tests: `tests/test_installprogress.py` (recorded-style winget output with \r and \b, through the real
+  `_stream` on a stand-in program; a code-page bar; Playwright and npm; our own bytes; outcomes; No pressed; the
+  retry; just-for-you then everyone; the watched box; LibreOffice's file, tampered file, wrong host; saved PATH;
+  uv in WinGet Packages; the job's and the picture maker's bar); `test_gate.py`, `test_fullperm.py` (cd cases);
+  `test_prereq.py` updated (Git's `--scope user`, Blender for the permission dialog).
+
+Decided: the phone only reads `/api/tools` (no Install there), so it has no bar; nothing changed in `mobile/`.
+
+Open (only the owner's PC can prove, plans/gaps.md): whether winget prints its bar into a pipe, the real UAC
+codes on No, `--scope user` for Git and Godot, consent.exe being visible to tasklist, and the MSI fallback.
+
 ## 2026-11-28 – 1.6.1: pictures without Edge (the harness's own chrome-headless-shell)
 
 Asked (the owner): "Edge taking the pictures; dont use edge use something else".
