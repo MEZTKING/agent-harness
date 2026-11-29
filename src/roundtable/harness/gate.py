@@ -519,7 +519,18 @@ def where(path: str, root: Path | None, base: Path | None = None) -> str:
         q = PureWindowsPath(ntpath.normpath(p)).as_posix().lower().rstrip("/")  # "web\\..\\x" is "x"
         if not _DRIVE.match(str(root)):
             return "outside"
-        return "project" if q == r else "inside" if q.startswith(r + "/") and ".." not in q.split("/") else "outside"
+        verdict = "project" if q == r else "inside" if q.startswith(r + "/") and ".." not in q.split("/") else "outside"
+        if verdict == "outside" and os.name == "nt":  # the project reached through a linked folder (1.7.1)
+            try:
+                real = os.path.normcase(os.path.realpath(ntpath.normpath(p)))
+                rr = os.path.normcase(os.path.realpath(str(root)))
+            except (OSError, ValueError):
+                return verdict
+            if real == rr:
+                return "project"
+            if real.startswith(rr.rstrip("\\") + "\\"):
+                return "inside"
+        return verdict
     if base is _AWAY and not p.startswith("/"):
         return "unknown"
     start = root if base is None else base

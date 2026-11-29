@@ -6,6 +6,13 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.1 on Windows: a linked project folder followed for Windows paths too
+
+- The 1.7.1 pull request's Windows tests failed one: `test_the_project_by_a_linked_name_is_inside`. On Windows,
+  `gate.where` compares drive paths as text and never followed the link, so `cd <link> && echo a > web/b.txt` was
+  "outside" (and, the test project being under %TEMP%, read as "the computer's temporary folder"). Now, on
+  Windows only, an "outside" verdict is checked once more with the real paths (`os.path.realpath`).
+
 ## 2026-11-29 – 1.7.1: fewer false "Ask me first" cards; builders told what the computer can't do
 
 Asked: on the owner's Music Player run (the builder on a Linux cloud machine) the command cards asked for harmless
