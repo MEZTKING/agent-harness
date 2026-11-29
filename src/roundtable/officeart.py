@@ -578,8 +578,12 @@ def loops_strip(out, files: dict[str, str] | None = None) -> Path | None:
             sh = pieces.get(pid, {}).get("sheet") or {"cols": 1, "rows": 1}
             cols, nrows = int(sh.get("cols") or 1), int(sh.get("rows") or 1)
             fw, fh = im.width // cols, im.height // nrows
-            spots = [(c, r) for r in range(nrows) for c in range(cols)] if every else [(0, r) for r in range(nrows)]
-            cells.append([im.crop((c * fw, r * fh, c * fw + fw, r * fh + fh)) for c, r in spots])
+            order = sh.get("rows_are") or []
+            walk_rows = [order.index(d) for d in ("down", "left", "right", "up") if d in order] or list(range(nrows))
+            spots = [(c, r) for r in range(nrows) for c in range(cols)] if every else [(0, r) for r in walk_rows]
+            dw, dh = (layout().get("actor") or {}).get("draw") or [fw, fh]  # every frame at the size the app draws it
+            cells.append([im.crop((c * fw, r * fh, c * fw + fw, r * fh + fh)).resize((int(dw), int(dh)), Image.NEAREST)
+                          for c, r in spots])
         if cells:
             rows.append(cells)
     if not rows:
