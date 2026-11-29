@@ -418,3 +418,5 @@ doesn't take DeepSeek's cache discount, and 77 Turkish sentences plus the 1.6 se
 - The harness's own count was higher than the real fall in the DeepSeek balance ($1.00 counted, $0.86 real): it doesn't count DeepSeek's discount for text it has seen before (cache hits).
 - Running a language again re-translated every sentence instead of only the ones still in English (Turkish: 617 missing, but all 2,417 were sent again, about 9 cents).
 - 77 Turkish sentences are still English.
+
+- **1.7.4: the GitHub key helper on Windows** (`ghrepos._Login` writes `askpass.cmd`). The tests start it directly; only a real clone of a private repository on the owner's PC shows Git for Windows calling it.

@@ -6,6 +6,11 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.4 on Windows: the GitHub key helper is a .cmd there
+
+- The pull request's Windows tests failed `test_the_askpass_helper_has_no_key_and_answers_from_memory` with WinError 193: Windows can't start a `#!/bin/sh` file. `ghrepos._Login` now writes `askpass.cmd` on Windows (`_ASKPASS_CMD`: Username → x-access-token, else the key from git's own environment; no key in the file).
+- Open (plans/gaps.md): a real clone of a private repository on the owner's Windows PC, to see Git for Windows use the .cmd helper.
+
 ## 2026-11-29 – 1.7.4: your own GitHub projects in the harness
 
 - Asked (owner): "how do I add my GitHub projects or GitHub repos with projects that I want to work on into the

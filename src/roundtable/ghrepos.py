@@ -188,6 +188,14 @@ case "$1" in
   *) printf '%s\\n' "$DH_GITHUB_SECRET" ;;
 esac
 """
+# Windows can't start a "#!/bin/sh" file by itself (git and the tests start the helper directly): a .cmd there.
+# A GitHub key is letters, digits and underscores only, so echo prints it as it is.
+_ASKPASS_CMD = (
+    "@echo off\r\n"
+    "rem Darkness Harness: answers git's login question from git's own memory. No key is kept in this file.\r\n"
+    'set "q=%~1"\r\n'
+    'if /i "%q:~0,8%"=="Username" (echo x-access-token) else (echo(%DH_GITHUB_SECRET%)\r\n'
+)
 
 
 class _Login:
@@ -206,8 +214,12 @@ class _Login:
         env["GIT_TERMINAL_PROMPT"] = "0"
         if self.tok:
             self.dir = tempfile.mkdtemp(prefix="dh-askpass-")
-            p = Path(self.dir) / "askpass.sh"
-            p.write_text(_ASKPASS, encoding="utf-8", newline="\n")
+            if os.name == "nt":
+                p = Path(self.dir) / "askpass.cmd"
+                p.write_text(_ASKPASS_CMD, encoding="ascii", newline="")
+            else:
+                p = Path(self.dir) / "askpass.sh"
+                p.write_text(_ASKPASS, encoding="utf-8", newline="\n")
             p.chmod(0o700)
             env["GIT_ASKPASS"] = str(p)
             env[SECRET_ENV] = self.tok
