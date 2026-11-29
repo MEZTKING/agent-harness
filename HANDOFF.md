@@ -1,4 +1,4 @@
-# Handoff – 29 November 2026 (1.7.5 released; everything is on `main`)
+# Handoff – 29 November 2026 (1.7.7 merged to `main`, release run started)
 
 For the next agent (any model, any tool). Read this first, then `AGENTS.md` (short
 rules), `CLAUDE.md` (the same rules in full), `PLAN.md`, the newest entries of
@@ -31,26 +31,26 @@ AppId, the phone's applicationId `com.meztking.roundtable`, the `roundtable://pa
 | Wave 9 → **1.5.0** | **Merged** on branch `w9-integrate` (all seven helpers and every hook-up line; version 1.5.0; not pushed, not released): sound (ElevenLabs, Stable Audio, $2 a project, made in code otherwise), the office (built; its pictures not made), eleven languages and right to left (built; the tables not made; the sweep done), to-dos as buttons and every hub project a seat with who runs it (`reach.readers`), the set-up a repository declares, the estimate's defaults from real runs, the critic looking again, local counts and run timelines, the iPhone page (built, off), a running app's frame on the phone, the proof run, a picture limit per project, the phone's Part A. **Not done:** the coordinator's paid runs, the phone's Part B (languages) |
 | The chat → **1.5.0** | **Merged** on branch `chat-integrate` (step 0, chat-server, chat-desktop, chat-phone and every hook-up; not pushed): a chat for each project and one for everything (Hall) on the PC and the phone, in place of Letters; DeepSeek V4 Flash, $1 a day (Settings → Spending, shared); cards for anything that spends; the phone answers by itself with its own DeepSeek key; old letters under "Earlier messages"; the Letters screens deleted. Untried on a real PC and phone; the ten-message real check and the owner's music-player test are still to do |
 | **1.5.0 to 1.7.5** | **Released** (v1.5.0, v1.6.0, v1.6.1, v1.6.3, v1.7.0, v1.7.1, v1.7.3, v1.7.5; v1.7.2 is inside 1.7.3 and v1.7.4 inside 1.7.5; v1.6.2 was never cut, it is inside 1.6.3). 1.5 the chat (in place of Letters), sound, the office, eleven languages; 1.6.0 the asset finder with thumbnails, VoiceStudio first, only some models; 1.6.1 Opus 5.5 at medium effort by default, a refused key or empty account never leaves a job stuck, Fab and VoiceStudio on Tools, full permission (off by default, a hard list in code), card taps answered at once, the live view on Watch, example pictures and the look pictures (the harness's own chrome-headless-shell, never Edge); 1.6.2/1.6.3 the install progress bar, Windows' permission box explained, tools found without a restart, "Make a plug-in", 16 plug-in install failures fixed; 1.7.0 the PC as the main hub (the phone straight to it, GitHub a background copy, one id per tap; `plans/pc-hub.md`); 1.7.1 the gate reads commands like a shell (fewer false cards), builders told what the computer can't do (no emulator, no screen); 1.7.2–1.7.3 short command cards, no stale cards, prompt caching shown and used; 1.7.4 work on the owner's own GitHub repositories; 1.7.5 the office's pictures (Retro Diffusion + GPT image, shipped), the phone in eleven languages, the iPhone page (opt-in, read-only) |
+| **1.7.6 + 1.7.7** | **Merged** (#36; 1.7.6 never cut on its own). Move a project to this PC (`projectmove.py`, hub `bundles/<name>/`), the office art fixed (sheet rows `rows_are`, figures drawn behind desks, `officeart.room_preview` and the room check before "the rest"), the art checker (`harness/visualreview.py`, role `art_critic`, `harness/checklists/`), every DeepSeek model kept but off by default (`harness/modelswitch.py`, Models page, shared with the phone). Art spend: Retro Diffusion $7.65, GPT image $2.76, reviews ~24¢ |
 | Phone ↔ PC sync, This phone | Built and tested with made-up hubs; **never run on real machines** |
 | Engines | MCP tool servers (Unreal, Godot, Blender), the Godot checker – not yet tried with the real programs |
 
 ## 3. What to do next
 
-1. **The owner's PC and phone, through Remote Control** (no folder has been shared in any session so far; ask with
+1. **The owner's PC and phone, through Remote Control** (on 29 November the owner shared folders, but every one came back `not_available` – likely the Claude app needs updating or a restart; ask with
    `list_computer_folders` then `request_computer_folder`). Most of 1.5–1.7 has only run against stand-ins: the PC as
    main hub (Windows' Allow box, the "Connected to your PC" line, a sleeping PC, the background push to the real hub),
    the picture maker's download and pictures, the install bar with real winget output, per-user installs, VoiceStudio
    (the owner has an **AMD** card: voices work, sound effects go on to ElevenLabs), the Fab route, plug-in installs on
    Windows, medium effort accepted by Openference and OpenRouter. `plans/gaps.md` has the full list per release.
-2. **Moving a project to the PC** (branch `v176-move`, being built): then move the Music Player there so the owner finishes it from the app.
-3. **The Music Player** (`MEZTKING`'s test project, built in a cloud session's scratchpad, not on the PC): T19 (the
-   Android wrapper) is done; T20 (the Windows wrapper, needs `npm install` of Electron) and T21 (checks and README) are
-   left, with 97 cents of the owner's $2 allowance (DeepSeek balance $12.60 before, $11.57 after). The owner must tap
-   each command card; answering cards for them is not allowed. Moving a project to another machine is a gap (1.7.x).
+2. **The Music Player** (the owner's test project, bundled into the hub with 1.7.6's move): the owner updates the PC
+   app, opens Music Player → Overview → **Move this project to this PC** → Carry on, and taps the cards. T20 (the
+   Windows wrapper) and T21 (checks, README) are left, about 97 cents of the $2 allowance. Never answer the owner's
+   cards for them.
 3. Known gaps worth doing next (`plans/gaps.md`): a chat line can show twice when the PC kept it and the phone's
    GitHub fallback writes it again (the phone should choose the line's id); plug-ins can't add screens yet (a
-   data-only card format, 1.8); adding a skills repository from its link; the office art (sample at most $1.50, then
-   at most $10, only with the owner's yes); the proof run (at most $3); the iPhone page (Fable's advice and the
+   data-only card format, 1.8); adding a skills repository from its link; the phone's PhoneBrain should follow the DeepSeek
+   switch (1.7.8); a second image model per office piece; Calla's mask vs walk look (~50¢, owner's yes); the proof run (at most $3); the iPhone page (Fable's advice and the
    owner's yes first).
 4. Each release: CLAUDE.md "Releasing". The Windows test job takes about 35 minutes now (limit 75).
 
