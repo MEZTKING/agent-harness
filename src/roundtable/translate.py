@@ -72,7 +72,7 @@ def _values(root: Any) -> dict[str, Any] | None:
 
 def model_for(cfg: Any, root: Any = None) -> Any:
     """The translator: ``translate.model`` if allowed, else the cheapest chat model the project allows (None: none)."""
-    from .harness import makers
+    from .harness import makers, modelswitch
     from .harness.config import ModelRef, section
 
     if cfg is None:
@@ -82,14 +82,18 @@ def model_for(cfg: Any, root: Any = None) -> Any:
     if chosen:
         try:
             ref = ModelRef.parse(chosen)
-            if makers.allowed(values, ref):
+            if makers.allowed(values, ref) and not modelswitch.is_off(ref, cfg):
                 return ref
         except ValueError:
             pass
     from .harness import onlymodels
 
     models = onlymodels.listed(cfg, values, "chat") or [m for m in _chat_models(cfg) if makers.allowed(values, m)]
-    return min(models, key=lambda m: _unit_price(cfg, m)) if models else None
+    models = [m for m in models if not modelswitch.is_off(m, cfg)]  # switched off (DeepSeek by default): never
+    if not models:  # the cheapest on model that suits a translation (GLM-5.3, a Gemini Flash)
+        got = [m for m in modelswitch.candidates(cfg, "translate") if makers.allowed(values, m)]
+        return got[0] if got else None
+    return min(models, key=lambda m: _unit_price(cfg, m))
 
 
 def _language_name(lang: str) -> str:

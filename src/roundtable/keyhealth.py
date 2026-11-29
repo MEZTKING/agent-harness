@@ -189,13 +189,14 @@ def known_refs(cfg: Any) -> list[str]:
 
 def same_model(cfg: Any, ref: Any, home: Path | None = None) -> list[Any]:
     """The same model through the other services the owner has a working key for, direct first."""
+    from .harness import modelswitch
     from .harness.config import ModelRef
 
     want, here = identity(ref), str(ref)
     out = []
     for text in known_refs(cfg):
-        if text == here or identity(text) != want:
-            continue
+        if text == here or identity(text) != want or modelswitch.is_off(text, cfg):
+            continue  # a switched-off route (DeepSeek by default) is never the way round
         try:
             alt = ModelRef.parse(text)
         except ValueError:

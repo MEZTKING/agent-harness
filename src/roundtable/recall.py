@@ -739,15 +739,20 @@ def answer_model(cfg: Any) -> Any:
     from .harness.config import ModelRef
     from .providers.base import Usage
 
+    from .harness import modelswitch
+
     chosen = str(settings(cfg).get("model") or "").strip()
     if chosen:
         try:
-            return ModelRef.parse(chosen)
+            ref = ModelRef.parse(chosen)
+            if not modelswitch.is_off(ref, cfg):
+                return ref
         except ValueError:
             pass
-    models = _chat_models(cfg)
+    models = [m for m in _chat_models(cfg) if not modelswitch.is_off(m, cfg)]  # never a switched-off one
     if not models:
-        return None
+        got = modelswitch.candidates(cfg, "recall")
+        return got[0] if got else None
 
     def price(m: Any) -> float:
         c = cfg.cost(m, Usage(input_tokens=1000, output_tokens=1000))

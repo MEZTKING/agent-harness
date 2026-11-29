@@ -229,6 +229,10 @@ def _info(app, chat: str) -> dict[str, Any]:
 def _usable(cfg, ref) -> bool:
     if ref is None or never(str(ref)):
         return False
+    from .harness import modelswitch
+
+    if modelswitch.is_off(ref, cfg):  # switched off on the Models page (DeepSeek by default, 1.7.7)
+        return False
     return ref.provider in (getattr(cfg, "providers", None) or {}) or ref.provider in getattr(cfg, "_instances", {})
 
 
@@ -251,6 +255,12 @@ def _candidates(cfg) -> list[Any]:
     if getattr(cfg, "chat_role", None) and cfg.chat_role in cfg.roles:
         out += list(cfg.roles[cfg.chat_role].models)
     out.append(ModelRef.parse(DEFAULT_MODEL))
+    try:  # when DeepSeek is switched off: the cheapest on model that suits the chat (GLM-5.3, a Gemini Flash)
+        from .harness import modelswitch
+
+        out += modelswitch.candidates(cfg, "chat")
+    except Exception:  # noqa: BLE001
+        pass
     others = []
     for role in cfg.roles.values():
         if role.kind == "chat":

@@ -788,6 +788,11 @@ def local_snapshot(harness_path: Path | None, home: Path) -> dict[str, Any]:
             from .harness import housestyle
 
             out["style"] = housestyle.clean(custom["style"])
+        from .harness import modelswitch
+
+        sw = modelswitch.clean(custom.get(modelswitch.SECTION))
+        if sw is not None:  # the models switched on or off on the Models page (DeepSeek off by default)
+            out["models_switch"] = sw
         roles = custom.get("roles") or {}
         out["roles"] = {r: {k: v for k, v in (spec or {}).items() if k in ("model", "fallback")}
                         for r, spec in roles.items()}
@@ -850,6 +855,11 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
         from .improve import wallet
 
         out["learning"] = {"allowance_usd_per_week": wallet.clean_allowance(learning["allowance_usd_per_week"])}
+    from .harness import modelswitch
+
+    sw = modelswitch.clean(values.get("models_switch"))
+    if sw is not None:
+        out["models_switch"] = sw
     lang = values.get("language")
     if isinstance(lang, str) and lang.strip():
         from . import words
@@ -888,6 +898,7 @@ def for_apps(shared: dict[str, Any] | None, profiles: list[str]) -> dict[str, An
             "default_profile": shared.get("default_profile"), "profiles": profiles, "roles": roles,
             "style": shared.get("style"), "learning": shared.get("learning"),
             "language": shared.get("language") or "",
+            "models_switch": shared.get("models_switch") or {"on": [], "off": []},
             "updated_at": shared.get("changed_at", ""), "updated_by": shared.get("changed_by_name")
             or shared.get("changed_by", ""), "updated_by_seat": shared.get("changed_by", "")}
 
@@ -933,6 +944,8 @@ def apply_shared(shared: dict[str, Any], harness_path: Path | None, home: Path, 
             custom["default_profile"] = values["default_profile"]
         if "style" in values:
             custom["style"] = {"on": values["style"]["on"], "text": values["style"]["text"]}
+        if "models_switch" in values:  # models switched on or off on another machine
+            custom["models_switch"] = values["models_switch"]
         if json.dumps(custom, sort_keys=True, default=str) != before:
             old = Path(harness_path).parent / "custom.yaml"
             keep = old.read_text(encoding="utf-8") if old.is_file() else None
@@ -1022,7 +1035,8 @@ def change_shared(hub, changes: dict[str, Any], harness_path: Path | None, home:
     """The owner changed shared settings in the app: this machine first, then the hub (last change wins)."""
     current = {**local_snapshot(harness_path, home), **{k: v for k, v in (read_shared(hub) or {}).items()
                                                          if k in ("limits", "autopilot", "default_profile", "roles",
-                                                                  "style", "learning", "language")}}
+                                                                  "style", "learning", "language",
+                                                                  "models_switch")}}
     clean = _clean(changes)
     if "limits" in clean:
         clean["limits"] = {**(current.get("limits") or {}), **clean["limits"]}

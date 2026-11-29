@@ -433,6 +433,9 @@ def judge(cfg: Any, task: Any, prs: list[dict[str, Any]], tests: dict[str, Any] 
         "required": ["verdict", "what_changed", "problems"],
     })
     try:
+        from . import modelswitch
+
+        ref = modelswitch.instead(cfg, ref, "reviewer")  # never a switched-off model (DeepSeek by default)
         resp = cfg.provider(ref.provider).chat(ref.model, JUDGE_SYSTEM, [{"role": "user", "content": content}],
                                                tools=[spec], max_tokens=JUDGE_MAX_TOKENS, options={})
     except Exception as e:  # the model is away or refused: say so, never fail the task

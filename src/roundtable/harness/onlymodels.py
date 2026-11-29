@@ -23,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from . import makers
+from . import makers, modelswitch
 from . import projectsettings as ps
 
 CHAT_TYPES = ("anthropic", "openai_compat", "scripted", "cli", "plugin")
@@ -363,7 +363,7 @@ def view(cfg: Any, root: str | Path | None = None) -> dict[str, Any]:
         except ValueError:
             continue
         choices.append({"ref": text, "label": routing.model_label(text, dict(cfg.providers)), "kind": job_kind(cfg, ref)
-                        or "chat", "sees": sees(cfg, ref), **_price(cfg, ref)})
+                        or "chat", "sees": sees(cfg, ref), "off": modelswitch.is_off(ref, cfg), **_price(cfg, ref)})
     names = chosen(values)
     words = ("Any model may work on it." if not names else
              f"Only {names[0]} works on it." if len(names) == 1 else f"Only these {len(names)} models work on it.")
