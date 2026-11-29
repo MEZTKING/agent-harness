@@ -32,10 +32,10 @@ import ntpath
 import os
 import re
 import secrets
-import shlex
+import tempfile
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Any, Callable
 
@@ -126,21 +126,313 @@ def normalise(command: str) -> str:
     return " ".join(command.split())
 
 
-_SPLIT = re.compile(r"\|\||&&|;|\r?\n|(?<![>&<|])\|(?![|&])|(?<![>&<0-9])&(?![>&0-9])")
+def segments(command: str, _depth: int = 0) -> list[str]:
+    """The simple commands in a line (split at ; && || | & and new lines outside quotes, 1.7.1), then the
+    commands inside each one's ``$( … )`` and backticks, and a here-document fed to a shell."""
+    out: list[str] = []
+    for c in parse(command):
+        if c.group:
+            continue
+        if c.text:
+            out.append(c.text)
+        if _depth < 3:
+            for s in c.subs:
+                out.extend(segments(s, _depth + 1))
+            name, args = program(c.words)
+            if name in _SHELLS:
+                for h in c.heredocs:
+                    out.extend(segments(h, _depth + 1))
+                code = _shell_code(args)
+                if code is not None:
+                    out.extend(segments(code, _depth + 1))
+    return out
 
 
-def segments(command: str) -> list[str]:
-    """The simple commands in a line: split at ; && || | & and new lines (quotes aren't followed)."""
-    return [s.strip() for s in _SPLIT.split(command) if s and s.strip()]
+def _shell_code(args: list[str]) -> str | None:
+    """What ``bash -c '…'`` (``sh -ec``, ``bash -lc``) runs; None when it isn't given code."""
+    for k, a in enumerate(args):
+        if re.fullmatch(r"-[a-zA-Z]*c[a-zA-Z]*", a):
+            return args[k + 1] if k + 1 < len(args) else ""
+        if not a.startswith("-"):
+            return None
+    return None
 
 
 def tokens(seg: str) -> list[str]:
-    try:
-        if "\\" in seg:  # Windows paths: keep the backslashes, drop the quotes
-            return [t.strip("\"'") for t in shlex.split(seg, posix=False)]
-        return shlex.split(seg, posix=True)
-    except ValueError:
-        return [t.strip("\"'") for t in seg.split()]
+    """The words of a simple command, quotes taken off; redirects (``> x``, ``2>&1``) aren't words."""
+    return [w for c in parse(seg) if not c.group for w in c.words]
+
+
+@dataclass
+class Simple:
+    """One simple command of a line, read the way a shell reads it (1.7.1)."""
+
+    text: str  # its own part of the line (without a here-document's lines)
+    words: list[str]  # quotes taken off; ``$( … )`` kept as written
+    writes: list[str] = field(default_factory=list)  # files a redirect writes (> x, >> x, &> x, 2> x)
+    subs: list[str] = field(default_factory=list)  # the commands inside ``$( … )``, backticks, ``<( … )``
+    heredocs: list[str] = field(default_factory=list)  # the lines a ``<<EOF`` feeds it
+    group: str = ""  # "(" or ")": where a subshell starts or ends (no words then)
+
+
+_ESCAPABLE = set(" \t\n\"'$`;&|<>()*?[]{}#~=%!")
+_SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "source", "."}
+_WINDOWSY = re.compile(r"(^|[\s\"'=])[A-Za-z]:\\|\\\\|(^|\s)(cmd|powershell|pwsh)(\.exe)?\b|\$env:", re.I)
+
+
+def _closing(line: str, i: int, windows: bool) -> int:
+    """Index just past the ``)`` that closes the ``(`` at ``i`` (quotes and nesting followed)."""
+    depth, n = 0, len(line)
+    while i < n:
+        c = line[i]
+        if c == "\\" and not windows:
+            i += 2
+            continue
+        if c == "'":
+            j = line.find("'", i + 1)
+            i = n if j < 0 else j + 1
+            continue
+        if c == '"':
+            i += 1
+            while i < n and line[i] != '"':
+                i += 2 if line[i] == "\\" and not windows else 1
+            i += 1
+            continue
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def _subs_in(text: str) -> list[str]:
+    """The ``$( … )`` and backtick commands in text a shell expands (an unquoted here-document)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("$((", i):
+            i = _closing(text, i + 1, False)
+        elif text.startswith("$(", i):
+            j = _closing(text, i + 1, False)
+            out.append(text[i + 2:j - 1])
+            i = j
+        elif text[i] == "`":
+            j = text.find("`", i + 1)
+            j = n if j < 0 else j
+            out.append(text[i + 1:j])
+            i = j + 1
+        else:
+            i += 2 if text[i] == "\\" else 1
+    return out
+
+
+def parse(line: str) -> list[Simple]:
+    """The simple commands of a command line, in order: split at ``;`` ``&&`` ``||`` ``|`` ``&`` and new lines
+    outside quotes, with each one's redirects, its ``$( … )`` and backtick commands and its here-documents
+    apart. Not a whole shell: enough to tell a ``>`` in a quoted string from a real one."""
+    windows = bool(_WINDOWSY.search(line))  # cmd and PowerShell: a backslash is part of a path, a backtick isn't a command
+    out: list[Simple] = []
+    n = len(line)
+    i = 0
+    start = 0
+    words: list[str] = []
+    writes: list[str] = []
+    subs: list[str] = []
+    word: list[str] | None = None
+    quoted = False
+    redirect = ""  # what the next word is for: "write", "read", "dup", "here", "here-"
+    pending: list[tuple[str, bool, Simple | None, bool]] = []  # here-documents: their lines come after the new line
+
+    def end_word() -> None:
+        nonlocal word, quoted, redirect
+        if word is None:
+            return
+        w = "".join(word)
+        if redirect == "write":
+            writes.append(w)
+        elif redirect in ("here", "here-"):
+            pending.append((w, redirect == "here-", None, quoted))
+        elif redirect == "dup":
+            if not re.fullmatch(r"\d*-?", w):
+                writes.append(w)  # >&file: both outputs to a file
+        elif redirect == "read":
+            pass
+        else:
+            words.append(w)
+        word, quoted, redirect = None, False, ""
+
+    def end_cmd(upto: int) -> None:
+        nonlocal words, writes, subs, start
+        end_word()
+        if words or writes or subs or any(p[2] is None for p in pending):
+            cmd = Simple(line[start:upto].strip(), words, writes, subs)
+            out.append(cmd)
+            for k, p in enumerate(pending):
+                if p[2] is None:
+                    pending[k] = (p[0], p[1], cmd, p[3])
+        words, writes, subs = [], [], []
+        start = upto
+
+    def add(text: str) -> None:
+        nonlocal word
+        if word is None:
+            word = []
+        word.append(text)
+
+    def sub(inner: str) -> None:
+        subs.append(inner)
+
+    while i < n:
+        c = line[i]
+        if c in " \t\r":
+            end_word()
+            i += 1
+        elif c == "\n":
+            end_cmd(i)
+            i += 1
+            for delim, tabs, cmd, plain in pending:  # the here-documents' lines, up to their end words
+                body = []
+                while i < n:
+                    j = line.find("\n", i)
+                    j = n if j < 0 else j
+                    row = line[i:j]
+                    i = j + 1
+                    if (row.lstrip("\t") if tabs else row).rstrip("\r") == delim:
+                        break
+                    body.append(row)
+                if cmd is not None:
+                    cmd.heredocs.append("\n".join(body))
+                    if not plain and not windows:  # <<EOF (not <<'EOF'): a $( … ) in its lines still runs
+                        cmd.subs.extend(_subs_in("\n".join(body)))
+            pending.clear()
+            i = min(i, n)
+            start = i
+        elif c == "#" and word is None:  # a comment, to the end of the line
+            end_cmd(i)
+            j = line.find("\n", i)
+            i = start = n if j < 0 else j
+        elif c == "'":
+            j = line.find("'", i + 1)
+            j = n if j < 0 else j
+            add(line[i + 1:j])
+            quoted = True
+            i = j + 1
+        elif c == '"':
+            add("")
+            quoted = True
+            i += 1
+            while i < n and line[i] != '"':
+                d = line[i]
+                if d == "\\" and not windows and i + 1 < n and line[i + 1] in '$`"\\\n':
+                    add(line[i + 1] if line[i + 1] != "\n" else "")
+                    i += 2
+                elif d == "$" and line.startswith("$((", i):
+                    j = _closing(line, i + 1, windows)
+                    add(line[i:j])
+                    i = j
+                elif d == "$" and line.startswith("$(", i):
+                    j = _closing(line, i + 1, windows)
+                    add(line[i:j])
+                    sub(line[i + 2:j - 1])
+                    i = j
+                elif d == "`" and not windows:
+                    j = line.find("`", i + 1)
+                    j = n if j < 0 else j
+                    add(line[i:j + 1])
+                    sub(line[i + 1:j])
+                    i = j + 1
+                else:
+                    add(d)
+                    i += 1
+            i += 1
+        elif c == "\\" and not windows:
+            if i + 1 < n and line[i + 1] == "\n":
+                i += 2  # a line carried on
+            elif i + 1 < n and line[i + 1] in _ESCAPABLE:
+                add(line[i + 1])
+                quoted = True
+                i += 2
+            else:
+                add("\\")
+                i += 1
+        elif c == "$" and line.startswith("$((", i):
+            j = _closing(line, i + 1, windows)
+            add(line[i:j])
+            i = j
+        elif c == "$" and line.startswith("$(", i):
+            j = _closing(line, i + 1, windows)
+            add(line[i:j])
+            sub(line[i + 2:j - 1])
+            i = j
+        elif c == "$" and line.startswith("${", i):
+            j = line.find("}", i)
+            j = n - 1 if j < 0 else j
+            add(line[i:j + 1])
+            i = j + 1
+        elif c == "`" and not windows:
+            j = line.find("`", i + 1)
+            j = n if j < 0 else j
+            add(line[i:j + 1])
+            sub(line[i + 1:j])
+            i = j + 1
+        elif c in "<>" and i + 1 < n and line[i + 1] == "(" and not windows:
+            j = _closing(line, i + 1, windows)  # <( … ) / >( … ): a command whose output is a file name
+            add(line[i:j])
+            sub(line[i + 2:j - 1])
+            i = j
+        elif c in "<>":
+            if word is not None and not quoted and "".join(word).isdigit():
+                word, quoted = None, False  # 2> : the number is which output, not a word
+            else:
+                end_word()
+            if line.startswith(">>", i):
+                redirect, i = "write", i + 2
+            elif line.startswith(">|", i):
+                redirect, i = "write", i + 2
+            elif line.startswith(">&", i):
+                redirect, i = "dup", i + 2
+            elif c == ">":
+                redirect, i = "write", i + 1
+            elif line.startswith("<<<", i):
+                redirect, i = "read", i + 3
+            elif line.startswith("<<-", i):
+                redirect, i = "here-", i + 3
+            elif line.startswith("<<", i):
+                redirect, i = "here", i + 2
+            elif line.startswith("<>", i):
+                redirect, i = "write", i + 2
+            elif line.startswith("<&", i):
+                redirect, i = "dup", i + 2
+            else:
+                redirect, i = "read", i + 1
+        elif c == "&" and line.startswith("&>", i):
+            end_word()
+            redirect = "write"
+            i += 3 if line.startswith("&>>", i) else 2
+        elif c in ";&|":
+            end_cmd(i)
+            i += 2 if line[i:i + 2] in ("&&", "||", "|&", ";;") else 1
+            start = i
+        elif c == "(" and word is None:
+            end_cmd(i)
+            out.append(Simple("(", [], group="("))
+            i += 1
+            start = i
+        elif c == ")" and (word is None or "(" not in "".join(word)):
+            end_cmd(i)
+            out.append(Simple(")", [], group=")"))
+            i += 1
+            start = i
+        else:
+            add(c)
+            i += 1
+    end_cmd(n)
+    for _delim, _tabs, cmd, _plain in pending:  # a here-document with nothing after it
+        if cmd is not None:
+            cmd.heredocs.append("")
+    return out
 
 
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -150,7 +442,8 @@ _WRAPPERS = {"env", "nohup", "time", "command", "exec", "nice", "ionice", "stdbu
 def program(toks: list[str]) -> tuple[str, list[str]]:
     """The program a simple command starts (lower case, no .exe) and its arguments, past `FOO=1`, env, nohup."""
     i = 0
-    while i < len(toks) and (_ASSIGN.match(toks[i]) or toks[i].lower() in _WRAPPERS):
+    while i < len(toks) and (_ASSIGN.match(toks[i]) or toks[i].lower() in _WRAPPERS or toks[i] in ("{", "!")
+                             or re.fullmatch(r"[\w.-]+\(\)", toks[i])):  # { …; }, ! cmd, f() { …; }
         if toks[i].lower() == "timeout" and i + 1 < len(toks) and re.fullmatch(r"[\d.]+[smhd]?", toks[i + 1]):
             i += 1
         i += 1
@@ -199,6 +492,7 @@ _HARMLESS = {"/dev/null", "nul", "/dev/stdout", "/dev/stderr", "con", "$null", "
 
 
 _AWAY = Path("/\0away")  # a command's current folder after `cd` somewhere that can't be read (cd ~, cd $X)
+_PWD = re.compile(r"^(\$\(\s*pwd\s*\)|\$\{PWD\}|\$PWD(?![A-Za-z0-9_])|`\s*pwd\s*`)((?:[/\\].*)?)$")
 
 
 def where(path: str, root: Path | None, base: Path | None = None) -> str:
@@ -209,6 +503,11 @@ def where(path: str, root: Path | None, base: Path | None = None) -> str:
     p = path.strip("\"'")
     if not p or p.lower() in _HARMLESS:
         return "inside"
+    here = _PWD.match(p)
+    if here:  # $(pwd)/x, "$PWD"/x: the folder the command is in (1.7.1)
+        if base is _AWAY:
+            return "unknown"
+        p = str(base if base is not None else root if root is not None else Path.cwd()) + here.group(2)
     if p.startswith("~") or re.match(r"^(\$\{?HOME\b|%USERPROFILE%|%HOMEPATH%|\$env:)", p, re.I):
         return "outside"
     if p.startswith("$") or p.startswith("%"):
@@ -234,7 +533,13 @@ def where(path: str, root: Path | None, base: Path | None = None) -> str:
         return "unknown"
     if full == r:
         return "project"
-    return "inside" if r in full.parents else "outside"
+    if r in full.parents:
+        return "inside"
+    try:  # the project reached by another name (a linked folder): the same place is inside (1.7.1)
+        real, rr = Path(os.path.realpath(full)), Path(os.path.realpath(r))
+    except (OSError, ValueError):
+        return "outside"
+    return "project" if real == rr else "inside" if rr in real.parents else "outside"
 
 
 _WIN_SWITCH = re.compile(r"^/[A-Za-z?]{1,2}(:\S*)?$")
@@ -306,15 +611,16 @@ _DOWNLOAD_RUN = re.compile(
     r"\b(ba|z)?sh\s+<\(\s*(curl|wget)|\b(iex|invoke-expression)\b|downloadstring\(|"
     r"\bsource\s+<\(\s*(curl|wget)", re.I)
 _SEND = re.compile(r"(^|\s)(-T|--upload-file|-d|--data(-\w+)?|-F|--form|-X\s*(POST|PUT|PATCH|DELETE))(\s|=|$)", re.I)
-_REDIRECT = re.compile(r"(?:^|[^0-9&<>])\d?>>?\|?\s*(\"[^\"]*\"|'[^']*'|[^\s;&|<>]+)")
 _SHELL_INNER = re.compile(r"^\s*(?:\S*[\\/])?(?:ba|z|da|k)?sh(?:\.exe)?\s+(?:-\w*c\w*)\s+(.+)$|"
                           r"^\s*(?:\S*[\\/])?(?:cmd(?:\.exe)?\s+/[ck]|(?:powershell|pwsh)(?:\.exe)?\s+(?:-\w+\s+)*-c(?:ommand)?)\s+(.+)$",
                           re.I | re.S)
 _SCRIPT_EXT = (".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd")
 
 
-def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> list[Finding]:
-    """What makes a command risky, part by part (empty: nothing risky found)."""
+def classify(command: str, root: str | Path | None = None, _depth: int = 0,
+             _cwd: Path | None = None) -> list[Finding]:
+    """What makes a command risky, part by part (empty: nothing risky found). ``_cwd``: where a command inside
+    another one (``$( … )``, ``bash -c``) starts."""
     root = Path(root) if root is not None else None
     whole = normalise(command)
     out: list[Finding] = []
@@ -329,17 +635,42 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
         exact("it downloads a program from the internet and runs it straight away")
     if _SECRETS.search(command):
         exact("it reads saved passwords, keys or logins")
-    cwd: Path | None = None  # where the line is now (None: the project folder); `cd` within the line moves it
+    cwd: Path | None = _cwd  # where the line is now (None: the project folder); `cd` within the line moves it
     stack: list[Path | None] = []
-    for seg in segments(command):
-        inner = _SHELL_INNER.match(seg)
-        if inner and _depth < 3:  # bash -c "…", cmd /c …, powershell -Command "…": read what's inside
-            text = (inner.group(1) or inner.group(2) or "").strip().strip("\"'")
-            for f in classify(text, root, _depth + 1):
-                out.append(Finding(f.reason, whole, True, normalise(seg)) if f.exact else f)
+    groups: list[Path | None] = []  # where the line was when each ( … ) started: a cd inside it ends with it
+
+    def inner(text: str, seg: str, at: Path | None) -> None:
+        for f in classify(text, root, _depth + 1, at):
+            out.append(Finding(f.reason, whole, True, normalise(seg)) if f.exact else f)
+
+    for cmd in parse(command):
+        if cmd.group == "(":
+            groups.append(cwd)
             continue
-        toks = tokens(seg)
+        if cmd.group == ")":
+            cwd = groups.pop() if groups else cwd
+            continue
+        seg = cmd.text
+        if _depth < 3:
+            for text in cmd.subs:  # $( … ) and backticks: each judged as its own command (1.7.1)
+                inner(text, seg, cwd)
+        for target in cmd.writes:
+            w = where(target, root, cwd)
+            if w in ("outside", "unknown"):
+                exact(_writes_to(target, w, cwd), seg)
+        toks = cmd.words
         name, args = program(toks)
+        if name in _SHELLS and _depth < 3:
+            for h in cmd.heredocs:  # bash <<'EOF' … EOF: the lines are commands
+                inner(h, seg, cwd)
+            code = _shell_code(args)
+            if code is not None:  # bash -c "…": read what's inside
+                inner(code, seg, cwd)
+                continue
+        shell = _SHELL_INNER.match(seg)
+        if shell and _depth < 3:  # cmd /c …, powershell -Command "…": read what's inside
+            inner((shell.group(1) or shell.group(2) or "").strip().strip("\"'"), seg, cwd)
+            continue
         if not name:
             continue
         low = [a.lower() for a in args]
@@ -352,10 +683,6 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
             cwd = _moved(cwd, [a for a in args if a.lower() not in ("/d", "-path", "-literalpath")], root)
             continue
 
-        for m in _REDIRECT.finditer(seg):
-            target = m.group(1).strip("\"'")
-            if not target.startswith("&") and where(target, root, cwd) in ("outside", "unknown"):
-                exact(f"it writes to {target}, outside the project", seg)
         if name in ELEVATE or (name in ("start-process", "start") and "runas" in low):
             exact("it runs with administrator rights", seg)
             rest = " ".join(args[1:] if name in ("su",) else args)
@@ -379,24 +706,25 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
                 if w == "project" and name != "find":  # find picks files inside it: that's fine
                     exact("it deletes the whole project", seg)
                 elif w in ("outside", "unknown"):
-                    exact(f"it deletes {p}, outside the project" if w == "outside"
-                          else f"it deletes {p}, and that depends on a setting it can't see", seg)
+                    exact(f"it deletes {p}" + _place(p, w, cwd), seg)
         if name in COPIERS:
             paths = _ps_paths(args) if "-" in name or name in ("cpi", "mi") else _paths(name, args)
             if name == "robocopy":
                 paths = paths[:2]
             moves = name in ("mv", "move", "move-item", "mi")
             for i, p in enumerate(paths if moves else paths[-1:]):
-                if where(p, root, cwd) in ("outside", "unknown"):
+                w = where(p, root, cwd)
+                if w in ("outside", "unknown"):
                     taking = moves and i < len(paths) - 1
-                    exact(f"it {'takes' if taking else 'writes'} {p}, outside the project", seg)
+                    exact(f"it {'takes' if taking else 'writes'} {p}" + _place(p, w, cwd), seg)
         if name in WRITERS:
             paths = _ps_paths(args) if "-" in name or name in ("ni", "sc", "ac") else _paths(name, args)
             if name in ("chmod", "chown", "chgrp") and paths:
                 paths = paths[1:]
             for p in paths:
-                if where(p, root, cwd) in ("outside", "unknown"):
-                    exact(f"it changes {p}, outside the project", seg)
+                w = where(p, root, cwd)
+                if w in ("outside", "unknown"):
+                    exact(f"it changes {p}" + _place(p, w, cwd), seg)
         if name == "git":
             _git(args, seg, exact, prefix)
         if name == "gh":
@@ -416,9 +744,12 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
             exact("it runs commands on another computer", seg)
         if name in ("curl", "wget", "invoke-webrequest", "iwr", "invoke-restmethod", "irm") and _SEND.search(" " + " ".join(args)):
             exact("it sends data from this computer to a website", seg)
-        if name in ("curl", "wget") and any(where(a[a.find("=") + 1:] if "=" in a else a, root, cwd) == "outside"
-                                            for a in _after(args, ("-o", "--output", "-O", "-P", "--output-document"))):
-            exact("it downloads a file to a place outside the project", seg)
+        if name in ("curl", "wget"):
+            outs = [a[a.find("=") + 1:] if "=" in a else a for a in _after(args, ("-o", "--output", "-O", "-P", "--output-document"))]
+            away = [a for a in outs if where(a, root, cwd) == "outside"]
+            if away:
+                exact("it downloads a file to the computer's temporary folder" if all(in_temp(a, cwd) for a in away)
+                      else "it downloads a file to a place outside the project", seg)
         if _depth < 2:
             out.extend(_script(name, args, seg, root, whole))
     seen, unique = set(), []
@@ -433,6 +764,9 @@ def classify(command: str, root: str | Path | None = None, _depth: int = 0) -> l
 def _moved(cwd: Path | None, args: list[str], root: Path | None) -> Path | None:
     """Where ``cd <args>`` leaves the line."""
     target = args[0].strip("\"'") if args else "~"
+    here = _PWD.match(target)
+    if here and cwd is not _AWAY:  # cd "$(pwd)/web"
+        target = str(cwd if cwd is not None else root if root is not None else Path.cwd()) + here.group(2)
     if target in ("-",) or target.startswith(("~", "$", "%")):
         return _AWAY
     if root is None:
@@ -446,6 +780,42 @@ def _moved(cwd: Path | None, args: list[str], root: Path | None) -> Path | None:
         return Path(os.path.normpath(str(Path(target) if target.startswith("/") else start / target.replace("\\", "/"))))
     except (OSError, ValueError):
         return _AWAY
+
+
+_TEMP = re.compile(
+    r"^[/\\](tmp|var[/\\]tmp|private[/\\]tmp|private[/\\]var[/\\]folders|dev[/\\]shm)([/\\]|$)|"
+    r"^(\$\{?(TMPDIR|TEMP|TMP)\}?|%(TEMP|TMP)%|\$env:(TEMP|TMP))([/\\]|$)|"
+    r"^[A-Za-z]:[/\\](Windows[/\\]Temp|Temp|Users[/\\][^/\\]+[/\\]AppData[/\\]Local[/\\]Temp)([/\\]|$)", re.I)
+
+
+def in_temp(path: str, cwd: Path | None = None) -> bool:
+    """Whether a path is in the computer's temporary folder (/tmp, %TEMP%, this computer's own)."""
+    p = path.strip("\"'")
+    if cwd is not None and cwd is not _AWAY and not (p.startswith(("/", "\\", "$", "%", "~")) or _DRIVE.match(p)):
+        p = str(PureWindowsPath(str(cwd)) / p) if _DRIVE.match(str(cwd)) else os.path.join(str(cwd), p)
+    if _TEMP.match(p):
+        return True
+    try:
+        tmp = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+        full = os.path.normcase(os.path.realpath(p)) if os.path.isabs(p) else ""
+    except (OSError, ValueError):
+        return False
+    return bool(full) and (full == tmp or full.startswith(tmp.rstrip(os.sep) + os.sep))
+
+
+def _place(path: str, w: str, cwd: Path | None = None) -> str:
+    """The end of a reason: where a path is, in plain words."""
+    if in_temp(path, cwd):
+        return ", in the computer's temporary folder"
+    return ", outside the project" if w == "outside" else ", and where that is depends on a setting it can't see"
+
+
+def _writes_to(target: str, w: str, cwd: Path | None = None) -> str:
+    if in_temp(target, cwd):
+        return f"it writes to the computer's temporary folder ({target})"
+    if w == "outside":
+        return f"it writes to {target}, outside the project"
+    return f"it writes to {target}, and where that is depends on a setting it can't see"
 
 
 def _after(args: list[str], opts: tuple[str, ...]) -> list[str]:

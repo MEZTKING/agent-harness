@@ -6,6 +6,55 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.7.1: fewer false "Ask me first" cards; builders told what the computer can't do
+
+Asked: on the owner's Music Player run (the builder on a Linux cloud machine) the command cards asked for harmless
+commands – `cd <the project's own full path> && node scripts/make-android-keystore.js; echo "exit=$?"; …` ("it
+writes to /") and `echo "sdk.dir -> $(cat android/local.properties)"` ("it writes to $(cat") – each costing the
+owner a tap or a 30-minute wait; and the builder kept trying to install and start an Android emulator on a machine
+with no /dev/kvm.
+
+Done:
+- `harness/gate.py`: a small shell reader, `parse(line) -> [Simple]` (`Simple`: `text`, `words`, `writes`, `subs`,
+  `heredocs`, `group`; helpers `_closing`, `_subs_in`, `_shell_code`). It follows single and double quotes,
+  backslashes (not on cmd/PowerShell lines, where a backslash is part of a path), `$( … )`, backticks, `<( … )`,
+  `$(( … ))`, `${ … }`, comments, `( … )` subshells, here-documents (`<<'EOF'`, `<<-EOF`; an unquoted one's `$( … )`
+  still counts) and every redirect shape (`>`, `>>`, `>|`, `2>`, `&>`, `&>>`, `>&file`; `2>&1`, `>&2`, `<`, `<<<`
+  write nothing). `segments()` and `tokens()` now use it (the commands inside `$( … )`, `bash -c '…'` and a
+  here-document fed to a shell are segments too); the old `_SPLIT` and `_REDIRECT` regexes are gone, so a `>` in
+  quotes or in `$( … )` is never read as a redirect. `classify(…, _cwd=)` judges each `$( … )`, `bash -c` and shell
+  here-document as its own command from the folder the line is in; a `cd` inside `( … )` ends with it.
+  `where()`: `$(pwd)`, `$PWD`, `${PWD}` and `` `pwd` `` are the folder the command is in (`_PWD`, also in
+  `_moved`); the project reached through a linked folder counts as the project (realpath, only when the plain
+  comparison says outside). The temporary folder (`_TEMP`, `in_temp`: /tmp, /var/tmp, $TMPDIR, %TEMP%, `$env:TEMP`,
+  `…\AppData\Local\Temp`, this computer's own) still asks, with the reason "it writes to the computer's
+  temporary folder (…)" (`_writes_to`, `_place`; the same ending for deleting, copying, changing and downloading).
+  A redirect whose target can't be read (`> "$OUT"`) says "where that is depends on a setting it can't see".
+- `harness/fullperm.py`: `hard_reasons(…, _depth, _cwd)` reads the line with `gate.parse` too (quotes, `$( … )`
+  judged on its own, `bash -c` and here-documents, subshells); a redirect that overwrites something outside the
+  project (not /dev/null, not the temporary folder) is now on the hard list ("delete"), as deleting there already
+  was. `outside_reasons` also counts the new "temporary folder" and "can't see" reasons, so outside words still
+  make those ask.
+- New `harness/machinefacts.py`: `Facts(emulator, screen)`, `probe(os_name, env, dev_kvm)` (Linux only: /dev/kvm
+  usable; DISPLAY or WAYLAND_DISPLAY; Windows and macOS not probed, so nothing is said), `facts()` (once per
+  process), `lines(text, facts, root)`, `brief(...)`. The lines are only said when the work needs them (Android
+  words or an android/ folder or Gradle build; windowed words such as game, app, desktop, Godot): "This computer
+  can't run an Android emulator (no hardware virtualisation): build the APK and run the unit tests only; don't
+  install emulator images or try to start an emulator." and "This computer has no screen (it runs headless): don't
+  start apps that open a window; …". `orchestrator.py`: `_machine_part(text)` and `_goals_text()`; the worker's
+  brief (after WORKER_PARTS, matched on the task's title, description and acceptance and the project's kind) and
+  the planner's job (matched on the owner's goals) carry the block. `tests/conftest.py` gives every test a
+  computer that can do everything, so the requests are the same on any machine (the sweep golden unchanged).
+- Tests: `tests/test_gate.py` (the harmless shapes, real writes outside, the temporary folder's words, Windows
+  roots, a linked project folder, the reader itself), `tests/test_machinefacts.py`.
+
+Decided: the temporary folder keeps asking (not loosened); fullperm's text-wide word lists (`/etc/`, `keystore`)
+are left as they were – they read the whole text on purpose. Loop keywords (`then`, `do`) are still not read as
+wrappers: reading them would add new cards for `for f in …; do rm "$f"; done`.
+
+Open: the exact "/" in the owner's first card wasn't reproduced from the shortened command; the likeliest cause, a
+`>` inside a quoted `echo`, is fixed and tested. Windows' emulator acceleration (WHPX / Hyper-V) isn't probed.
+
 ## 2026-11-29 – 1.7.0: the PC as the main hub
 
 Asked (the owner): "can we use my phone as the hub, would that be faster (and pc main if its one)", then "Yes, PC
