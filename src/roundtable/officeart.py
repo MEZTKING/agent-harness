@@ -121,6 +121,8 @@ def quote(provider) -> dict[str, Any]:
     known = _known_styles(provider)
     priced: list[dict[str, Any]] = []
     for p in manifest():
+        if known is not None and p["style"] not in known and "rd_" + p["style"] in known:
+            p["style"] = "rd_" + p["style"]  # Retro Diffusion put "rd_" in front of its older style names (Nov 2026)
         if known is not None and p["style"] not in known:
             out["problems"].append({"id": p["id"], "why": f"Retro Diffusion doesn't offer the style {p['style']!r} any more."})
             continue
@@ -296,6 +298,34 @@ def _write_piece(out: Path, piece: dict[str, Any], data: bytes, ext: str) -> str
     return name
 
 
+def _input_from(piece: dict[str, Any], out: Path, files: dict[str, str] | None) -> dict[str, Any]:
+    """A piece drawn from another piece's first frame (``from: {piece}``), so a figure's working animation shows the
+    same figure as its walk (the sample of 29 November 2026 drew a different person in a painted room otherwise).
+    The frame is centred on a see-through canvas of the piece's size and sent as Retro Diffusion's input image."""
+    src = (piece.get("from") or {}).get("piece")
+    f = _find(out, src, files) if src else None
+    if f is None:
+        return {}
+    import base64
+    import io
+
+    from PIL import Image
+
+    im = Image.open(f).convert("RGBA")
+    sheet = next((p.get("sheet") for p in manifest() if p["id"] == src), None) or {"cols": 1, "rows": 1}
+    fw, fh = im.width // int(sheet.get("cols") or 1), im.height // int(sheet.get("rows") or 1)
+    cell = im.crop((0, 0, fw, fh))
+    w, h = int(piece["width"]), int(piece["height"])
+    k = max(1, min(w // max(fw, 1), h // max(fh, 1)))
+    if k > 1:
+        cell = cell.resize((fw * k, fh * k), Image.NEAREST)
+    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    canvas.paste(cell, ((w - cell.width) // 2, (h - cell.height) // 2), cell)
+    buf = io.BytesIO()
+    canvas.save(buf, "PNG")
+    return {"input_image": base64.b64encode(buf.getvalue()).decode("ascii")}
+
+
 def _one(provider, piece: dict[str, Any], est: float, out: Path, spent_file: Path, stage: str,
          cap: float) -> tuple[str, Any]:
     """Make one piece: reserve, call, settle; a failed call is released and tried once more.
@@ -307,7 +337,9 @@ def _one(provider, piece: dict[str, Any], est: float, out: Path, spent_file: Pat
         except OfficeCapReached as e:
             return "skipped", str(e)
         try:
-            data, ext, usage = provider.generate(piece["style"], piece["prompt"], {"style": piece["style"], **_opts(piece)})
+            extra = _input_from(piece, out, state(spent_file).get("files"))
+            data, ext, usage = provider.generate(piece["style"], piece["prompt"],
+                                                 {"style": piece["style"], **_opts(piece), **extra})
         except Exception as e:  # noqa: BLE001 - refused or failed: nothing charged, try once more
             release(spent_file, token)
             why = str(e)[:200]

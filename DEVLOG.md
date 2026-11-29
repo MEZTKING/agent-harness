@@ -6,6 +6,11 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – The office art: renamed styles, the working figure drawn from its own walk
+
+- Asked (owner): "Do … the office art sample and the rest". The quote first: Retro Diffusion now names its animation styles with `rd_` in front (`rd_animation__four_angle_walking`, `rd_animation__any_animation`, the latter 64×64 only). The manifest uses the new names (work pieces 64×64; office.js scales a frame to its draw box), and `officeart.quote` takes the `rd_` name when only that is offered. Quote: $3.90 in all ($0.70 sample, $3.20 rest).
+- Sample ($0.70): good wall, desk, shelf and walk; the working animation was another person in a painted room, the tick faint. Fixed: a work piece has `from: {piece: <agent>-walk}` – `officeart._input_from` sends the walk's first frame as the input image, `remove_bg`; a bolder tick prompt. Remade maelin-work ($0.25) and bubble-tick ($0.06): the same figure now. Spent $1.01 of the $10 cap. The rest waits for the owner's yes to the new sheet.
+
 ## 2026-11-29 – Two timing-tight PC-main tests loosened (1.7.4's release run)
 
 - `test_writes_are_kept_at_once_and_pushed_together` used a 0.3 s quiet window; on Windows CI each git write took longer, so the push went before the third write and the release run (v1.7.4) stopped. Now 3 s (at most 30 s), waiting up to 20 s. Earlier today `test_the_phones_github_copy_of_a_tap_the_pc_already_did_is_skipped` was made to wait for the first reply. Neither was a fault in the app.

@@ -404,7 +404,7 @@
       "id": "maelin-walk",
       "file": "maelin-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The planner: a calm thoughtful planner with long silver hair and a softly glowing folded map. A four-way walk cycle: down, left, right, up.",
@@ -432,13 +432,14 @@
       "id": "maelin-work",
       "file": "maelin-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The planner: a calm thoughtful planner with long silver hair and a softly glowing folded map, sitting at work, facing down: unrolls a glowing map on the desk and points at it, thinking. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The planner: a calm thoughtful planner with long silver hair and a softly glowing folded map, sitting at work, facing down: unrolls a glowing map on the desk and points at it, thinking. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "sample",
       "sheet": {
@@ -449,13 +450,16 @@
         48,
         48
       ],
-      "agent": "maelin"
+      "agent": "maelin",
+      "from": {
+        "piece": "maelin-walk"
+      }
     },
     {
       "id": "torvic-walk",
       "file": "torvic-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The builder: a steady practical builder with a short beard, rolled sleeves and a small glowing tool. A four-way walk cycle: down, left, right, up.",
@@ -483,13 +487,14 @@
       "id": "torvic-work",
       "file": "torvic-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The builder: a steady practical builder with a short beard, rolled sleeves and a small glowing tool, sitting at work, facing down: types fast at a keyboard and taps with a small glowing tool. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The builder: a steady practical builder with a short beard, rolled sleeves and a small glowing tool, sitting at work, facing down: types fast at a keyboard and taps with a small glowing tool. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "sheet": {
@@ -500,13 +505,16 @@
         48,
         48
       ],
-      "agent": "torvic"
+      "agent": "torvic",
+      "from": {
+        "piece": "torvic-walk"
+      }
     },
     {
       "id": "ondra-walk",
       "file": "ondra-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The checker: a sharp watchful checker with short dark hair, round glasses and a magnifying glass. A four-way walk cycle: down, left, right, up.",
@@ -534,13 +542,14 @@
       "id": "ondra-work",
       "file": "ondra-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The checker: a sharp watchful checker with short dark hair, round glasses and a magnifying glass, sitting at work, facing down: looks closely through a magnifying glass and ticks a list. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The checker: a sharp watchful checker with short dark hair, round glasses and a magnifying glass, sitting at work, facing down: looks closely through a magnifying glass and ticks a list. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "sheet": {
@@ -551,13 +560,16 @@
         48,
         48
       ],
-      "agent": "ondra"
+      "agent": "ondra",
+      "from": {
+        "piece": "ondra-walk"
+      }
     },
     {
       "id": "kestrel-walk",
       "file": "kestrel-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf. A four-way walk cycle: down, left, right, up.",
@@ -585,13 +597,14 @@
       "id": "kestrel-work",
       "file": "kestrel-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf, sitting at work, facing down: reads a page, tilts its head and writes a short note. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf, sitting at work, facing down: reads a page, tilts its head and writes a short note. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "sheet": {
@@ -602,13 +615,16 @@
         48,
         48
       ],
-      "agent": "kestrel"
+      "agent": "kestrel",
+      "from": {
+        "piece": "kestrel-walk"
+      }
     },
     {
       "id": "calla-walk",
       "file": "calla-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The designer: an elegant designer with a neat bun and a colour swatch fan. A four-way walk cycle: down, left, right, up.",
@@ -636,13 +652,14 @@
       "id": "calla-work",
       "file": "calla-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The designer: an elegant designer with a neat bun and a colour swatch fan, sitting at work, facing down: fans out colour swatches and holds one up to compare. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The designer: an elegant designer with a neat bun and a colour swatch fan, sitting at work, facing down: fans out colour swatches and holds one up to compare. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "sheet": {
@@ -653,13 +670,16 @@
         48,
         48
       ],
-      "agent": "calla"
+      "agent": "calla",
+      "from": {
+        "piece": "calla-walk"
+      }
     },
     {
       "id": "pell-walk",
       "file": "pell-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The artist: a dreamy gentle artist with a beret and a paintbrush. A four-way walk cycle: down, left, right, up.",
@@ -687,13 +707,14 @@
       "id": "pell-work",
       "file": "pell-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The artist: a dreamy gentle artist with a beret and a paintbrush, sitting at work, facing down: paints small strokes on a little canvas on an easel. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The artist: a dreamy gentle artist with a beret and a paintbrush, sitting at work, facing down: paints small strokes on a little canvas on an easel. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "sheet": {
@@ -704,13 +725,16 @@
         48,
         48
       ],
-      "agent": "pell"
+      "agent": "pell",
+      "from": {
+        "piece": "pell-walk"
+      }
     },
     {
       "id": "helper-a-walk",
       "file": "helper-a-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a hooded indigo jacket, no face details. A four-way walk cycle: down, left, right, up.",
@@ -739,13 +763,14 @@
       "id": "helper-a-work",
       "file": "helper-a-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a hooded indigo jacket, no face details, sitting at work facing down, typing at a keyboard. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a hooded indigo jacket, no face details, sitting at work facing down, typing at a keyboard. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "trim": 6,
@@ -757,13 +782,16 @@
         48,
         48
       ],
-      "agent": "helper-a"
+      "agent": "helper-a",
+      "from": {
+        "piece": "helper-a-walk"
+      }
     },
     {
       "id": "helper-b-walk",
       "file": "helper-b-walk.png",
       "kind": "walk",
-      "style": "animation__four_angle_walking",
+      "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
       "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a violet jumper with a small ember badge, no face details. A four-way walk cycle: down, left, right, up.",
@@ -792,13 +820,14 @@
       "id": "helper-b-work",
       "file": "helper-b-work.png",
       "kind": "work",
-      "style": "animation__any_animation",
-      "width": 48,
-      "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a violet jumper with a small ember badge, no face details, sitting at work facing down, typing at a keyboard. A short seamless loop.",
+      "style": "rd_animation__any_animation",
+      "width": 64,
+      "height": 64,
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. a plain helper in a violet jumper with a small ember badge, no face details, sitting at work facing down, typing at a keyboard. The same figure as the input picture, alone, nothing drawn around it. A short seamless loop.",
       "options": {
         "return_spritesheet": true,
-        "frames_duration": 4
+        "frames_duration": 4,
+        "remove_bg": true
       },
       "stage": "rest",
       "trim": 4,
@@ -810,7 +839,10 @@
         48,
         48
       ],
-      "agent": "helper-b"
+      "agent": "helper-b",
+      "from": {
+        "piece": "helper-b-walk"
+      }
     },
     {
       "id": "bubble-asleep",
@@ -853,7 +885,7 @@
       "style": "rd_plus__ui_element",
       "width": 32,
       "height": 32,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. An icon: a small speech bubble with a green tick mark, dark outline, see-through background.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. An icon: a small white speech bubble with a big bold bright green tick mark filling it, dark outline, see-through background.",
       "options": {
         "remove_bg": true
       },
