@@ -68,6 +68,7 @@ class Usage:
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     cost_usd: float | None = None
+    cache_write_1h_tokens: int = 0
 
 
 @dataclass

@@ -25,8 +25,8 @@ function styles() {
   if (typeof document === "undefined" || document.getElementById("cache-style")) return;
   document.head.append(h("style", { id: "cache-style" }, `
 .cache-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0; font-size: 0.92em; }
-.cache-line .cache-dot { color: var(--color-ok, #6fcf97); }
-.cache-line .cache-saved { color: var(--color-ok, #6fcf97); }
+.cache-line .cache-dot { color: var(--color-good); }
+.cache-line .cache-saved { color: var(--color-good); }
 .cache-line details:not([open]) summary { font-weight: normal; color: var(--color-muted, inherit); font-size: 0.92em; }
 .cache-line details[open] { flex-basis: 100%; } .cache-line details ul { margin: 4px 0 0 18px; padding: 0; }
 .cache-box:empty { display: none; }`));
