@@ -671,7 +671,8 @@ class AutoSync:
             if listening:
                 from ..remote import process
 
-                process(cfg, self.app.hub, background=True, log=lambda s: None)  # commands from the phone
+                process(cfg, self.app.hub, background=True, log=lambda s: None,  # commands from the phone
+                        ops_home=getattr(getattr(self.app, "phone", None), "home", None))  # the taps already done
                 from .. import chat as chatmod
 
                 chatmod.drain(self.app)  # waiting chat messages this machine can answer
