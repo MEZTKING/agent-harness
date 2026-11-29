@@ -84,27 +84,27 @@
     "desk": [
       [
         120,
-        86
+        96
       ],
       [
         192,
-        86
+        96
       ],
       [
         264,
-        86
+        96
       ],
       [
         120,
-        126
+        136
       ],
       [
         192,
-        126
+        136
       ],
       [
         264,
-        126
+        136
       ]
     ],
     "shelf": [
@@ -268,7 +268,7 @@
       "style": "rd_core__topdown",
       "width": 64,
       "height": 64,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small office desk with a glowing violet computer screen and a keyboard, seen from the front and above, see-through background.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. An EMPTY small office desk with NOBODY at it – no person, no character, no chair. Seen straight from the front: on the desk top, a computer monitor seen squarely from BEHIND – a plain dark rectangular monitor back on a short stand, centred, its screen facing away from us so no screen is visible, with a soft violet glow spilling around its edges. A keyboard is hidden behind the monitor. Plain front panel of the desk with drawers facing us. Nothing else. See-through background.",
       "options": {
         "remove_bg": true
       },

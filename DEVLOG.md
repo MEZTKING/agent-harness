@@ -6,6 +6,10 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – The office's desks face the people at them
+
+- The owner: "Make sure the monitor is facing the correct way as well." The figures sit behind the desks facing us, so the monitors must face away. The desk remade with GPT's image model (two tries, $0.46: the first drew a person at the desk): an empty desk with the monitor seen from behind. The desk spots lowered so the desk hides the figure from the chest down. Checked on `officeart.room_preview`.
+
 ## 2026-11-29 – The office's working figures: a stack of frames on a desk (the owner's screenshot) and how it's caught now
 
 - Seen by the owner on 1.7.5: a working figure drawn as a stack of frames. Cause: Retro Diffusion's `rd_animation__any_animation` returns a 4×4 sheet of 64-pixel frames; the manifest still said one row of 4, and `office.js` only stepped row 0. Fixed: `sheet: {cols: 4, rows: 4}` and the work loop steps all 16 frames.
