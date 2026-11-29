@@ -99,7 +99,9 @@ def test_pack_publish_take_on_another_machine(two, monkeypatch):
     assert "harness/try" in branches
     assert not (dest / ".harness" / "worktrees").exists()
     assert (dest / ".harness" / "tasks.json").is_file() and (dest / ".harness" / "moved.json").is_file()
-    assert str(dest) in (dest / ".harness" / "events.jsonl").read_text(encoding="utf-8")  # paths re-pointed
+    events = (dest / ".harness" / "events.jsonl").read_text(encoding="utf-8")
+    # paths re-pointed (in a JSON file a Windows path's backslashes are written doubled)
+    assert str(dest) in events or json.dumps(str(dest))[1:-1] in events
     assert str(two["root"]) not in (dest / ".harness" / "events.jsonl").read_text(encoding="utf-8")
     # the PC's lab has it, and the claim says the PC holds it now
     from roundtable.improve.lab import Lab
