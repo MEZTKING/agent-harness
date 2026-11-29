@@ -103,7 +103,7 @@ def start(app, b: dict[str, Any]) -> dict[str, Any]:
     """A new project, with the draft's files attached to the idea first (so the planner's very first call has
     them): from the wizard's answers ({wizard}) or typed ({dir, goal, approve, references}). The same steps as
     the server's own starts (POST /api/asks {wizard}, POST /api/projects)."""
-    from ..asks import apply_wizard_kind, wizard_project
+    from ..asks import apply_wizard_kind, fetch_existing, wizard_project
     from ..harness.orchestrator import HarnessError
     from .server import ApiError, _lines
 
@@ -125,12 +125,13 @@ def start(app, b: dict[str, Any]) -> dict[str, Any]:
         path = (path if path.is_absolute() else app.projects_dir / path).resolve()
         if (path / ".harness/project.json").exists():
             raise ApiError(f"{path} already has a project. Open it and add a new goal there instead.")
-        w = {"goal": goal, "references": _lines(b.get("references")), "profile": None, "look": None}
+        w = {"goal": goal, "references": _lines(b.get("references")), "profile": None, "look": None, "clone": None}
         approve = bool(b.get("approve", True))
     items = att.claim(d, path, "goal", _settings(app), goal_index=0)
     goal = w["goal"] + (f"\n(The owner attached: {att.names_line(items)}.)" if items else "")
 
     def run(job):
+        fetch_existing(w, job)  # "Work on something I already have → From GitHub": fetched first (1.7.4)
         orch = app._orch(cfg, path, job)
         orch.start(goal, require_approval=approve, references=w["references"])
         apply_wizard_kind(orch, w)  # the wizard's "What do you want to make?" (kinds)

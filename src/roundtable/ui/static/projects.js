@@ -4,6 +4,7 @@ import { composer } from "./compose.js";
 import { askCard } from "./asks.js";
 import { whereWords, loadMachines } from "./machines.js";
 import { t as wt } from "./words.js";
+import { existingChooser } from "./repos.js";
 
 const FILTERS = [["all", "All", "Every project"], ["needs", "Needs you", "Projects with something waiting for you"],
   ["building", "Building", "Projects being built now"], ["done", "Finished", "Projects that are finished"],
@@ -58,7 +59,8 @@ function row(s, x) {
 export async function viewNew() {
   if (!S.ov.harness) return page("New project", null, card("The harness can't build on this computer yet",
     h("p", {}, "Its settings are missing or have a problem. Open Settings to set it up, then come back."), h("a", { class: "btn primary", href: "#/settings" }, "Open Settings")));
-  const w = await get("/api/asks?wizard=1");
+  let w = await get("/api/asks?wizard=1");
+  let mine = null;  // "Work on something I already have" (1.7.4): {path, repo, name}
   const withFiles = await has("/api/attach/start");  // the message box (compose.js): pictures and files with the idea
   const pictures = withFiles ? composer({ key: "new-idea", textless: true, label: "Pictures or files for your idea" }) : null;
   const answers = {};
@@ -95,14 +97,29 @@ export async function viewNew() {
         } catch (e) { toast(e.message, true); ev.currentTarget.disabled = false; }
       } }, h("b", {}, h("kbd", {}, 1), h("span", { class: "grow" }, "Make the plan"), h("span", { class: "rec-mark" }, "Recommended")), h("span", {}, "You'll see it, with its questions, in a minute or two.")),
       h("button", { class: "ask-opt", type: "button", onclick: () => { step = 0; draw(); } }, h("b", {}, h("kbd", {}, 2), "Go back"), h("span", {}, "Look at your answers again."))));
+  // the first choice row, beside the kinds: one of your own apps, from GitHub or a folder on this PC
+  const already = () => h("button", { class: "ask-opt existing-row", type: "button", title: "An app or game you already have: the harness works on a branch of its own and never changes your main one",
+    onclick: () => fill(root, existingChooser(picked, () => draw())) },
+  h("b", {}, "Work on something I already have"), h("span", {}, "From GitHub, or a folder on this PC."));
+  async function picked(x) {
+    try { w = await get("/api/asks?wizard=1&existing=1"); } catch (e) { toast(e.message, true); return; }
+    mine = x;
+    for (const k of Object.keys(answers)) delete answers[k];
+    answers.existing = { path: x.path, repo: x.repo || x.github || "" };
+    step = 0;
+    draw();
+  }
   function draw() {
     const kids = w.asks.map((a, i) => {
+      if (i === step && a.id === "kind" && !mine) return [already(), askCard(a, async (ans) => { answers[a.id] = ans; next(); draw(); }, { sendLabel: "Next", hint: false })];
       if (i === step) return askCard(a, async (ans) => {
         if (a.required && !ans.other) throw new Error("Write your idea in a few words first.");
         answers[a.id] = ans; next(); draw();
       }, { sendLabel: "Next", hint: false });
       return answers[a.id] ? summary(a, i) : null;
     });
+    if (mine) kids.unshift(h("div", { class: "wizard-row" }, h("span", { class: "chip" }, "Yours"), h("span", { class: "grow" }, h("b", {}, mine.repo || mine.name)),
+      h("button", { class: "small", title: "Choose another of your apps, or make something new", onclick: async () => { mine = null; w = await get("/api/asks?wizard=1"); for (const k of Object.keys(answers)) delete answers[k]; step = 0; draw(); } }, "Change")));
     if (step >= w.asks.length) kids.push(start());
     fill(root, kids);
     const live = root.querySelector(".ask:not(.answered)");

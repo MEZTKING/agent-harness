@@ -911,8 +911,13 @@ def _kinds_home():
     return app_home()
 
 
-def wizard_asks(cfg) -> list[dict[str, Any]]:
-    """The cards of a new project, in order. The client asks them one by one, then posts the answers."""
+def wizard_asks(cfg, existing: bool = False) -> list[dict[str, Any]]:
+    """The cards of a new project, in order. The client asks them one by one, then posts the answers.
+
+    ``existing`` (1.7.4, "Work on something I already have"): the owner's own app, from GitHub or a folder on this
+    PC: no "What do you want to make?", "Make it like" or looks; the idea card asks what to do with it."""
+    if existing:
+        return existing_asks(cfg)
     from . import kinds as kindlib
 
     options = kindlib.wizard_options(_kinds_home())  # the kinds usable now; the rest greyed under "Coming"
@@ -948,6 +953,20 @@ def wizard_asks(cfg) -> list[dict[str, Any]]:
         other_hint="What to look for, like “low-poly trees”",
         detail="It looks in Fab, Sketchfab, Freesound, OpenGameArt, Kenney, Poly Haven and more. For Fab, its page "
                "opens and you press Add to Project there."))
+    return asks
+
+
+def existing_asks(cfg) -> list[dict[str, Any]]:
+    """The cards after the owner chose one of their own apps: what to do with it, then the setting and models."""
+    asks = [{**_ask("idea", "wizard", "To do", "What do you want done?", [],
+                    detail="For example: “fix the crash when saving” or “make the start screen faster”. The work stays "
+                           "on a branch of its own until you send it to GitHub.",
+                    other_hint="Say what to change, fix or add"), "required": True}]
+    if cfg.profiles:
+        asks.append(profile_ask(cfg))
+    models = models_ask(cfg)
+    if models:
+        asks.append(models)
     return asks
 
 
@@ -1016,8 +1035,11 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
 
     kind, kind_other = one("kind")
     _, idea = one("idea")
+    existing = answers.get("existing") if isinstance(answers.get("existing"), dict) else None
     if not idea:
-        raise HarnessError("Write your idea in a few words first.")
+        raise HarnessError("Say what you want done first." if existing else "Write your idea in a few words first.")
+    if existing:
+        return _existing_project(existing, idea, one, projects_dir)
     from . import kinds as kindlib
 
     chosen = kind[0] if kind else ""
@@ -1047,6 +1069,54 @@ def wizard_project(answers: dict[str, Any], projects_dir: Path) -> dict[str, Any
             "look_note": look_note, "kind": picked["kind"], "extras": picked["extras"], "kind_by": picked["by"],
             "models": only[:1],
             "assets": (assets != ["no"]) if (assets or assets_note) else None, "assets_note": assets_note}
+
+
+def _existing_project(existing: dict[str, Any], idea: str, one, projects_dir: Path) -> dict[str, Any]:
+    """"Work on something I already have" (1.7.4): a folder on this PC, or a GitHub repository to fetch first
+    (``clone``: the job fetches it before the planner starts; a copy already in the projects folder is used)."""
+    from . import ghrepos
+
+    prof, prof_note = one("profile")
+    models, models_note = one("models")
+    only = [m for m in models if m != "any"] or ([models_note] if "/" in models_note else [])
+    base = {"goal": idea + (f"\nSetting note: {prof_note}" if prof_note else ""), "references": [],
+            "profile": prof[0] if prof else None, "look": None, "look_note": "", "kind": "", "extras": [],
+            "kind_by": "roundtable", "models": only[:1], "assets": None, "assets_note": "", "clone": None}
+    try:
+        if existing.get("path"):
+            found = ghrepos.check_folder(str(existing["path"]))
+            return {**base, "dir": Path(found["path"])}
+        full = str(existing.get("repo") or "").strip()
+        if not ghrepos.valid_name(full):
+            raise HarnessError("Choose the app first: from GitHub or a folder on this PC.")
+        dest, there = ghrepos.clone_target(projects_dir, full)
+        if there and (dest / ".harness" / "project.json").exists():
+            raise HarnessError(f"{full} is already a project here ({dest.name}). Open it from Projects and give it "
+                               "a new goal there.")
+        return {**base, "dir": dest, "clone": None if there else full}
+    except ghrepos.RepoError as e:
+        raise HarnessError(str(e)) from None
+
+
+def fetch_existing(w: dict[str, Any], job=None) -> None:
+    """Before the planner starts: a GitHub repository the wizard chose and this PC hasn't got yet is fetched (the
+    job's bar shows how far)."""
+    if not w.get("clone"):
+        return
+    from . import ghrepos
+
+    def bar(view):
+        if job is not None:
+            job.progress = view
+
+    try:
+        ghrepos.clone(w["clone"], Path(w["dir"]), ghrepos.token(), progress=bar)
+    except ghrepos.RepoError as e:
+        err = HarnessError(str(e))
+        err.plain = True  # the job's error is the plain words alone
+        raise err from None
+    if job is not None:
+        job.line(f"Fetched {w['clone']} from GitHub")
 
 
 def apply_wizard_kind(orch, w: dict[str, Any]) -> None:

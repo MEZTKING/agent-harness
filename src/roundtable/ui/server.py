@@ -67,7 +67,9 @@ FEATURE_APIS: tuple[str, ...] = ("toolsapi", "automationapi", "notifyapi", "file
                                 # 1.6: ready-made assets (harness/assetstage.py, the asset finder)
                                 "assetsapi",
                                 # 1.7.3: the prompt caches still open and what they saved (harness/cachebook.py)
-                                "cacheapi")
+                                "cacheapi",
+                                # 1.7.4: the owner's own GitHub projects (ghrepos.py)
+                                "reposapi")
 
 
 def _feature_routes(app) -> dict:
@@ -708,7 +710,7 @@ class UIApp:
 
         cfg = self.need_cfg()
         if q.get("wizard"):
-            return {"asks": wizard_asks(cfg), "projects_dir": str(self.projects_dir)}
+            return {"asks": wizard_asks(cfg, existing=bool(q.get("existing"))), "projects_dir": str(self.projects_dir)}
         path = q.get("path", [""])[0]
         roots = [self.project(cfg, path).root] if path else self.lab(cfg).projects()
         out = []
@@ -810,7 +812,7 @@ class UIApp:
                               start=lambda c, root, r: self.start_answer_job(c, root, r, why="autopilot"))
 
     def _wizard_start(self, cfg, answers: dict[str, Any]):
-        from ..asks import apply_wizard_kind, wizard_project
+        from ..asks import apply_wizard_kind, fetch_existing, wizard_project
         from ..harness.orchestrator import HarnessError
 
         try:
@@ -822,6 +824,7 @@ class UIApp:
         path = Path(w["dir"]).resolve()
 
         def run(job: Job):
+            fetch_existing(w, job)  # "Work on something I already have → From GitHub": fetched first (1.7.4)
             orch = self._orch(cfg, path, job)
             orch.start(w["goal"], require_approval=True, references=w["references"])
             apply_wizard_kind(orch, w)  # the wizard's "What do you want to make?" (kinds)
