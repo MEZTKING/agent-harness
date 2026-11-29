@@ -1,7 +1,7 @@
 // Needs you: everything waiting for the owner, grouped by project, then questions and decisions → money and stopped
 // work → to-dos → chats that wrote to you, each answered on its card.
 import { h, fill, get, post, toast, act, S, onHall, refreshHall, projectName, projectHref, page, empty, dot, ago, plural, patch, q, dialog, seatOf } from "./core.js";
-import { askCard, answerHere, answerHub, skipHere, hubCommand } from "./asks.js";
+import { askCard, answerHere, answerHub, skipHere, hubCommand, onlyItsPc } from "./asks.js";
 import { bulkBar } from "./bulk.js";
 import { todoButton } from "./todo.js";
 import { t as wt } from "./words.js";
@@ -74,7 +74,7 @@ export function needCard(it, done, opts = {}) {
     }, { compact: opts.compact, project: proj, extra: [more] });
   }
   if (it.kind === "hub-ask") {
-    return askCard(it.ask, async (ans) => { await answerHub(it.need, it.ask, ans); await after(done); },
+    return askCard(onlyItsPc(it.ask), async (ans) => { await answerHub(it.need, it.ask, ans); await after(done); },
       { compact: opts.compact, project: proj, disabled: !!it.ask.waiting, extra: [more, h("a", { class: "btn small", href: projectHref(it.project, "plan") }, "Read the plan"),
         it.ask.waiting ? h("span", { class: "pill wait", title: "Your answer is in the hub. That computer does it when it next checks; it isn't sent twice." }, it.ask.waiting) : null,
         it.need.away ? h("span", { class: "muted small hub-away" }, it.need.away)

@@ -136,7 +136,7 @@ object Classifier {
         n.kind == NewsKind.MONEY -> "${n.name} reached its money limit" to n.text
         n.kind == NewsKind.FAILED -> "${n.name}: a task stopped" to n.text
         n.ask?.kind == "approve" -> "${n.name}: the plan is ready" to "Look at it, then approve it to start building."
-        n.ask?.kind == "command" -> "${n.name} wants to run a command" to n.text
+        n.ask?.kind == "command" -> "${n.name}: allow this step?" to (n.ask?.question?.ifBlank { null } ?: n.text)
         else -> "${n.name} needs you" to n.text
     }
 

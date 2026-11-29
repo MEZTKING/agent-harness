@@ -27,6 +27,26 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.3
+
+- **Prompt caching you can see.** While a model's cache is warm, a project shows how many minutes are left at the cheap price and what it has saved; Home shows Cache saved today. On Claude the harness now chooses for each conversation whether a cache is kept 5 minutes or an hour, or not used, whichever costs least.
+
+### What's new in 1.7.2
+
+Command cards that say only what's needed, and never come back by themselves.
+
+- **Short cards**: a card asking to allow a step now says just what the work needs, such as "Build the Windows app:
+  the Electron wrapper and the zip", with Allow, Always allow and Don't. The exact command, why it asks and which
+  task it is are under **More**.
+- **No more cards that keep coming back**: when the run that asked has stopped, its card goes, and one plain line
+  says so: "The run that asked this has stopped. It will ask again when it carries on." Once you've chosen Always
+  allow, the same step runs without asking, even after the run starts again.
+- **Allow everything, only where it can work**: through GitHub (your PC is off) the phone shows it greyed – only
+  your PC can turn it on – and Always allow comes first. If it's tapped through GitHub anyway, that one step is
+  allowed once and you're told so plainly.
+- **Always an answer**: tapping a card that had already closed now says "That question had already closed –
+  nothing was changed" instead of nothing at all.
+
 ### What's new in 1.7.1
 
 Fewer needless "Ask me first" cards, and builders that know what their computer can't do.

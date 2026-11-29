@@ -318,6 +318,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.calmPlan(p: PlanView,
             val help = remember(machine) { machine?.let { ApiCardHelp(it) } }
             val looks = rememberLooks(help, path, placed)
             AskCard(c, { a.answer(c, it) }, sent = ui.sent["ask:${c.id}"], hint = Asks.hint(c, planAgreed = agreed && c.local), showProject = false,
+                straight = LocalAskStraight.current(ui.id),
                 onTyping = rememberHold(help)?.let { h -> { h(c) } },
                 pictures = if (c.kind == "look" || c.options.any { !it.picture.isNullOrBlank() })
                     com.meztking.roundtable.data.Looks.forCard(c, looks) else emptyList())

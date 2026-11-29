@@ -132,6 +132,9 @@ interface Backend {
     suspend fun asks(seat: SeatView): List<Ask>
     /** Answer a card. Returns a short line to show. */
     suspend fun answer(ask: Ask, reply: AskReply): String
+    /** Whether a tap on [project]'s cards goes straight to the machine that has it (not through GitHub). */
+    fun straight(project: String): Boolean = mode == Mode.PC
+
     /** Hub only: a command through the hub (see GitHubHub.command). */
     suspend fun command(project: String, action: String, fields: Map<String, Any?> = emptyMap()): String
     /** Autopilot's switch and its log (null when it can't be read). */
@@ -238,7 +241,7 @@ class HubBackend(private val hub: GitHubHub, override val identity: String) : Ba
 
     private suspend fun cards(project: String, forNeeds: Boolean): List<Ask> {
         val file = hub.asks(project)
-        if (file != null) return Asks.parse(file).map { it.copy(project = project) }
+        if (file != null) return Asks.withdrawStale(Asks.parse(file)).map { it.copy(project = project) }
         val doc = PlanDoc.parse(hub.plan(project) ?: return emptyList())
         if (forNeeds && !doc.waitingForOwner) return emptyList()  // an agreed plan's leftovers are on its Plan tab, not Needs you
         return Asks.fromPlan(doc, project)

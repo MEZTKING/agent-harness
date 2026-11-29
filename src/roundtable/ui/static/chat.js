@@ -13,6 +13,7 @@ import { keepPlace } from "./stream.js";
 import { chatCard, cents } from "./chatcard.js";
 import { talkButton, speak, canSpeak } from "./voice.js";
 import { t, keep, locale } from "./words.js";
+import { cacheLine } from "./cache.js";
 
 export const HALL = "hall";
 const SHOWN = 60;  // the newest lines drawn at first; older ones behind a button
@@ -398,7 +399,7 @@ export function chatView(chat, opts = {}) {
   const talk = talkButton(chat, { ask });
   if (talk) { const bar = box.querySelector(".compose-bar"); if (bar) bar.insertBefore(talk, bar.querySelector(".spacer")); }
 
-  fill(root, log, notice, h("div", { class: "cv-box" }, box));
+  fill(root, log, notice, opts.project ? null : cacheLine({ chat }), h("div", { class: "cv-box" }, box));  // the open cache (1.7.3; a project shows its own)
   root.chat = { refresh: tick, send: (text) => send({ text, key: `chat:${chat}`, items: [] }), id: chat };
   return root;
 }

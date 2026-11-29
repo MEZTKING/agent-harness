@@ -277,10 +277,12 @@ def test_a_scripted_task_waits_and_the_card_has_everything(tmp_path):
     assert orch.run() == "done"
     t.join(2)
     card = seen["card"]
-    assert card["header"] == "Command" and card["question"] == "Task T1 “hello module” wants to run a command. Allow it?"
-    assert card["detail"] == "Why it asks: It sends your code to GitHub or another server."
+    # short first (1.7.2): the heading is the task's own words; the rest is behind More
+    assert card["header"] == "Your OK" and card["question"] == "Hello module"
+    assert card["detail"] == "" and card["why"] == "It sends your code to GitHub or another server."
+    assert "T1" not in card["question"] and "command" not in card["question"].lower()
     assert [o["id"] for o in card["options"]] == ["allow", "always", "deny"]
-    assert [o["label"] for o in card["options"]] == ["Allow once", "Always allow in this project", "Don't allow"]
+    assert [o["label"] for o in card["options"]] == ["Allow", "Always allow", "Don't"]
     assert card["recommended"] is None and card["allow_other"] and card["stamp"]
     assert card["command"] == "git push nowhere-at-all" and card["folded"] is False and card["remember"] == "“git push”"
     assert card["task"] == {"id": "T1", "title": "hello module"} and card["expires_at"] and card["project"] == "proj"

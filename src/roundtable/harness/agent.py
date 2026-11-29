@@ -79,6 +79,52 @@ class AgentResult:
     other_ms: int = 0  # the rest: plugins, saving, everything between
 
 
+class _CacheTurns:
+    """The prompt cache's side of one conversation: which lifetime to send, and the note after each call. Never
+    stops a run: anything going wrong here only means no Cache line."""
+
+    def __init__(self, cfg: HarnessConfig, ref: ModelRef, role: str | None, at: tuple[Any, str]):
+        self.route = None
+        try:
+            from ..providers.cachefacts import route_for
+            from .cachebook import book, where_id
+
+            self.route = route_for(cfg.providers.get(ref.provider), ref.model)
+            if self.route is None:
+                return
+            self.book = book()
+            root, self.session = at
+            self.where = where_id(root)
+            self.name = Path(root).name if root else ""
+            self.kind = "chat" if str(self.session).startswith("chat") else "job"
+            self.model = str(ref)
+            self.key = self.book.key(self.where, str(self.session), self.model)
+            self.price = cfg.price_of(ref)
+        except Exception:  # noqa: BLE001
+            self.route = None
+
+    def before(self, options: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str, float]:
+        if self.route is None:
+            return options, "5m", 0.0
+        try:
+            ttl = "5m" if (options or {}).get("cache_ttl") else self.book.ttl_for(self.key, self.route, self.price)
+            ttl = str((options or {}).get("cache_ttl") or ttl)  # a role's own setting wins
+            sent = {**(options or {}), "cache_ttl": ttl} if ttl in ("1h", "off") else options
+            return sent, ttl, self.book.clock()
+        except Exception:  # noqa: BLE001
+            return options, "5m", 0.0
+
+    def after(self, ttl: str, started: float, usage: Usage) -> None:
+        if self.route is None:
+            return
+        try:
+            self.book.note(self.key, where=self.where, name=self.name, session=str(self.session), kind=self.kind,
+                           model=self.model, route=self.route, ttl=ttl, started=started, usage=usage,
+                           price=self.price)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _delta_kw(provider: Any, on_delta: Callable[[str, str], None] | None) -> dict[str, Any]:
     """``{"on_delta": on_delta}`` when there is one and the provider's ``chat`` takes it, else nothing: with no
     ``on_delta`` the call is the one made before streaming existed, and an older provider still works."""
@@ -109,6 +155,7 @@ def run_agent(
     project_root: Path | None = None,
     breaker: Breaker | None = None,
     on_delta: Callable[[str, str], None] | None = None,
+    cache_at: tuple[Any, str] | None = None,
 ) -> AgentResult:
     """Drive one model through a tool loop.
 
@@ -134,6 +181,11 @@ def run_agent(
     ``on_delta`` (wave 8): told each piece of every reply as it is written (``"text"`` or ``"thinking"``, then the
     piece), when the provider can stream. ``None`` (the default) makes exactly the call made before it existed;
     so does a provider that doesn't take it. A coding CLI's own loop doesn't use it.
+
+    ``cache_at`` (1.7.3): ``(project root or None, session label)`` for the prompt-cache book
+    (``cachebook.py``); by default the project root and the role. Each call's lifetime is chosen from the
+    conversation's recent gaps ("1h" or "off" is added to the options only on a route that takes it, so a test
+    model's requests are unchanged) and every call is noted, for the Cache line.
     """
     provider = cfg.provider(ref.provider)
     from ..providers.cli_engine import CliEngine, run_cli_agent
@@ -167,20 +219,23 @@ def run_agent(
     stop = "max_steps"
     text = ""
     step = 0
+    cache = _CacheTurns(cfg, ref, role, cache_at if cache_at is not None else (root, role or ""))
 
     for step in range(1, max_steps + 1):
         cost += plugins.compact(messages, str(ref), lambda c: budget.charge(c, ref=ref, role=role), toolbox, step)  # long tasks: older steps summed up
         budget.check()
         sys_sent, msgs_sent = plugins.before_model_call(str(ref), system, messages)
         m0 = clock()
+        sent_options, ttl, c0 = cache.before(options)
         with otel.span(otel.here(), "model", model=str(ref), role=role or "", step=step) as _sp:  # run timeline
             resp = provider.chat(ref.model, sys_sent, msgs_sent, toolbox.specs(), max_tokens=max_tokens,
-                                 options=options, **_delta_kw(provider, on_delta))
+                                 options=sent_options, **_delta_kw(provider, on_delta))
             if _sp:
                 _sp.set("input_tokens", resp.usage.input_tokens)
                 _sp.set("output_tokens", resp.usage.output_tokens)
         took = clock() - m0
         model_s += took
+        cache.after(ttl, c0, resp.usage)
         plugins.after_model_call(str(ref), resp, resp.usage)
         c = cfg.cost(ref, resp.usage)
         budget.charge(c, ref=ref, usage=resp.usage, role=role)

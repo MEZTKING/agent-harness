@@ -832,7 +832,8 @@ def _answer(app, chat, owner, turn, on_delta, aloud, stop, force_model) -> dict[
     budget = Budget(limit_usd=max(0.0, limit - spent))
     try:
         res = run_agent(cfg, ref, system, content, box, budget, max_steps=4 if box.tools else 1,
-                        max_tokens=REPLY_TOKENS, role="chat", on_delta=delta)
+                        max_tokens=REPLY_TOKENS, role="chat", on_delta=delta,
+                        cache_at=(info.get("path") or None, f"chat:{chat}"))
     except Stopped:
         cost = _reserve(cfg, ref) / 2
         return {"who": "chat", "seat": me["id"], "device": me["name"], "id": turn,

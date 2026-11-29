@@ -89,7 +89,7 @@
       "old": null,
       "new": {"at": "2026-11-27T10:02:00Z", "projects": [], "needs": [{"key": "ask:kite:command:c1:s2", "project": "kite", "name": "Kite", "kind": "needs_you", "text": "Run npm install?",
         "ask": {"id": "command:c1", "kind": "command", "question": "Run npm install?", "stamp": "s2", "options": [{"id": "allow", "label": "Allow"}, {"id": "deny", "label": "Don't allow"}]}}]},
-      "expect": [{"key": "needs_you:ask:kite:command:c1:s2", "kind": "needs_you", "group": "kite", "quiet": false, "title": "Kite wants to run a command", "text": "Run npm install?", "buttons": ["allow", "deny"]}]
+      "expect": [{"key": "needs_you:ask:kite:command:c1:s2", "kind": "needs_you", "group": "kite", "quiet": false, "title": "Kite: allow this step?", "text": "Run npm install?", "buttons": ["allow", "deny"]}]
     },
     {
       "name": "no buttons when a choice spends money, has three options or several picks",

@@ -35,6 +35,7 @@ from .harness import plandoc
 from .harness.orchestrator import HarnessError
 
 OTHER_HINT = "Type your own answer"
+ALREADY_CLOSED = "That question had already closed – nothing was changed."
 SKIP = "_skip"
 
 
@@ -44,7 +45,8 @@ def _ask(aid: str, kind: str, header: str, question: str, options: list[dict[str
     """One card. The recommended option is moved to the front and marked."""
     opts = [{"id": str(o["id"]), "label": str(o["label"])[:80], "description": str(o.get("description") or "")[:200],
              **({"confirm": o["confirm"]} if o.get("confirm") else {}),
-             **({"picture": o["picture"]} if o.get("picture") else {})} for o in options]
+             **({"picture": o["picture"]} if o.get("picture") else {}),
+             **({"tip": str(o["tip"])[:300]} if o.get("tip") else {})} for o in options]
     rec = recommended if any(o["id"] == recommended for o in opts) else None
     if rec:
         opts.sort(key=lambda o: o["id"] != rec)
@@ -162,14 +164,20 @@ def _make_test_phone(orch) -> str:
 
 
 def command_asks(root: Path) -> list[dict[str, Any]]:
-    """The commands waiting for the owner's tap in this project ("Ask me first")."""
+    """The commands waiting for the owner's tap in this project ("Ask me first"), then the one-off lines about
+    cards that closed by themselves (a run that stopped while it asked; an "Allow everything" from the hub that
+    became Allow once)."""
+    from .harness import gate as _gate
     from .harness.gate import Gate
 
     try:
         waiting = Gate(root).pending()
+        notes = _gate.notices(root)
     except OSError:
         return []
-    return [{**command_ask(w), "project": Path(root).name, "path": str(root)} for w in waiting]
+    out = [{**command_ask(w), "project": Path(root).name, "path": str(root)} for w in waiting]
+    out += [{**notice_ask(n), "project": Path(root).name, "path": str(root)} for n in notes]
+    return out
 
 
 def _sentence(reasons: list[str]) -> str:
@@ -177,36 +185,138 @@ def _sentence(reasons: list[str]) -> str:
     return (text[:1].upper() + text[1:] + ".") if text else ""
 
 
+_PLAIN_FALLBACK = "Run a step of the work"
+
+
+def _verb(word: str) -> str:
+    """downloads → download, pushes → push (the reason's "it …s" as a heading's "…")."""
+    head, dash, tail = word.rpartition("-")  # force-pushes → force-push
+    w = tail if dash else word
+    if w.endswith(("shes", "ches", "xes", "sses")):
+        w = w[:-2]
+    elif w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    return f"{head}-{w}" if dash else w
+
+
+def plain_purpose(reason: str) -> str:
+    """A gate's reason as a short heading: "it downloads and installs electron from the internet" → "Download and
+    install electron from the internet". "" when the reason says nothing about the work itself."""
+    r = " ".join(str(reason or "").split())
+    if ": it " in r:  # "the script build.sh it runs: it deletes …"
+        r = r.split(": it ", 1)[1]
+        r = "it " + r
+    if not r.lower().startswith("it ") or r == "":
+        return ""
+    words = r[3:].split(" ")
+    if words and words[0] == "can" and len(words) > 1:
+        words = words[1:]
+    if not words or not words[0]:
+        return ""
+    words[0] = _verb(words[0])
+    for k in (1, 2):  # "downloads and installs", "shuts down or restarts", "reads or changes"
+        if k + 1 < len(words) and words[k] in ("and", "or") and words[k + 1].endswith("s"):
+            words[k + 1] = _verb(words[k + 1])
+            break
+    text = " ".join(words).rstrip(".")
+    return text[:1].upper() + text[1:]
+
+
+def command_heading(w: dict[str, Any]) -> str:
+    """What the work needs, in plain words: the task's own title; for a tool, what it wants to do; else the gate's
+    reason as a short phrase. Never the raw command, never a task id (the owner, 1.7.2)."""
+    title = " ".join(str((w.get("task") or {}).get("title") or "").split()).rstrip(" .?")
+    doing = " ".join(str(w.get("doing") or "").split()).rstrip(" .?")
+    if doing and w.get("tool"):
+        text = doing
+    elif title:
+        text = title
+    elif doing:
+        text = doing
+    else:
+        text = next((p for p in (plain_purpose(r) for r in w.get("reasons") or []) if p), "") or _PLAIN_FALLBACK
+    text = text[:1].upper() + text[1:]
+    return text if len(text) <= 120 else text[:117].rstrip() + "…"
+
+
+EVERYTHING_TIP = "Only the app on your PC can turn this on, so nothing from GitHub or a message can switch off your questions."
+
+
 def command_ask(w: dict[str, Any]) -> dict[str, Any]:
-    """One waiting command as a card."""
+    """One waiting command as a card. Short first (1.7.2, the owner: "just tell me the bare bones of what needs to be
+    done"): the heading is what the work needs; the exact command, the reasons, the time limit and the task are
+    behind More (``why``, ``command``, ``expires_at``, ``task``)."""
     task = w.get("task") or {}
-    who = f"Task {task['id']} “{task.get('title', '')}”" if task.get("id") else "A builder"
     why = _sentence(list(w.get("reasons") or []))
     remember = str(w.get("remember") or "this exact command")
-    opts = [{"id": "allow", "label": "Allow once", "description": "It runs this time. Next time it asks again."},
-            {"id": "always", "label": "Always allow in this project",
-             "description": f"It runs now, and {remember} runs without asking in this project from now on."},
-            {"id": "deny", "label": "Don't allow", "description": "It doesn't run. The builder is told and carries on without it."}]
+    opts = [{"id": "allow", "label": "Allow", "description": "Just this time."},
+            {"id": "always", "label": "Always allow",
+             "description": "Now, and the same step in this project without asking."},
+            {"id": "deny", "label": "Don't", "description": "It carries on without it."}]
     if not w.get("hard") and not w.get("tool"):  # 1.6.1: never offered for a command on the always-asks list
-        opts.append({"id": "everything", "label": "Allow everything in this project",
-                     "description": "This and later commands run without asking in this project's folder, except "
-                                    "the ones that always ask (deleting outside it, keys, the computer's settings, "
-                                    "pushing to main, spending money). Turn it off on the project's page.",
+        opts.append({"id": "everything", "label": "Allow everything",
+                     "description": "Most steps in this project run without asking.",
+                     "tip": EVERYTHING_TIP,
                      "confirm": "Builders then run most commands in this project without asking you. Deleting "
                                 "outside it, keys and passwords, the computer's settings, pushing to main, releases "
                                 "and spending money still ask. Turn it on?"})
-    doing = str(w.get("doing") or "")  # a tool that waits (perms.py): what it wants to do, in plain words
-    question = (f"{who} wants to {doing[:1].lower() + doing[1:]}. Allow it?" if doing
-                else f"{who} wants to run a command. Allow it?")
-    ask = _ask(f"command:{w['id']}", "command", "Command", question, opts,
-               detail=f"Why it asks: {why}" if why else "",
+    ask = _ask(f"command:{w['id']}", "command", "Your OK", command_heading(w), opts,
                other_hint="Don't allow, and tell it what to do instead",
                source={"command": w["id"]})
     ask.update({"command": w.get("command", ""), "preview": w.get("preview", ""), "folded": bool(w.get("folded")),
                 "lines": w.get("lines", 1), "size": w.get("size", 0), "reasons": list(w.get("reasons") or []),
-                "task": task, "remember": remember, "asked_at": w.get("asked_at", ""),
+                "why": why, "task": task, "remember": remember, "asked_at": w.get("asked_at", ""),
                 "expires_at": w.get("expires_at", ""), "tool": w.get("tool", ""), "box": w.get("box", "")})
     return ask
+
+
+NOTICE_HEADERS = {"stopped": "Stopped", "fullperm_once": "Allowed once"}
+
+
+def notice_ask(n: dict[str, Any]) -> dict[str, Any]:
+    """A one-off line about a command card that closed by itself (gate.notices): read it, tap Got it."""
+    ask = _ask(f"notice:{n['id']}", "gate_notice", NOTICE_HEADERS.get(n.get("kind"), "Note"), command_heading(n),
+               [{"id": "ok", "label": "Got it", "description": "Takes this off the list."}], recommended="ok",
+               detail=str(n.get("words") or ""), source={"notice": n["id"]})
+    ask["allow_other"] = False
+    ask.update({"command": n.get("command", ""), "why": _sentence(list(n.get("reasons") or [])),
+                "task": n.get("task") or {}, "asked_at": n.get("at", "")})
+    return ask
+
+
+def _apply_notice(orch, ask, picked, other):
+    from .harness import gate as _gate
+
+    _gate.clear_notice(orch.project.root, ask["source"]["notice"])
+    return {"reply": "Taken off the list.", "then": None}
+
+
+def _iso_secs(iso: str) -> float | None:
+    from datetime import datetime, timezone
+
+    try:
+        return datetime.strptime(str(iso), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def withdraw_stale(asks: list[dict[str, Any]], now: float | None = None) -> list[dict[str, Any]]:
+    """Cards read from the hub (another machine's ``.asks.json``): a command card past its time limit can't be
+    waiting any more (its run gave up or stopped, and maybe couldn't take the card down), so it is shown as a plain
+    line with no buttons instead of a live card (1.7.2)."""
+    import time as _time
+
+    from .harness import gate as _gate
+
+    now = _time.time() if now is None else now
+    out = []
+    for a in asks:
+        until = _iso_secs(a.get("expires_at", "")) if a.get("kind") == "command" else None
+        if until is not None and until + _gate.GRACE_S < now:
+            a = {**a, "kind": "gate_notice", "header": "Stopped", "detail": _gate.NOTICE_WORDS[_gate.STOPPED],
+                 "options": [], "recommended": None, "allow_other": False, "closed": True}
+        out.append(a)
+    return out
 
 
 def _plan_asks(orch, doc: dict[str, Any], meta: dict[str, Any]) -> list[dict[str, Any]]:
@@ -548,7 +658,7 @@ def find_ask(orch, ask_id: str) -> dict[str, Any]:
     for a in open_asks(orch, answered=True):  # an answer can be changed until the plan is approved
         if a["id"] == ask_id:
             return a
-    raise HarnessError("That question has been answered already or has changed. Look again for what's waiting.")
+    raise HarnessError(ALREADY_CLOSED)
 
 
 def answer_ask(orch, ask_id: str, chosen: list[str] | str | None = None, other: str = "",
@@ -577,8 +687,27 @@ def answer_ask(orch, ask_id: str, chosen: list[str] | str | None = None, other: 
         try:
             fullperm.grant(orch.project.root, origin=origin, confirmed=confirmed, phone_confirmed=phone_confirmed)
         except fullperm.Refused as e:
-            raise HarnessError(str(e)) from None
+            if origin == "pc":
+                raise HarnessError(str(e)) from None
+            return _everything_once(orch, ask, other)
     return APPLY[ask["kind"]](orch, ask, picked, other)
+
+
+def _everything_once(orch, ask: dict[str, Any], other: str) -> dict[str, Any]:
+    """"Allow everything" from the hub (or a phone without the second tap) can't turn full permission on (only the
+    PC may: fullperm.py). The owner clearly wanted this command to run, so it is allowed once, and both the reply
+    and a one-off line in Needs you say so plainly (1.7.2; plans/notes-for-owner.md)."""
+    from .harness import gate as _gate
+
+    _apply_command(orch, ask, ["allow"], other)
+    _gate.add_notice(orch.project.root, _gate.FULLPERM_ONCE,
+                     {"id": ask["source"]["command"], "task": ask.get("task") or {}, "reasons": ask.get("reasons") or [],
+                      "doing": "", "command": ask.get("command", "")})
+    try:
+        getattr(orch, "_publish_plan", lambda: None)()  # the notice reaches the phone's Needs you too
+    except Exception:  # noqa: BLE001 - publishing is a help
+        pass
+    return {"reply": _gate.NOTICE_WORDS[_gate.FULLPERM_ONCE], "then": None}
 
 
 def _picked(ask: dict[str, Any], chosen) -> list[str]:
@@ -709,7 +838,7 @@ def _apply_command(orch, ask, picked, other):
     if not Gate(orch.project.root).answer(ask["source"]["command"],
                                           {"allow": ALLOW, "always": ALWAYS, "everything": EVERYTHING}.get(choice, DENY),
                                           other):
-        raise HarnessError("That command isn't waiting any more (it was answered, or it waited too long).")
+        raise HarnessError(ALREADY_CLOSED)
     if choice == "always":
         return {"reply": f"Allowed: it runs now, and {ask.get('remember') or 'this command'} won't ask again here.",
                 "then": None}
@@ -739,7 +868,7 @@ def _apply_kind(orch, ask, picked, other):
     return {"reply": f"It's a {name} now. Updating the plan for it…", "then": "revise"}
 
 
-APPLY = {"kind": _apply_kind, "command": _apply_command, "decision": _apply_decision, "question": _apply_question, "idea": _apply_idea, "look": _apply_look,
+APPLY = {"kind": _apply_kind, "command": _apply_command, "gate_notice": _apply_notice, "decision": _apply_decision, "question": _apply_question, "idea": _apply_idea, "look": _apply_look,
          "profile": _apply_profile, "approve": _apply_approve, "failed": _apply_failed, "money": _apply_money,
          "key": _apply_key, "credit": _apply_credit,
          "not_finished": lambda *a: _lazy("donestage", "apply_not_finished")(*a),

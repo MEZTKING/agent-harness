@@ -1219,7 +1219,9 @@ class Gate:
 
     # for asks.py
     def pending(self) -> list[dict[str, Any]]:
-        """The commands waiting now, oldest first; a card left by a run that stopped is cleared."""
+        """The commands waiting now, oldest first. A card whose run has stopped (its process is gone, or it is
+        older than its time limit) is withdrawn: its files are tidied away, and if nobody had answered it yet a
+        one-off notice says so (:func:`notices`, 1.7.2)."""
         if not self.dir.is_dir():
             return []
         out = []
@@ -1227,14 +1229,17 @@ class Gate:
             data = _read_json(f)
             if not data:
                 continue
-            if float(data.get("expires") or 0) + 120 < time.time() or not _alive(data.get("pid")):
-                for g in (f, f.with_name(f.name.replace(".ask.json", ".answer.json"))):
+            answered = f.with_name(f.name.replace(".ask.json", ".answer.json"))
+            if stale(data):
+                if not answered.exists():
+                    add_notice(self.root, STOPPED, data)
+                for g in (f, answered):
                     try:
                         g.unlink()
                     except OSError:
                         pass
                 continue
-            if (f.with_name(f.name.replace(".ask.json", ".answer.json"))).exists():
+            if answered.exists():
                 continue  # answered: the run is about to pick it up
             out.append(data)
         return out
@@ -1247,6 +1252,63 @@ class Gate:
             return False
         _write_json(self.dir / f"{cid}.answer.json", {"choice": choice, "note": note[:2000], "at": _now()})
         return True
+
+
+GRACE_S = 5.0  # a card this far past its time limit is the run's own to take down; after that it's withdrawn
+NOTICES_FILE = "notices.json"
+NOTICE_KEEP_S = 24 * 3600.0
+STOPPED, FULLPERM_ONCE = "stopped", "fullperm_once"
+NOTICE_WORDS = {
+    STOPPED: "The run that asked this has stopped. It will ask again when it carries on.",
+    FULLPERM_ONCE: "Full permission can only be turned on at your PC. I allowed this command once instead.",
+}
+
+
+def stale(card: dict[str, Any], now: float | None = None) -> bool:
+    """Whether a waiting card's run has stopped: its process is gone, or it is past its time limit."""
+    now = time.time() if now is None else now
+    try:
+        expires = float(card.get("expires") or 0)
+    except (TypeError, ValueError):
+        expires = 0.0
+    return bool(expires and expires + GRACE_S < now) or not _alive(card.get("pid"))
+
+
+def notices(root: str | Path, now: float | None = None) -> list[dict[str, Any]]:
+    """The one-off lines about command cards (a run that stopped while it asked, an "Allow everything" the hub
+    couldn't turn on), oldest first; a day later they go by themselves."""
+    now = time.time() if now is None else now
+    data = _read_json(Path(root) / GATE_DIR / NOTICES_FILE) or {}
+    return [n for n in data.get("notices") or [] if isinstance(n, dict) and n.get("id")
+            and float(n.get("t") or 0) + NOTICE_KEEP_S > now]
+
+
+def add_notice(root: str | Path, kind: str, card: dict[str, Any]) -> None:
+    """Keep one line about a command card for the owner to see once."""
+    d = Path(root) / GATE_DIR
+    have = notices(root)
+    cid = str(card.get("id") or "")
+    if any(n["id"] == f"{kind}-{cid}" for n in have):
+        return
+    have.append({"id": f"{kind}-{cid}", "kind": kind, "words": NOTICE_WORDS[kind], "card": cid,
+                 "task": card.get("task") or {}, "reasons": list(card.get("reasons") or [])[:3],
+                 "doing": str(card.get("doing") or ""), "command": str(card.get("command") or "")[:2000],
+                 "at": _now(), "t": time.time()})
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        _write_json(d / NOTICES_FILE, {"notices": have})
+    except OSError:
+        pass
+
+
+def clear_notice(root: str | Path, nid: str) -> bool:
+    """The owner has seen it ("Got it"): it goes."""
+    have = notices(root)
+    left = [n for n in have if n["id"] != nid]
+    if len(left) == len(have):
+        return False
+    _write_json(Path(root) / GATE_DIR / NOTICES_FILE, {"notices": left})
+    return True
 
 
 def _alive(pid: Any) -> bool:

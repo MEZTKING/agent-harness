@@ -169,7 +169,8 @@ private fun Root(openProject: MutableStateFlow<String?>) {
         }
     }
     Box(Modifier.fillMaxSize().hallBackground()) {
-      CompositionLocalProvider(LocalFailureActions provides failureActions) {
+      CompositionLocalProvider(LocalFailureActions provides failureActions,
+          com.meztking.roundtable.ui.LocalAskStraight provides { p -> app.backend()?.straight(p) ?: false }) {
       // a local address an agent printed opens in the Browser tab (DS-81), anything else in the phone's browser
       ProvideBrowserTab({ u -> nav.navigate("browser?url=" + android.net.Uri.encode(u)) }) {
         NavHost(nav, startDestination = start) {

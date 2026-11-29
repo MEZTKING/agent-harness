@@ -14,6 +14,7 @@ import { pathLinker } from "./files.js";
 import { tracesFold } from "./traces.js";
 import { readIn } from "./language.js";
 import { t as wt } from "./words.js";
+import { cacheLine } from "./cache.js";
 
 // paths in a step's output link to Files, local addresses to the Browser (files.js); plain text until it's known
 let LINK = (t) => [t];
@@ -34,7 +35,7 @@ export async function watchTab(seat, now) {
   const status = h("span", { class: "muted small" });
   const path = seat.path;
   const lv = liveView(seat);  // the app itself as it is built (1.6.1), beside the steps on a wide screen
-  const box = h("div", { class: "watch" }, nowBox,
+  const box = h("div", { class: "watch" }, nowBox, path ? cacheLine({ path }) : null,  // the open caches (1.7.3)
     h("div", { class: "watch-split" },
       h("section", { class: "card term-card" }, h("div", { class: "card-head" }, h("h2", {}, "The work, step by step"), status), term),
       lv.el),
