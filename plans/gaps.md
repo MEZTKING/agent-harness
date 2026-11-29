@@ -8,6 +8,18 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.7.6, moving a project: what's left** (29 November; `projectmove.py`, `ui/moveapi.py`): the move itself works
+  (tests with local bare repositories as the hub). Left: (1) the phone's **Move to my PC** needs the phone connected to
+  the PC (PC mode); in Hub mode, with the PC off, there's no button yet – a hub message to the PC's own seat that
+  `remote.process` reads would close it. (2) Every copy is a git commit in the hub repository: the newest two are kept
+  as files, but old parts stay in the hub's history (nothing is ever force-pushed); a copy is only made when the
+  project changed, but a busy cloud project still grows the hub – a tidy-up of the history needs the owner's yes.
+  (3) Both machines must use the same hub agent (`hub.agent`, normally `harness`), else the project gets a new name in
+  the hub after the move. (4) A project that sits in a sub-folder of a bigger repository travels as plain files
+  (no git history). (5) The giving machine must run 1.7.6 to answer "send it now"; an older one is only taken from
+  a copy it already sent (`roundtable move publish`). (6) Pushing 40 MB parts to the real GitHub hub, and unpacking
+  on Windows (paths, git for Windows), are untried. → 1.7.x.
+
 - **1.7.5, acting from an iPhone** (29 November): the page for an iPhone (`webphone.py`) is read-only on purpose –
   Safari can't pin the PC's own certificate, so someone on the same Wi-Fi could stand in for the PC. Answering,
   approving and spending from an iPhone only come later with a certificate the iPhone can check: a per-PC
@@ -77,9 +89,7 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
   AppData), the pictures it takes, and dark mode (`--force-dark-mode`) need a check on the owner's PC; "medium" effort reaching Openference (`reasoning_effort`) and
   OpenRouter (`reasoning.effort`) is untried against the real services; the live view's pictures from a cloud machine
   (`harness/liveshot.py`) need a real claimed run.
-  Left out: **moving a project to another machine** (the Music Player built on a cloud machine that never checks the
-  hub: the card now says so, but the work can't move until project folders live somewhere both machines reach;
-  release 1.7); the live view can't keep the page's scroll position when it reloads (the page is another origin);
+  Left out: **moving a project to another machine** (done in 1.7.6: Move this project to this PC, `projectmove.py`); the live view can't keep the page's scroll position when it reloads (the page is another origin);
   the phone has no Tools screen, so the Tools page's two cards are desktop-only (the phone's project already shows
   its assets and sounds); the wizard's assets question is asked for every kind, not only games and apps (every
   kind it offers today is an app or a game); "Allow everything" lets commands through but a tool that asks on its own

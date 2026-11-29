@@ -69,7 +69,9 @@ FEATURE_APIS: tuple[str, ...] = ("toolsapi", "automationapi", "notifyapi", "file
                                 # 1.7.3: the prompt caches still open and what they saved (harness/cachebook.py)
                                 "cacheapi",
                                 # 1.7.4: the owner's own GitHub projects (ghrepos.py)
-                                "reposapi")
+                                "reposapi",
+                                # 1.7.6: move a project from another computer to this PC (projectmove.py)
+                                "moveapi")
 
 
 def _feature_routes(app) -> dict:

@@ -27,6 +27,17 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.6
+
+- **Move a project to this PC.** A project built on another computer (a cloud session, say) now has **Move this
+  project to this PC** on its page. One tap brings its files, plan, tasks and history here through your private hub;
+  then it's built on this PC and **Carry on working** picks up where it stopped. The other computer stops working on
+  it. On the phone it's **Move to my PC**.
+- **Copies wait in the hub.** A project built in a cloud session sends a copy to your hub when its run stops (and now
+  and then while it waits), so your PC can take it even after that machine has gone. Only the newest two are kept.
+- **Keys never travel.** If a key or token is written anywhere in the project – even in an older version of a file –
+  it isn't sent, and you're told where it is. Big projects (over 200 MB) are refused with a plain line.
+
 ### What's new in 1.7.5
 
 - **The office has its pictures.** On Home, tap Office beside Ring: each project gets a pixel-art room where the agents walk to their desks, work, and show a bubble when they need you. Made by Retro Diffusion and GPT's image model, and shipped with the app.

@@ -14,6 +14,8 @@ Hub & journal (where things stand, across projects and sessions):
     roundtable connect [DIR]              join this repo's Claude Code sessions to the hub (MCP + hooks)
     roundtable connect --cloud-script     setup script for Claude Code cloud environments
     roundtable remote [--watch 60]        do commands sent through the hub (from the phone); autopilot too
+    roundtable move publish [--project F] | take NAME [--to DIR] | list
+                                          move a project to another computer through the hub
     roundtable autopilot on [--until 08:00] [--cap 2] | off | status | log | never PROJECT [--undo]
                                           answer what waits with the recommendations while you're away
     roundtable autopilot --watch 60       keep answering (without the desktop app)
@@ -104,6 +106,12 @@ def main(argv: list[str] | None = None) -> None:
         return _update(argv, cmd)
     if cmd == "remote":
         return _remote(argv)
+    if cmd == "move":
+        from .projectmove import main as move_main
+
+        rest = list(argv)
+        rest.remove("move")
+        sys.exit(move_main(rest))
     if cmd == "autopilot":
         return _autopilot(argv)
     if cmd == "automation":

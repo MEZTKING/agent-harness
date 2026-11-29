@@ -29,6 +29,7 @@ import { listeningLine } from "./hubseat.js";
 import { t as wt } from "./words.js";
 import { cacheLine } from "./cache.js";
 import { repoCard } from "./repos.js";
+import { moveCard, movedHereCard } from "./move.js";
 
 const TABS = [["overview", "Overview", "What waits for you, the tasks, the money and the planner"],
   ["plan", "Plan", "The plan: what it will build, its choices and its tasks"],
@@ -120,7 +121,7 @@ async function overview(seat, now) {
   const doneBox = h("div"), stagesBox = h("div");  // the done list's one line, the stages' strip
   const fullBox = h("div");  // "Allow everything" on this project and what ran without asking (perms.js)
   const grid = h("div", { class: "overview" },
-    h("div", { class: "ov-main" }, waits, seat.path ? cacheLine({ path: seat.path }) : null, chat, doneBox, stagesBox, tasksBox, history, report, brief),
+    h("div", { class: "ov-main" }, seat.path ? movedHereCard(seat) : moveCard(seat), waits, seat.path ? cacheLine({ path: seat.path }) : null, chat, doneBox, stagesBox, tasksBox, history, report, brief),
     h("div", { class: "ov-side" }, money_, seat.path ? repoCard(seat.path) : null, seat.path ? fullBox : null, seat.path ? soundsCard(seat.path) : null, seat.path ? assetsCard(seat.path) : null));
   if (seat.path) fullPermBadge(seat.path).then((el) => fill(fullBox, el)).catch(() => {});  // "Allow everything" (1.6.1)
   // the project's chat (chat.js), its id by the one rule everywhere: chatstore.chat_id of its hub name

@@ -121,7 +121,9 @@ FEATURE_SECTIONS = ("breaker", "gate", "notify", "automation", "tools", "compact
                     "sound", "office", "language", "translate", "counts", "otel", "webphone", "proofrun",
                     "todo_actions",
                     # 1.6: the asset finder (assets/finder.py) and the asset stage (harness/assetstage.py)
-                    "assets")
+                    "assets",
+                    # 1.7.6: moving a project to another computer (projectmove.py)
+                    "move")
 
 
 def section(cfg: Any, name: str) -> dict[str, Any]:

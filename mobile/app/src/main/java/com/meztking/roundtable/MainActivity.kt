@@ -292,6 +292,10 @@ private fun Root(openProject: MutableStateFlow<String?>) {
                                 machine = remember(seat) { machineApi(app, seat) },
                                 page = { u -> nav.navigate("browser?url=" + android.net.Uri.encode(u)) },
                                 setupPhone = { nav.navigate("thisphone") },
+                                moveTo = remember(seat) {
+                                    val pc = app.backend()?.parts?.values?.firstNotNullOfOrNull { it as? com.meztking.roundtable.data.PcBackend }?.api
+                                    pc.takeIf { com.meztking.roundtable.data.MoveToPc.shown(seat?.hubName.orEmpty(), machineApi(app, seat) != null, pc != null) }
+                                },
                             ),
                             initialTab = entry.arguments?.getInt("tab") ?: 0,
                         )
