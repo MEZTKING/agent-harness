@@ -6,6 +6,72 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-28 – 1.6.3: plug-ins easy to make, and installs that work or say why
+
+Asked (the owner): "also show an option to make plugins for this whole app itself" and "also plugins install seems
+to fail alot".
+
+Found (every list entry and built-in installed for real through POST /api/market and /api/plugins in a throw-away
+app home with spaces in its path, on this Linux machine, plus real GitHub reads; Windows-only causes with
+stand-ins). The shipped list's ten entries (all built-in skills) and the four built-in plug-ins installed, switched
+off and on, were taken away and added again without a fault; the failures were all in **Settings → Plug-ins → Add**
+and in what a list entry from GitHub would meet:
+1. A pasted path with quotes (Windows' "Copy as path"), a trailing slash or `file:///` was taken for a pip package
+   ("Invalid requirement"). 2. A path that isn't there went to pip too. 3. A GitHub folder link (`…/tree/main/x`)
+   was cloned as it was (403). 4. `github.com/…` without `https://` went to pip. 5. A moved, deleted or private
+   repository: "could not read Username … terminal prompts disabled". 6. No Git on the computer (the Windows app
+   brings none): "[WinError 2]". 7. Git's output decoded in the computer's code page (`text=True`) could fail on a
+   non-English Windows. 8. No `core.longpaths`, no time limit (a git that hangs hung the install). 9. A Claude Code
+   plug-in or a folder of skills (anthropics/skills, tried for real): "no plugin found in /tmp/tmp…". 10. A plug-in
+   for a newer harness said "unknown hook(s)" instead of "update". 11. An update deleted the old copy before the
+   new one was in (`shutil.rmtree(code)` first): any later failure lost the plug-in. 12. A plug-in that can't start
+   in its box was only found at the next run. 13. Saying yes downloaded it a second time. 14. In the Windows app,
+   `python` can be the Microsoft Store's link, which runs nothing. 15. Windows errors (in use, not allowed, too
+   long, disk full) reached the owner as raw `OSError` text. 16. "Add it" for a made plug-in always said "nothing
+   special" whatever it asked for.
+
+Done:
+- New `src/roundtable/plugins/getsource.py`: `clean`, `kind` (folder · zip · github · git · url-zip · pip ·
+  missing · unknown), `kind_words`, `github`/`GitHubLink` (repository, branch, folder, file, archive, ssh and
+  no-https forms), `run_git` (`core.longpaths`, `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`, UTF-8 with
+  replace, `GIT_SECONDS` limit, no console window, one retry on network trouble), `git_words`, `download` (https
+  only, size cap, Content-Length checked, bytes on the bar, one retry after `RETRY_WAIT`), `unzip` (every entry
+  checked first, no links, `testzip`), `inside`, `fetch_github` (Git when present, else GitHub's zip from
+  codeload), `fetch_git`, `not_a_plugin` (Claude Code plug-in, skills, MCP server, else "make your own"),
+  `os_words`, `SourceError` (`detail`: Git's or pip's own words, for More).
+- `plugins/manage.py`: `fetch` into `<app home>/plugin-staging/<hash>/` (kept `STAGE_MINUTES`, reused when the
+  owner says yes; `drop_staged`), `read_manifest`, `start_check` (starts it in its box, then stops it),
+  `_swap` (the new copy in `<id>.new`, swapped in only when complete; the old one put back if the rename fails),
+  `add_plugin(..., tracker, opener, sleep, commit, check_start)` – an update that can't start keeps the old one,
+  a first install that can't start is added with a `warning`; `_python` skips WindowsApps; `_run` plain pip words;
+  `api()` returns `detail`. `plugins/market.py`: `fetch_entry` through getsource (zip when no Git), `install`
+  staged and through `manage.add_plugin` (so updates keep the old copy too), `tracker`. `plugins/manifest.py`:
+  `api` newer than this harness is said first. `plugins/api.py`: `PluginError.plain`, `HOOK_WORDS`, `CANNOT_YET`.
+- `ui/server.py`: a job's error is shown as it is for plain errors (no "PluginError:"); POST /api/plugins
+  {action: add, job: true} goes to `marketapi.add_job`. `ui/marketapi.py`: `about()` (GET /api/market's
+  `about`), `_job` (an install job whose `progress` is an `installprogress.Tracker`), `add_job`, install
+  `{job: true}`, `keep_draft`/`drafts` (`made.json` beside a made plug-in; GET /api/market's `drafts`), the
+  make job's `reply`, the plug-in host reloaded after Add it.
+- `ui/static/market.js`: `makeCard` (the card, What can plug-ins do?, price first, Watch it, the checks as ✓/✗
+  lines, what it may do, Add it, Made earlier), `installJob`/`follow` (installbar.js, More with the program's
+  words); the old "Make one" tab is gone. `settings.js` Plug-ins: the card first, Add as a job with its bar.
+  `tools.js`: the card at the top. `chat.js`: the Hall's idea "Make a plug-in…" puts `/plugin ` in the box (ideas
+  may be [label, text]).
+- `harness/slash.py`: `/plugin <what it should do>` (`_plugin_price`, `_make_plugin`; works in the Hall; PC only);
+  `chat.py` CARDS `plugin` (priced with `make.estimate`); `prompts/chat-opening.json` and the phone's copy
+  regenerated, byte-identical.
+- Tests: new `tests/test_plugin_installs.py` (32: each cause above with stand-ins, the job and its bar, the server
+  route, /plugin, the hooks' words, made drafts); `test_plugins.py` (the `.new` copy, git's `-c` options).
+- Docs: `docs/plugins.md` (sources, how an install goes, Make a plug-in), README What's new, `whatsnew.md`,
+  `plans/gaps.md` (the screens extension point for 1.8, what only Windows can show).
+
+Decided: plug-ins still can't change the app's own screens; doing it safely needs a data-only card format and a
+new permission (gaps.md, 1.8). A first install that can't start is still added (shown broken, with the reason),
+as before; only an update refuses, so nothing working is lost. The cloud machine's proxy blocks
+codeload.github.com, so the zip path is proven with stand-ins only.
+
+Open: the owner's PC (gaps.md); adding a skills repository's skills straight from its link (1.7).
+
 ## 2026-11-29 – 1.6.2's gate fix on Windows: `..` tidied before comparing
 
 - The 1.6.2 pull request's Windows tests failed 5 (gate and full permission): a `cd` inside the project on

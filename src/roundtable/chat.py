@@ -431,6 +431,8 @@ CARDS: dict[str, dict[str, Any]] = {
              "args": "<project name>: <words>"},
     "see": {"kind": "spend", "where": "any", "title": "Ask a model that can see the picture", "button": "Ask it",
             "args": ""},
+    "plugin": {"kind": "spend", "where": "any", "title": "Make a plug-in for Darkness Harness", "button": "Make it",
+               "args": "<what it should do>"},
 }
 FREE_AUTOPILOT = ("off", "status", "")
 
@@ -1051,7 +1053,7 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
         until = next((w for w in words[1:] if re.fullmatch(r"\d{1,2}:\d\d", w)), "")
         arg = state + (f" until {until}" if until else "")
         rest = arg
-    if name in ("search", "recall", "note", "goal", "new", "tell") and not rest:
+    if name in ("search", "recall", "note", "goal", "new", "tell", "plugin") and not rest:
         return None
     if name == "todo":
         if len(words) < 2 or words[0].lower() != "done" or not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", words[1]):
@@ -1098,6 +1100,13 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
             price = _price_call(cfg, None) if cfg else None
         elif name == "recall":
             price = _price_call(cfg, None, 8000, 800) if cfg else None
+        elif name == "plugin":
+            try:
+                from .plugins import make
+
+                price = make.estimate(cfg)["usd"] if cfg else None
+            except Exception:  # noqa: BLE001 - the price is a help; unknown is said so
+                price = None
         elif name == "see":
             seer = _seeing_model(cfg, info.get("path") or None) if cfg else None
             if seer is None:
@@ -1119,7 +1128,7 @@ def card_for(app, chat: str, action_line: str) -> dict[str, Any] | None:
         line_words.append("Free, and it can be undone")
     elif kind == "plain":
         line_words.append("Costs nothing by itself")
-    if name in ("goal", "note", "build", "new", "recall", "search", "plan", "looks") and rest and rest != "accepted":
+    if name in ("goal", "note", "build", "new", "recall", "search", "plan", "looks", "plugin") and rest and rest != "accepted":
         line_words.append(f"“{rest[:80]}{'…' if len(rest) > 80 else ''}”")
     line = ". ".join(w[:1].upper() + w[1:] if i == 0 else w for i, w in enumerate(line_words[:1])) + (
         ", " + ", ".join(line_words[1:]) if len(line_words) > 1 else "") + "."

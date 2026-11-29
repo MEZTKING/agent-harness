@@ -23,13 +23,13 @@ import json
 import re
 import shutil
 import subprocess
-import tempfile
 from importlib import resources
 from pathlib import Path
 from typing import Any, Callable
 
 from .. import skills as skilllib
 from ..core.models import utcnow
+from . import getsource
 from .api import PluginError, permission_words
 from .manifest import Manifest, find_manifest
 
@@ -148,26 +148,25 @@ def refresh(fetch: Fetch | None = None, home: Path | str | None = None) -> dict[
 
 
 # -- fetching one entry -----------------------------------------------------------------------------------------
-def _run(runner: Runner, cmd: list[str], what: str) -> None:
-    from ..harness.safeenv import clean_env
+def fetch_entry(e: dict[str, Any], tmp: Path, runner: Runner = subprocess.run, tracker: Any = None,
+                opener: Any = None, sleep: Any = None) -> Path:
+    """That exact commit of the entry's repository, in ``tmp``; the folder holding the plug-in or skill. A GitHub
+    repository comes as GitHub's own zip when Git isn't on the computer (getsource.fetch_github)."""
+    import time
 
-    res = runner(cmd, capture_output=True, text=True, env=clean_env())
-    if getattr(res, "returncode", 1) != 0:
-        tail = ((getattr(res, "stderr", "") or getattr(res, "stdout", "") or "").strip())[-400:]
-        raise MarketError(f"{what} didn't work. Check the internet connection and try again.\n{tail}")
-
-
-def fetch_entry(e: dict[str, Any], tmp: Path, runner: Runner = subprocess.run) -> Path:
-    """That exact commit of the entry's repository, in ``tmp``; the folder holding the plug-in or skill."""
-    repo = tmp / "src"
-    _run(runner, ["git", "clone", "--quiet", "--no-checkout", e["source"], str(repo)], f"Downloading {e['name']}")
-    _run(runner, ["git", "-C", str(repo), "-c", "advice.detachedHead=false", "checkout", "--quiet", e["commit"]],
-         f"Getting the checked version of {e['name']}")
-    folder = (repo / e["path"]).resolve() if e.get("path") else repo
-    if repo.resolve() not in (folder, *folder.parents) or not folder.is_dir():
-        raise MarketError(f"{e['name']}: the folder the list names isn't in that version.")
-    shutil.rmtree(repo / ".git", ignore_errors=True)
-    return folder
+    kw = {"sleep": sleep or time.sleep}
+    link = getsource.github(e["source"])
+    if link is not None:
+        link = getsource.GitHubLink(link.owner, link.repo, "", e.get("path") or "")
+        try:
+            return getsource.fetch_github(link, tmp, runner, opener, tracker, commit=e["commit"], **kw)
+        except getsource.SourceError as err:
+            raise MarketError(f"{e['name']}: {err}") from None
+    try:
+        repo = getsource.fetch_git(e["source"], tmp, runner, tracker, commit=e["commit"], **kw)
+        return getsource.inside(repo, e.get("path") or "", e["name"])
+    except getsource.SourceError as err:
+        raise MarketError(f"{e['name']}: {err}") from None
 
 
 def check_against(e: dict[str, Any], m: Manifest) -> None:
@@ -182,8 +181,13 @@ def check_against(e: dict[str, Any], m: Manifest) -> None:
 
 def install(eid: str, confirm: Callable[[Any], bool], harness_path: str | Path | None = None,
             runner: Runner = subprocess.run, catalogue: dict[str, Any] | None = None,
-            home: Path | str | None = None) -> dict[str, Any]:
-    """Add one entry of the list, once the owner has said yes (``confirm`` gets the Manifest or the Skill)."""
+            home: Path | str | None = None, tracker: Any = None, opener: Any = None,
+            sleep: Any = None) -> dict[str, Any]:
+    """Add one entry of the list, once the owner has said yes (``confirm`` gets the Manifest or the Skill).
+
+    The download is kept (staged) a while, so the owner's yes doesn't fetch it again; an update that fails keeps
+    the plug-in that was there (manage.add_plugin)."""
+    from ..core.files import remove_tree
     from . import manage
 
     e = entry(eid, catalogue, home)
@@ -192,13 +196,34 @@ def install(eid: str, confirm: Callable[[Any], bool], harness_path: str | Path |
         return {"kind": "skill", **skilllib.switch(eid, True, home)}
     if e["source"] == "builtin":
         raise MarketError(f"{e['name']} comes with the app: switch it on in Plug-ins.")
-    with tempfile.TemporaryDirectory(prefix="market-") as t:
-        folder = fetch_entry(e, Path(t), runner)
-        if e["kind"] == "skill":
-            s = skilllib.add(folder, confirm, home)
-            return {"kind": "skill", "id": s.id, "name": s.name, "added": True}
-        check_against(e, find_manifest(folder))
-        added = manage.add_plugin(harness_path, str(folder), confirm, runner=runner)
+    key = f"list:{e['id']}@{e['commit']}:{e.get('path') or ''}"
+    folder = manage._staged(key)
+    if folder is None or not folder.is_dir():
+        stage = manage._stage_dir(key)
+        remove_tree(stage)
+        try:
+            stage.mkdir(parents=True, exist_ok=True)
+            folder = fetch_entry(e, stage, runner, tracker, opener, sleep)
+        except OSError as err:
+            remove_tree(stage)
+            raise MarketError(getsource.os_words(err)) from None
+        except Exception:
+            remove_tree(stage)
+            raise
+        (stage / ".fetched").write_text(str(folder), encoding="utf-8")
+    if e["kind"] == "skill":
+        s = skilllib.add(folder, confirm, home)
+        manage.drop_staged(key)
+        return {"kind": "skill", "id": s.id, "name": s.name, "added": True}
+    manifest = manage.read_manifest(folder, e["name"])
+    check_against(e, manifest)
+
+    def ok(m: Any) -> bool:
+        check_against(e, m)
+        return confirm(m)
+
+    added = manage.add_plugin(harness_path, str(folder), ok, runner=runner, tracker=tracker)
+    manage.drop_staged(key)
     _note_source(harness_path, e)
     return {"kind": "plugin", **added}
 

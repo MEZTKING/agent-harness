@@ -28,7 +28,6 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
-import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any, Callable
@@ -39,6 +38,7 @@ from .builtin import BUILTIN_MANIFESTS
 from .host import PluginHost, code_home, plugins_home
 from .manifest import SKIP, Manifest, check_api, find_manifest, project_dependencies
 from ..core.files import remove_tree
+from . import getsource
 from ..brand import NAME
 
 Confirm = Callable[[Manifest], bool]
@@ -218,56 +218,151 @@ def remove_plugin(harness_path: str | Path | None, pid: str, purge: bool = False
 
 
 # -- installing -----------------------------------------------------------------------------
+STAGE_MINUTES = 30  # a download shown for the owner's yes is kept this long, so saying yes doesn't fetch it again
+
+
 def source_kind(source: str) -> str:
-    s = source.strip()
-    if Path(s).expanduser().is_dir():
-        return "folder"
-    if s.startswith(("git+", "git@")) or s.endswith(".git") or (
-            s.startswith(("https://", "http://")) and any(h in s for h in ("github.com", "gitlab.com", "codeberg.org"))):
-        return "git"
-    return "pip"
+    """folder · zip · github · git · url-zip · pip · missing · unknown (``getsource.kind``)."""
+    return getsource.kind(source)
 
 
 def _python() -> str:
     """A Python with pip: this one, or (in the Windows app, which has none) one on the computer."""
     if not getattr(sys, "frozen", False):
         return sys.executable
-    found = shutil.which("python") or shutil.which("py")
-    if not found:
-        raise PluginError("Installing this needs Python on this computer (python.org). Or download the plugin's "
-                          "folder and add that folder instead.")
-    return found
+    for name in ("py", "python", "python3"):
+        found = shutil.which(name)
+        # Windows' "python" in WindowsApps is only a link to the Microsoft Store: it runs nothing
+        if found and "windowsapps" not in found.lower().replace("/", "\\"):
+            return found
+    raise PluginError("Adding a plug-in by its package name needs Python on this computer. Install Python on the "
+                      "Tools page (one tap), or paste the plug-in's GitHub link instead.")
 
 
 def _run(runner: Runner, cmd: list[str], what: str) -> None:
-    res = runner(cmd, capture_output=True, text=True)
+    try:
+        res = runner(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        raise PluginError(f"{what} needs Python on this computer. Install Python on the Tools page (one tap), "
+                          "then press Add again.") from None
+    except OSError as e:
+        raise PluginError(getsource.os_words(e, what)) from None
     if getattr(res, "returncode", 1) != 0:
-        tail = ((getattr(res, "stderr", "") or getattr(res, "stdout", "") or "").strip())[-500:]
-        raise PluginError(f"{what} didn't work. Check the name or link and your internet connection.\n{tail}")
+        out = ((getattr(res, "stderr", "") or getattr(res, "stdout", "") or "").strip())
+        low = out.lower()
+        if "no matching distribution" in low or "could not find a version" in low or "404" in low:
+            words = (f"{what} didn't work: there's no package by that name. Check the name, or paste the plug-in's "
+                     "GitHub link instead.")
+        elif any(w in low for w in ("connection", "timed out", "temporary failure", "network", "ssl")):
+            words = f"{what} didn't work: the internet connection broke off. Check it, then press Add again."
+        else:
+            words = f"{what} didn't work. Check the name or link and press Add again; More shows pip's own words."
+        raise getsource.SourceError(words, detail=out)
 
 
-def _fetch(source: str, kind: str, tmp: Path, runner: Runner) -> Path:
-    """A folder holding the plugin's files (and manifest) to look at before anything is installed."""
+def _stage_dir(key: str) -> Path:
+    import hashlib
+
+    return code_home().parent / "plugin-staging" / hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+
+
+def _staged(key: str) -> Path | None:
+    """What was downloaded for ``key`` a moment ago (to show the owner), if it's still fresh."""
+    import time
+
+    d = _stage_dir(key)
+    done = d / ".fetched"
+    try:
+        if done.is_file() and time.time() - done.stat().st_mtime < STAGE_MINUTES * 60:
+            return Path(done.read_text(encoding="utf-8").strip())
+    except OSError:
+        return None
+    return None
+
+
+def drop_staged(key: str) -> None:
+    remove_tree(_stage_dir(key))
+
+
+def fetch(source: str, runner: Runner = subprocess.run, tracker: Any = None, opener: Any = None,
+          sleep: Any = None, commit: str = "", key: str = "") -> Path:
+    """The folder holding the plug-in's files, fetched into the staging folder (kept a while for the owner's yes,
+    then reused). A folder on this computer is used where it is."""
+    import time
+
+    source = getsource.clean(source)
+    kind = source_kind(source)
     if kind == "folder":
         return Path(source).expanduser().resolve()
-    if kind == "git":
-        url = source[4:] if source.startswith("git+") else source
-        _run(runner, ["git", "clone", "--depth", "1", url, str(tmp / "src")], "Downloading the plugin with git")
-        return tmp / "src"
-    _run(runner, [_python(), "-m", "pip", "download", "--no-deps", "--only-binary=:all:", "-d", str(tmp / "dl"),
-                  source], "Downloading the plugin with pip")
-    wheels = sorted((tmp / "dl").glob("*.whl"))
-    if not wheels:
-        raise PluginError(f"pip found no ready-made package (wheel) for {source}")
-    with zipfile.ZipFile(wheels[0]) as z:  # a wheel is a zip: reading it runs nothing
-        z.extractall(tmp / "wheel")
-    return tmp / "wheel"
+    if kind in ("missing", "unknown"):
+        raise PluginError(getsource.kind_words(source, kind))
+    key = key or f"{source}@{commit}"
+    again = _staged(key)
+    if again is not None and again.is_dir():
+        return again
+    stage = _stage_dir(key)
+    remove_tree(stage)
+    try:
+        stage.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise PluginError(getsource.os_words(e, str(stage.parent))) from None
+    kw: dict[str, Any] = {"sleep": sleep or time.sleep}
+    try:
+        if kind == "github":
+            folder = getsource.fetch_github(getsource.github(source), stage, runner, opener, tracker, commit=commit,
+                                            **kw)
+        elif kind == "git":
+            folder = getsource.fetch_git(source, stage, runner, tracker, commit=commit, **kw)
+        elif kind == "zip":
+            if tracker is not None:
+                tracker.set("check", "Unpacking the zip…")
+            folder = getsource.unzip(Path(source).expanduser(), stage / "unzipped")
+        elif kind == "url-zip":
+            z = getsource.download(source, stage / "download.zip", "the zip file", opener, tracker, **kw)
+            folder = getsource.unzip(z, stage / "unzipped")
+        else:  # pip
+            if tracker is not None:
+                tracker.set("download", f"Downloading {source}…")
+            _run(runner, [_python(), "-m", "pip", "download", "--no-deps", "--only-binary=:all:", "-d",
+                          str(stage / "dl"), source], "Downloading the plug-in with pip")
+            wheels = sorted((stage / "dl").glob("*.whl"))
+            if not wheels:
+                raise PluginError(f"pip found no ready-made package (wheel) for {source}, so it can't be added. "
+                                  "Paste the plug-in's GitHub link instead.")
+            with zipfile.ZipFile(wheels[0]) as z:  # a wheel is a zip: reading it runs nothing
+                for name in z.namelist():
+                    getsource._target(name, stage / "wheel")
+                z.extractall(stage / "wheel")
+            folder = stage / "wheel"
+    except OSError as e:
+        remove_tree(stage)
+        raise PluginError(getsource.os_words(e)) from None
+    except Exception:
+        remove_tree(stage)
+        raise
+    (stage / ".fetched").write_text(str(folder), encoding="utf-8")
+    return folder
+
+
+def read_manifest(folder: Path, where: str) -> Manifest:
+    """The plug-in's manifest, or a plain sentence of what the folder is instead."""
+    try:
+        manifest = find_manifest(folder)
+    except PluginError as e:
+        if "no plugin found" in str(e):
+            raise PluginError(getsource.not_a_plugin(folder, where)) from None
+        if "needs a newer" in str(e) or "Python 3.11" in str(e):
+            raise
+        raise PluginError(f"{where} has a mistake in its roundtable-plugin.toml ({e}). Tell whoever made it, or make "
+                          "your own with Make a plug-in.") from None
+    check_api(manifest)
+    return manifest
 
 
 def _install(source: str, kind: str, folder: Path, code: Path, runner: Runner, link: bool) -> Path:
     if kind == "pip":
         _run(runner, [_python(), "-m", "pip", "install", "--quiet", "--target", str(code), source],
-             "Installing the plugin with pip")
+             "Installing the plug-in with pip")
         return code
     if link and kind == "folder":
         return folder
@@ -275,46 +370,111 @@ def _install(source: str, kind: str, folder: Path, code: Path, runner: Runner, l
     deps = project_dependencies(folder)
     if deps:
         _run(runner, [_python(), "-m", "pip", "install", "--quiet", "--target", str(code / ".deps"), *deps],
-             "Installing what the plugin needs")
+             "Installing what the plug-in needs")
     return code
 
 
-def add_plugin(harness_path: str | Path | None, source: str, confirm: Confirm, runner: Runner = subprocess.run,
-               link: bool = False) -> dict[str, Any]:
-    """Install a plugin from a local folder, a git URL or a pip package, once the owner says yes."""
-    path = _path(harness_path)
-    kind = source_kind(source)
-    with tempfile.TemporaryDirectory() as t:
-        folder = _fetch(source, kind, Path(t), runner)
-        manifest = find_manifest(folder)
-        check_api(manifest)
-        if manifest.id in BUILTIN_MANIFESTS:
-            raise PluginError(f"{manifest.id!r} is the name of a plugin that comes with {NAME}; "
-                              "the plugin needs another id")
-        refuse_compiled(manifest, folder)
-        if not confirm(manifest):
-            raise NeedsOk(manifest)
-        code = code_home() / manifest.id
-        if code.exists() and code.resolve() == folder.resolve():
-            link = True  # adding the installed copy again: keep it where it is
-        elif code.exists():
-            shutil.rmtree(code)
-        code.parent.mkdir(parents=True, exist_ok=True)
-        where = _install(source, kind, folder, code, runner, link)
+def start_check(code: Path, manifest: Manifest) -> str:
+    """"" when the plug-in starts in its box, else why not (plain words). The box is stopped straight after."""
+    import tempfile as _tf
+
+    from .sandbox import boxed_plugin
+
+    with _tf.TemporaryDirectory(prefix="plugin-check-", ignore_cleanup_errors=True) as d:
         try:
-            refuse_compiled(manifest, Path(where))  # what pip brought with it
-        except PluginError:
-            if Path(where).resolve() == code.resolve() and code.exists():
-                shutil.rmtree(code, ignore_errors=True)
-            raise
+            boxed_plugin(Path(code), manifest, list(manifest.permissions), Path(d)).stop()
+        except PluginError as e:
+            return str(e)
+        except Exception as e:  # noqa: BLE001 - whatever stops it, said plainly
+            return f"{type(e).__name__}: {e}"
+    return ""
+
+
+def _swap(new: Path, code: Path) -> None:
+    """Put the new copy where the old one is: the old one is only removed once the new one is in place."""
+    old = code.with_name(code.name + ".old")
+    remove_tree(old)
+    if code.exists():
+        code.rename(old)
+    try:
+        new.rename(code)
+    except OSError:
+        if old.exists() and not code.exists():
+            old.rename(code)  # put the old one back
+        raise
+    remove_tree(old)
+
+
+def add_plugin(harness_path: str | Path | None, source: str, confirm: Confirm, runner: Runner = subprocess.run,
+               link: bool = False, tracker: Any = None, opener: Any = None, sleep: Any = None, commit: str = "",
+               check_start: bool = True) -> dict[str, Any]:
+    """Install a plug-in from a folder, a zip, a GitHub or git link or a pip package, once the owner says yes.
+
+    The new copy is made beside the old one and only swapped in once it is complete (and, for an update, once it
+    starts in its box), so a failed update keeps the plug-in that was there. ``tracker`` (an
+    ``installprogress.Tracker``) follows it; a broken download is tried again once."""
+    path = _path(harness_path)
+    source = getsource.clean(source)
+    kind = source_kind(source)
+    where = (getsource.github(source).label if kind == "github" else Path(source).name if kind in ("folder", "zip")
+             else source)
+    key = f"{source}@{commit}"
+    folder = fetch(source, runner, tracker, opener, sleep, commit, key)
+    if tracker is not None:
+        tracker.set("check", "Checking what it asks for…")
+    manifest = read_manifest(folder, where)
+    if manifest.id in BUILTIN_MANIFESTS:
+        raise PluginError(f"{manifest.id!r} is the name of a plug-in that comes with {NAME}; "
+                          "the plug-in needs another id")
+    refuse_compiled(manifest, folder)
+    if not confirm(manifest):
+        raise NeedsOk(manifest)  # the download stays staged a while: saying yes doesn't fetch it again
+    if tracker is not None:
+        tracker.set("install", f"Adding {manifest.name}…")
+    code = code_home() / manifest.id
+    updating = code.exists()
+    warning = ""
+    try:
+        code.parent.mkdir(parents=True, exist_ok=True)
+        if code.exists() and code.resolve() == folder.resolve():
+            where_ = code  # adding the installed copy again: keep it where it is
+        elif link and kind == "folder":
+            where_ = folder
+        else:
+            new = code.with_name(code.name + ".new")
+            remove_tree(new)
+            try:
+                _install(source, kind, folder, new, runner, link=False)
+                refuse_compiled(manifest, new)  # what pip brought with it
+                problem = start_check(new, manifest) if check_start else ""
+                if problem and updating:
+                    raise PluginError(f"The new version of {manifest.name} couldn't start in its box ({problem}), "
+                                      "so the one you had is kept. Tell whoever made it.")
+                if problem:
+                    warning = (f"{manifest.name} was added, but it couldn't start in its box ({problem}). It shows "
+                               "as broken until it's fixed: tell whoever made it, or take it away.")
+                _swap(new, code)
+            except BaseException:
+                remove_tree(new)
+                raise
+            where_ = code
+    except OSError as e:
+        raise PluginError(getsource.os_words(e, str(code.parent)) + (" The plug-in you had is kept." if updating
+                                                                        else "")) from None
+    drop_staged(key)
     custom = load_custom(path)
     old = (custom.get("plugins") or {}).get(manifest.id) or {}
     custom.setdefault("plugins", {})[manifest.id] = {
-        "enabled": True, "source": source, "path": str(where), "linked": Path(where).resolve() != code.resolve(),
+        "enabled": True, "source": source, "path": str(where_), "linked": Path(where_).resolve() != code.resolve(),
         "version": manifest.version, "permissions": list(manifest.permissions),
         "settings": dict(old.get("settings") or {})}
     _save(path, custom)
-    return {**manifest.view(), "path": str(where)}
+    if tracker is not None:
+        tracker.set("done", f"{manifest.name} added")
+    out = {**manifest.view(), "path": str(where_), "updated": updating}
+    if warning:
+        out["warning"] = warning
+    return out
 
 
 # -- the app's JSON API (/api/plugins...) --------------------------------------------------
@@ -354,7 +514,9 @@ def api(method: str, subpath: str = "", query: dict[str, Any] | None = None, bod
         return 200, {"ok": False, "needs_sure": {"id": e.item.id, "name": e.item.manifest.name,
                                                  "warning": TRUST_WARNING}, "message": TRUST_WARNING}
     except (PluginError, ValueError, FileNotFoundError) as e:
-        return 400, {"ok": False, "error": str(e)}
+        return 400, {"ok": False, "error": str(e), **({"detail": e.detail} if getattr(e, "detail", "") else {})}
+    except OSError as e:
+        return 400, {"ok": False, "error": getsource.os_words(e)}
 
 
 def _action(harness_path: Any, body: dict[str, Any], runner: Runner) -> dict[str, Any]:

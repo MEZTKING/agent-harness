@@ -67,6 +67,23 @@ def permission_words(perm: str) -> str:
 class PluginError(RuntimeError):
     """A plugin can't be read, installed or loaded (the message is for the owner)."""
 
+    plain = True  # a background job shows the message as it is (no "PluginError:" in front)
+
+
+# What each hook lets a plug-in do, in the words the owner reads (Plug-ins → What can plug-ins do?).
+HOOK_WORDS = {
+    "tools": "Give the builders new tools to use (the most common kind)",
+    "on_tool_result": "Shorten or tidy what a tool sends back before a model reads it",
+    "before_model_call": "Add to or trim what is sent to a model, just before each call",
+    "after_model_call": "See each model call's answer and cost afterwards (for example to keep a log)",
+    "on_event": "Hear what happens in a run (a task starting, a plan, a review) without changing it",
+    "compact": "Make a long conversation shorter so it costs less",
+    "commands": "Add its own commands for the chat box (/its-name …) and the command line",
+    "routes": "Answer the app's requests at its own address, so the app can read from it",
+}
+CANNOT_YET = ("A plug-in can't add a page, card or button to the app's own screens yet: what it adds shows up in "
+              "the builders' work, the chat box's commands and its settings card.")
+
 
 @dataclass
 class PluginContext:

@@ -22,14 +22,40 @@ roundtable plugin trust ID | untrust ID    let one you wrote run as the app itse
 roundtable ID COMMAND ...                  a command a plugin adds
 ```
 
-`SOURCE` can be:
+`SOURCE` can be (quotes round a pasted path, `file:///` and a trailing slash are taken off):
 
 - **a folder** on this computer: it is copied into the harness's own folder, so it keeps
   working if you move or delete the original. `--link` uses it where it is instead (handy
   while you write one).
-- **a git link** (`https://github.com/someone/my-plugin.git`): downloaded, then copied.
+- **a zip file** on this computer (GitHub's "Download ZIP"), or an `https://` link to one: unpacked
+  safely (no file may land outside its folder), then copied.
+- **a GitHub link** in any form: the repository, a branch, a folder (`…/tree/main/plugins/mine`), a file in
+  it, `github.com/…` without `https://`, or `git@github.com:…`. Downloaded with Git when Git is on the
+  computer, else as GitHub's own zip, so the Windows app needs no Git for it.
+- **another git link** (`https://gitlab.com/someone/my-plugin.git`): needs Git (the Tools page installs it).
 - **a pip package name**: downloaded and installed with pip. This needs Python on the
-  computer (the Windows app has none of its own), so a folder or git link is simpler there.
+  computer (the Windows app has none of its own), so a folder or GitHub link is simpler there.
+
+How an install goes (1.6.3): in the app it runs as a job with a bar (Downloading, Checking what it asks for,
+Adding it, Done). The download is kept for 30 minutes while you read what it asks for, so saying yes doesn't
+fetch it again. A broken download is tried again once by itself. The new copy is made beside the old one
+(`plugin-code/<id>.new`) and checked by starting it in its box; only then is it swapped in, so a failed
+update keeps the plug-in you had. A first install that can't start in its box is added but shown as broken,
+with the reason. Every failure says what happened and what to do next; Git's or pip's own words are under
+More. Something that isn't a Darkness Harness plug-in (a Claude Code plug-in, a folder of skills, a tool
+server) says what it is and where it goes instead.
+
+## Make a plug-in from a sentence
+
+At the top of **Settings → Plug-ins** and the **Tools** page: "Make a plug-in for Darkness Harness". Say
+what it should do; the price shows first; a builder writes it with tests (a job you can watch in Activity);
+its tests run in the box; the checks are shown in plain words; then **Add it** (it asks for nothing: a made
+plug-in may have no permissions). In the chat: `/plugin <what it should do>` does the same, with the price
+on the card. What was made stays under **Made earlier** on the card.
+
+**What plug-ins can do**: the hooks below (new tools for the builders, tidier model calls, a log, its own
+chat commands, its own address for the app to read). **What they can't do yet**: add a page, card or button to
+the app's own screens (plans/gaps.md says what that would take).
 
 Your choices (on or off, settings) are kept in `custom.yaml` next to `harness.yaml`, under
 `plugins:`. Each plugin's own files go in `<app folder>/plugins/<id>/` (on Windows,

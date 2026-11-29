@@ -308,7 +308,9 @@ def test_the_table_price_counts_what_each_call_really_sends(tmp_path):
                                             output_tokens=int(chars * 1.33 / 3) + 10 * len(s)))
     langs = ("ar", "zh-Hans", "es", "fr", "de", "pt", "ja", "ko", "hi", "ru", "tr")
     total = sum(tr.table_price(cfg, s, lang)["usd"] for lang in langs)
-    assert 11 * old < 0.6 and 0.85 < total < 1.05  # the old guess, about 55 cents; the real run, 95 cents
+    # At 1.6.0 the old guess said about 55 cents and the real run cost 95: about 1.73 times. The English table
+    # grows with every release, so the ratio is checked, not the amounts.
+    assert 1.55 < total / (11 * old) < 1.95
     assert tr.table_price(cfg, s, "hi")["usd"] > tr.table_price(cfg, s, "es")["usd"]
 
 

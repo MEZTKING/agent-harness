@@ -8,6 +8,22 @@ belongs. Newest first. Move an item to "Fixed" with the commit when it's done.
 
 ## Open
 
+- **1.6.3, plug-ins that change the app's own screens, and what the owner's PC has to prove** (28 November):
+  a plug-in can't add a page, card or button to the desktop app yet (its hooks reach the builders' work, the chat
+  box's commands and `/api/plugins/<id>/…` routes only; the app says so under "What can plug-ins do?"). What it
+  would take (release 1.8): a UI extension point – a manifest `ui = [{where: "tools" | "settings" | "project",
+  title, route}]`, the app drawing a card for each from the plug-in's own route as plain data (a title, lines,
+  buttons that call its routes) rather than running the plug-in's JavaScript, so a boxed plug-in can't reach the
+  page, the keys or other plug-ins; a "Screens" permission the owner says yes to; tests that a plug-in's card
+  can't carry script. Not built now: running outside code in the app's page isn't small or safe.
+  What only the owner's Windows PC can show about installs: GitHub's zip download (codeload.github.com is
+  blocked in the cloud machine, so it was only tried with stand-ins), Git's own words in a non-English Windows,
+  `core.longpaths` on a real 260-character path, renaming the old copy aside while a virus checker holds a file
+  (the plain "in use" sentence is tested, the real error code isn't), the Microsoft Store's `python` link being
+  skipped, and the box starting on Windows for the start check. No plug-in on the shipped list comes from
+  GitHub yet (all ten are built-in skills), so a real list install from GitHub hasn't happened; local git
+  repositories and stand-ins stood in. Claude Code plug-ins and skill folders are now said plainly, but adding
+  their skills straight from a GitHub link (rather than one SKILL.md file at a time) is still to do (1.7).
 - **1.6.2, what the owner's PC has to prove** (28 November): the install bar reads winget's "x MB / y MB" and
   "%" lines – whether winget prints its bar at all when its output goes to the app (a pipe, no console) is
   untried: if it doesn't, the bar moves without numbers ("Downloading…"), still with the steps. The No in Windows'
