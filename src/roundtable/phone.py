@@ -32,6 +32,7 @@ from typing import Any, Callable
 from urllib.parse import parse_qs, quote, urlparse
 
 from roundtable import discovery
+from roundtable.brand import NAME
 
 DEFAULT_PORT = 8766
 PAIR_TTL_S = 300
@@ -127,7 +128,7 @@ PHONE_PREFIXES = (("GET", "/api/journal/"), ("POST", "/api/journal/"), ("GET", "
 
 PC_ONLY = "That can only be done on the PC itself."
 # shown on the card before phone access is first turned on (Windows asks once)
-FIREWALL_WORDS = ("Windows will ask whether Darkness Harness may use your network – press Allow. "
+FIREWALL_WORDS = (f"Windows will ask whether {NAME} may use your network – press Allow. "
                   "Only your paired phone can talk to it.")
 
 
@@ -512,7 +513,7 @@ def make_phone_handler(phone: PhoneAccess):
     local = bool(getattr(phone, "local", False))
     from . import pchub
 
-    oplog = pchub.log_for(phone.home)
+    oplog = pchub.log_for(getattr(phone, "home", None) or phone.paths.home)  # This phone: its own app folder
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "roundtable-phone"
