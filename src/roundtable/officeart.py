@@ -314,7 +314,9 @@ def _input_from(piece: dict[str, Any], out: Path, files: dict[str, str] | None) 
     im = Image.open(f).convert("RGBA")
     sheet = next((p.get("sheet") for p in manifest() if p["id"] == src), None) or {"cols": 1, "rows": 1}
     fw, fh = im.width // int(sheet.get("cols") or 1), im.height // int(sheet.get("rows") or 1)
-    cell = im.crop((0, 0, fw, fh))
+    rows = (next((p.get("sheet") for p in manifest() if p["id"] == src), None) or {}).get("rows_are") or []
+    r = rows.index("down") if "down" in rows else 0  # the figure facing us, not its back
+    cell = im.crop((0, r * fh, fw, r * fh + fh))
     w, h = int(piece["width"]), int(piece["height"])
     k = max(1, min(w // max(fw, 1), h // max(fh, 1)))
     if k > 1:
@@ -536,7 +538,9 @@ def room_preview(out, files: dict[str, str] | None = None) -> Path | None:
     mid = ((doc.get("spots") or {}).get("mailbox") or [[W // 4, H - 20]])[0]  # the walker on open floor
     mid = [mid[0] + 40, mid[1]]
     if agents:
-        put(img, frame(agents[-1].get("walk")), mid[0] - fx, mid[1] - fy, aw, ah)
+        wk = agents[-1].get("walk")
+        rows = (doc["pieces"].get(wk, {}).get("sheet") or {}).get("rows_are") or ["down"]
+        put(img, frame(wk, 0, rows.index("down") if "down" in rows else 0), mid[0] - fx, mid[1] - fy, aw, ah)
         bubs = doc.get("bubbles") or {}
         bub = bubs.get("question") or next(iter(bubs.values()), None)
         if bub:

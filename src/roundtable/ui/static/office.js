@@ -10,7 +10,9 @@ const MOTION_KEY = "rt-office-motion"; // "off" when the owner turned Play anima
 const WORK_SPOTS = new Set(["desk", "terminal", "shelf", "whiteboard"]);
 const WALK_SPEED = 48;                 // room pixels a second
 const STEP_MS = { walk: 140, work: 220 };
-const DIRS = { down: 0, left: 1, right: 2, up: 3 };
+const DIRS = { down: 0, left: 1, right: 2, up: 3 };  // the default order; a sheet's own rows_are wins
+// which row of a walk sheet faces a direction: the sheet says (Retro Diffusion draws up, right, down, left)
+function dirRow(spec, dir) { const order = (spec && spec.sheet && spec.sheet.rows_are) || null; const i = order ? order.indexOf(dir) : -1; return i >= 0 ? i : (DIRS[dir] || 0); }
 
 let ART = null;                        // the pictures, loaded once: {doc, img: {id: Image}}
 
@@ -216,12 +218,12 @@ export async function officeView(node) {
       const fig = (art.doc.agents || {})[a.agent] || (art.doc.agents || {})["helper-a"] || {};
       const x = Math.round(p.x - fx), y = Math.round(p.y - fy);
       const step = (kind) => (motion ? Math.floor(ms / STEP_MS[kind]) : 0);
-      if (p.moving) cell(ctx, fig.walk, step("walk"), DIRS[p.dir] || 0, x, y, aw, ah);
+      if (p.moving) cell(ctx, fig.walk, step("walk"), dirRow(art.doc.pieces[fig.walk], p.dir), x, y, aw, ah);
       else if (WORK_SPOTS.has(a.at) && piece(fig.work)) {  // every frame of the sheet in reading order, row by row
         const ws = (art.doc.pieces[fig.work] || {}).sheet || { cols: 1, rows: 1 }, n = step("work") % (ws.cols * ws.rows);
         cell(ctx, fig.work, n % ws.cols, Math.floor(n / ws.cols), x, y, aw, ah);
       }
-      else cell(ctx, fig.walk, 0, DIRS.down, x, y, aw, ah);
+      else cell(ctx, fig.walk, 0, dirRow(art.doc.pieces[fig.walk], "down"), x, y, aw, ah);
       const bub = a.bubble && (art.doc.bubbles || {})[a.bubble];
       if (bub) { const d = (art.doc.pieces[bub] || {}).draw || [20, 20]; put(ctx, bub, x + aw / 2 - d[0] / 2, y - d[1] - (actor.bubble_above || 0) + 12, d[0], d[1]); }
       const b = v.buttons.get(a.id);

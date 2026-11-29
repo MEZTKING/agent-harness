@@ -175,7 +175,7 @@
       24,
       44
     ],
-    "bubble_above": 8
+    "bubble_above": 0
   },
   "agents": {
     "maelin": {
@@ -416,10 +416,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -471,10 +471,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -526,10 +526,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -572,7 +572,7 @@
       "style": "rd_animation__four_angle_walking",
       "width": 48,
       "height": 48,
-      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf. A four-way walk cycle: down, left, right, up.",
+      "prompt": "Pixel art, three-quarter top-down view, crisp hard pixels, no anti-aliasing. A calm late-night office in a dark palette: near-black (#0a0a0f), deep indigo and soft violet (#a78bfa), with small warm ember-orange (#ff9d4d) lights. No text, no letters, no logos. A small friendly invented office worker, chibi proportions, readable silhouette at 48 pixels, dark indigo clothes with one accent colour, plain see-through background. The second opinion: a curious frank reviewer with a feather in a cap and a long scarf. Nothing above the head: no hat, no feather, no white item. A four-way walk cycle: down, left, right, up.",
       "options": {
         "return_spritesheet": true
       },
@@ -581,10 +581,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -636,10 +636,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -691,10 +691,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -747,10 +747,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -804,10 +804,10 @@
         "cols": 4,
         "rows": 4,
         "rows_are": [
-          "down",
-          "left",
+          "up",
           "right",
-          "up"
+          "down",
+          "left"
         ]
       },
       "draw": [
@@ -857,8 +857,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -874,8 +874,8 @@
       },
       "stage": "sample",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -891,8 +891,8 @@
       },
       "stage": "sample",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -908,8 +908,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -925,8 +925,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     },
     {
@@ -942,8 +942,8 @@
       },
       "stage": "rest",
       "draw": [
-        20,
-        20
+        28,
+        28
       ]
     }
   ]
