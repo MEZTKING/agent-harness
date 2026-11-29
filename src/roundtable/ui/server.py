@@ -65,7 +65,9 @@ FEATURE_APIS: tuple[str, ...] = ("toolsapi", "automationapi", "notifyapi", "file
                                 # 1.5.0: the chat that replaced Letters (chat.py, chatstore.py)
                                 "chatsapi",
                                 # 1.6: ready-made assets (harness/assetstage.py, the asset finder)
-                                "assetsapi")
+                                "assetsapi",
+                                # 1.7.3: the prompt caches still open and what they saved (harness/cachebook.py)
+                                "cacheapi")
 
 
 def _feature_routes(app) -> dict:

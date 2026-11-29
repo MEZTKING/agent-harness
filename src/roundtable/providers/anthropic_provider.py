@@ -5,6 +5,8 @@ Role options understood here (all optional):
     effort:            low | medium | high | xhigh | max   -> output_config.effort
     refusal_fallback:  "default" | [model ids] | null      -> server-side fallbacks
                        (beta server-side-fallback-2026-07-01). On by default.
+    cache_ttl:         "5m" (default) | "1h" | "off"        -> the prompt cache's lifetime; chosen per call by
+                       harness/cachebook.py from the conversation's gaps (providers/cachefacts.py)
 """
 
 from __future__ import annotations
@@ -101,8 +103,10 @@ class AnthropicProvider(Provider):
             "max_tokens": max_tokens,
             "system": system,
             "messages": _to_anthropic_messages(messages),
-            "cache_control": {"type": "ephemeral"},  # automatic prompt caching of the growing prefix
         }
+        ttl = options.get("cache_ttl")
+        if ttl != "off":  # automatic prompt caching of the growing prefix (5 minutes unless an hour pays off)
+            params["cache_control"] = {"type": "ephemeral", "ttl": "1h"} if ttl == "1h" else {"type": "ephemeral"}
         if tools:
             params["tools"] = [
                 {"name": t.name, "description": t.description, "input_schema": t.parameters} for t in tools
@@ -195,6 +199,7 @@ class AnthropicProvider(Provider):
             output_tokens=u.output_tokens or 0,
             cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
             cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
+            cache_write_1h_tokens=getattr(getattr(u, "cache_creation", None), "ephemeral_1h_input_tokens", 0) or 0,
         )
         if stop == "refusal":
             details = getattr(resp, "stop_details", None)

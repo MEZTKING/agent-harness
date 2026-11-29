@@ -45,6 +45,7 @@ class Usage:
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     cost_usd: float | None = None  # exact charge when the provider reports one (e.g. per-image pricing)
+    cache_write_1h_tokens: int = 0  # the part of cache_write_tokens kept an hour (billed 2x input on Claude)
 
     def __add__(self, other: "Usage") -> "Usage":
         cost = None if self.cost_usd is None and other.cost_usd is None else (self.cost_usd or 0) + (other.cost_usd or 0)
@@ -54,6 +55,7 @@ class Usage:
             self.cache_read_tokens + other.cache_read_tokens,
             self.cache_write_tokens + other.cache_write_tokens,
             cost,
+            self.cache_write_1h_tokens + other.cache_write_1h_tokens,
         )
 
 

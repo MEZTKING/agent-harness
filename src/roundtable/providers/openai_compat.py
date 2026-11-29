@@ -54,9 +54,11 @@ def _needs_cache_marks(model: str) -> bool:
     return "claude" in m or m.startswith("anthropic/")
 
 
-def _mark_cache(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _mark_cache(messages: list[dict[str, Any]], ttl: str | None = None) -> list[dict[str, Any]]:
     """Mark the system prompt and the newest user or tool message as cacheable (2 of Claude's 4 marks):
-    each step then reads everything up to the previous step's mark at the cache price."""
+    each step then reads everything up to the previous step's mark at the cache price. ``ttl="1h"`` asks for
+    the hour-long lifetime on both marks (only where the route passes it on: OpenRouter)."""
+    mark = {"type": "ephemeral", "ttl": "1h"} if ttl == "1h" else {"type": "ephemeral"}
     out = [dict(m) for m in messages]
     targets = [i for i, m in enumerate(out) if m["role"] == "system"][:1]
     last = next((i for i in range(len(out) - 1, -1, -1) if out[i]["role"] in ("user", "tool")), None)
@@ -65,7 +67,7 @@ def _mark_cache(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for i in targets:
         c = out[i].get("content")
         if isinstance(c, str) and c:
-            out[i]["content"] = [{"type": "text", "text": c, "cache_control": {"type": "ephemeral"}}]
+            out[i]["content"] = [{"type": "text", "text": c, "cache_control": dict(mark)}]
     return out
 
 
@@ -204,8 +206,9 @@ class OpenAICompatProvider(Provider):
                 extra["provider"] = {"sort": self.routing, "require_parameters": True, **extra.get("provider", {})}
             params["extra_body"] = extra
 
-        if _needs_cache_marks(model):
-            params["messages"] = _mark_cache(params["messages"])
+        ttl = options.get("cache_ttl")
+        if _needs_cache_marks(model) and ttl != "off":
+            params["messages"] = _mark_cache(params["messages"], ttl if self.reports_cost else None)
         if on_delta is not None and options.get("stream", True) is not False:
             got = self._streamed(params, model, on_delta)
             if got is not None:
@@ -239,15 +242,20 @@ class OpenAICompatProvider(Provider):
         stop = {"stop": "end", "tool_calls": "tool_use", "length": "max_tokens", "content_filter": "refusal"}.get(
             finish or "", "other"
         )
-        cached = 0
+        cached = written = 0
         if u is not None:
             details = getattr(u, "prompt_tokens_details", None)
             cached = (getattr(details, "cached_tokens", 0) or 0) if details else 0
             cached = cached or (getattr(u, "prompt_cache_hit_tokens", 0) or 0)
+            w = getattr(details, "cache_write_tokens", None) if details else None
+            if w is None and details is not None:
+                w = (getattr(details, "model_extra", None) or {}).get("cache_write_tokens")
+            written = w if isinstance(w, int) and w > 0 else 0  # OpenRouter says what Claude wrote to its cache
         usage = Usage(
-            input_tokens=(u.prompt_tokens or 0) - cached if u else 0,
+            input_tokens=max(0, (u.prompt_tokens or 0) - cached - written) if u else 0,
             output_tokens=(u.completion_tokens or 0) if u else 0,
             cache_read_tokens=cached,
+            cache_write_tokens=written,
             cost_usd=_reported_cost(u) if self.reports_cost else None,
         )
         return ChatResponse(
