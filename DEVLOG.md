@@ -6,6 +6,10 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – Two timing-tight PC-main tests loosened (1.7.4's release run)
+
+- `test_writes_are_kept_at_once_and_pushed_together` used a 0.3 s quiet window; on Windows CI each git write took longer, so the push went before the third write and the release run (v1.7.4) stopped. Now 3 s (at most 30 s), waiting up to 20 s. Earlier today `test_the_phones_github_copy_of_a_tap_the_pc_already_did_is_skipped` was made to wait for the first reply. Neither was a fault in the app.
+
 ## 2026-11-29 – 1.7.4 on Windows: the GitHub key helper is a .cmd there
 
 - The pull request's Windows tests failed `test_the_askpass_helper_has_no_key_and_answers_from_memory` with WinError 193: Windows can't start a `#!/bin/sh` file. `ghrepos._Login` now writes `askpass.cmd` on Windows (`_ASKPASS_CMD`: Username → x-access-token, else the key from git's own environment; no key in the file).
