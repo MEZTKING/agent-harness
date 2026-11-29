@@ -1033,6 +1033,9 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
             part = self._hook(name)
             if part:
                 job += str(part)
+        machine = self._machine_part(self._goals_text())
+        if machine:
+            job += f"\n\n{machine}"
         schema = plandoc.submission_schema(self._task_schema())
         for name in self.SCHEMA_PARTS:  # each adds its own fields to the submission
             self._hook(name, schema)
@@ -1597,6 +1600,23 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
         """A fresh token saver for one conversation; originals spill into .harness/spill."""
         return TokenSaver(self.cfg.token_saver, self._work_root(), on_event=self.emit)
 
+    def _goals_text(self) -> str:
+        """The owner's goals for this project, as written (what the machine facts are matched against)."""
+        try:
+            return "\n".join(str(g) for g in (self.project.meta().get("goals") or []))
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _machine_part(self, text: str) -> str:
+        """What this computer can't do that matters to this work (1.7.1, machinefacts.py; "" when nothing)."""
+        try:
+            from . import machinefacts
+
+            kind = self._kind() if hasattr(self, "_kind") else None
+            return machinefacts.brief(f"{text}\n{getattr(kind, 'id', '') or ''}", root=self.project.root)
+        except Exception:  # noqa: BLE001 - a help only
+            return ""
+
     def _memory_part(self) -> str:
         """What Roundtable remembers about this project and this computer, for a prompt ("" when nothing)."""
         try:
@@ -1635,6 +1655,9 @@ class Orchestrator(LiveShotStage, UsageStage, RouterStage, PanelStage, RivalsSta
             part = self._hook(name, task)
             if part:
                 parts.append(str(part))
+        machine = self._machine_part(f"{task.title}\n{task.description}\n{task.acceptance}")
+        if machine:
+            parts.append(machine)
         block = self._memory_part().strip()
         if block:
             parts.append(block)

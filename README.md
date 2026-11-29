@@ -27,6 +27,17 @@ The app's look is **Eclipse**: a dark ring of lights, one for each project, roun
 
 The app tells you when a new version is out (**Settings → Updates**, or the banner) and installs it for you. Your data lives in `%APPDATA%\DarknessHarness` (or `%APPDATA%\RoundtableHold` if you had the app before 1.0.0) and is kept if you uninstall.
 
+### What's new in 1.7.1
+
+Fewer needless "Ask me first" cards, and builders that know what their computer can't do.
+
+- **Fewer false alarms**: a command that only moves into the project's own folder, a `>` inside quoted text or
+  inside `$( … )`, `2>&1`, `| tee` and here-documents no longer ask. Real writes outside the project still do.
+- **Plainer reasons**: a write to the computer's temporary folder still asks, and now says so in those words.
+- **Builders are told what this computer can't do**: on a machine with no hardware virtualisation they build the
+  Android app and run its tests instead of trying to download and start an emulator; with no screen, they don't
+  start apps that open a window.
+
 ### What's new in 1.7.0
 
 Your PC is the main hub: taps from the phone are done at once.

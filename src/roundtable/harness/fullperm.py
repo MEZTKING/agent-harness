@@ -236,8 +236,9 @@ def _host_ok(host: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in KNOWN_HOSTS)
 
 
-def hard_reasons(command: str, root: str | Path) -> list[str]:
-    """Why this command must still ask, even with full permission ([]: it may run without asking)."""
+def hard_reasons(command: str, root: str | Path, _depth: int = 0, _cwd: Path | None = None) -> list[str]:
+    """Why this command must still ask, even with full permission ([]: it may run without asking). The line is
+    read the way a shell reads it (``gate.parse``, 1.7.1): quotes followed, ``$( … )`` judged on its own."""
     from . import gate
 
     root = Path(os.path.realpath(str(root)))
@@ -260,16 +261,41 @@ def hard_reasons(command: str, root: str | Path) -> list[str]:
         add("money")
     downloaded: set[str] = set()
     away = False
-    cwd: Path | None = None  # a `cd` to a folder inside the project moves where relative paths start (1.6.2)
-    for seg in gate.segments(text):
-        inner = gate._SHELL_INNER.match(seg)
-        if inner:
-            for r in hard_reasons((inner.group(1) or inner.group(2) or "").strip().strip("\"'"), root):
-                if r not in out:
-                    out.append(r)
+    cwd: Path | None = _cwd  # a `cd` to a folder inside the project moves where relative paths start (1.6.2)
+    groups: list[Path | None] = []
+
+    def inner(code: str) -> None:
+        for r in hard_reasons(code, root, _depth + 1, cwd):
+            if r not in out:
+                out.append(r)
+
+    for cmd in gate.parse(text):
+        if cmd.group == "(":
+            groups.append(cwd)
             continue
-        toks = gate.tokens(seg)
+        if cmd.group == ")":
+            cwd = groups.pop() if groups else cwd
+            continue
+        seg = cmd.text
+        if _depth < 3:
+            for code in cmd.subs:
+                inner(code)
+        if any(t.lower() not in gate._HARMLESS and _inside(t, root, cwd) == "outside" and not gate.in_temp(t, cwd)
+               for t in cmd.writes):
+            add("delete")  # > ~/.bashrc: overwrites something outside (the temporary folder is left as before)
+        toks = cmd.words
         name, args = gate.program(toks)
+        if name in gate._SHELLS and _depth < 3:
+            for h in cmd.heredocs:
+                inner(h)
+            code = gate._shell_code(args)
+            if code is not None:
+                inner(code)
+                continue
+        shell = gate._SHELL_INNER.match(seg)
+        if shell and _depth < 3:
+            inner((shell.group(1) or shell.group(2) or "").strip().strip("\"'"))
+            continue
         if not name:
             continue
         low = [a.lower() for a in args]
@@ -341,7 +367,8 @@ def outside_reasons(command: str, root: str | Path) -> list[str]:
 
     found = [f.reason for f in gate.classify(command, root)]
     return [HARD["outside"]] if any("outside the project" in r or "another computer" in r or "website" in r
-                                    or "GitHub" in r for r in found) else []
+                                    or "GitHub" in r or "temporary folder" in r or "can't see" in r
+                                    for r in found) else []
 
 
 def decide(command: str, root: str | Path, home: Path | None = None) -> list[str] | None:
