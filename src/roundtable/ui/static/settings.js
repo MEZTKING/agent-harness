@@ -10,6 +10,7 @@ import { walletCard } from "./wallet.js";
 import { houseStyleBox } from "./housestyle.js";
 import { buildersCard } from "./builders.js";
 import { permsDefaultBox } from "./perms.js";
+import { makeCard, installJob } from "./market.js";
 import { dataMoveCard } from "./datamove.js";
 import { languageCard } from "./language.js";
 import { soundServiceCard } from "./sounds.js";
@@ -342,10 +343,18 @@ async function pluginsPart() {
       } }, "Save its settings")) : null,
       p.builtin ? null : h("button", { class: "small danger", onclick: async (ev) => { if (await dialog({ title: wt("Remove {v1}?", { v1: p.name || p.id }), yes: "Remove", danger: true })) send(ev.currentTarget, { action: "remove", id: p.id }, "Removed"); } }, "Remove"));
   });
-  const source = h("input", { class: "grow", placeholder: "Where it comes from: a folder, a GitHub link or a package name", "aria-label": "Where the plugin comes from", title: "You'll see what it may do before anything is added." });
-  return card("Plugins", h("p", { class: "muted small" }, "Extra abilities for the harness, like the token saver. ", h("span", { title: trust }, "Only add plugins from people you trust.")),
-    rows.length ? rows : h("p", { class: "muted" }, "None yet."),
-    h("div", { class: "row" }, source, h("button", { onclick: (ev) => source.value.trim() ? send(ev.currentTarget, { action: "add", source: source.value.trim() }, "Plugin added") : toast("Say where the plugin comes from first.", true) }, "Add a plugin")));
+  const source = h("input", { class: "grow", placeholder: "Where it comes from: a GitHub link, a folder, a zip file or a package name", "aria-label": "Where the plugin comes from", title: "You'll see what it may do before anything is added. Quotes around a pasted folder path are fine." });
+  const progress = h("div", { "aria-live": "polite" });
+  // 1.6.3: the add runs as a job with its bar; a failure says what to do next (Git's or pip's own words under More)
+  const add = async (ev) => {
+    if (!source.value.trim()) return toast("Say where the plugin comes from first: a GitHub link, a folder or a zip file.", true);
+    const r = await installJob(ev.currentTarget, "/api/plugins", { action: "add", source: source.value.trim() }, progress);
+    if (r.ok) { toast(r.warning || "Plugin added", !!r.warning); setTimeout(() => location.reload(), r.warning ? 2500 : 300); }
+  };
+  return [makeCard(() => location.reload()),
+    card("Plugins", h("p", { class: "muted small" }, "Extra abilities for the harness, like the token saver. ", h("span", { title: trust }, "Only add plugins from people you trust.")),
+      rows.length ? rows : h("p", { class: "muted" }, "None yet."),
+      h("div", { class: "row" }, source, h("button", { onclick: add }, "Add a plugin")), progress)];
 }
 
 // ---------- updates ----------

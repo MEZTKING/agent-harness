@@ -126,7 +126,7 @@ class Jobs:
                 job.result = fn(job)
             except Exception as e:  # report, don't crash the server
                 final = "failed"
-                job.error = f"{type(e).__name__}: {e}"
+                job.error = str(e) if getattr(e, "plain", False) else f"{type(e).__name__}: {e}"
                 job.line(f"ERROR {job.error}")
                 job.line(traceback.format_exc(limit=3).strip().splitlines()[-1])
             finally:
@@ -1638,6 +1638,11 @@ class UIApp:
             if not job:
                 raise ApiError("That job has gone (the app was restarted). Look in Activity → Background work for the current ones.", 404)
             return job.view(int((q.get("since") or ["0"])[0]))
+        if parts[:2] == ["api", "plugins"] and len(parts) == 2 and method == "POST" and isinstance(body, dict) \
+                and body.get("action") == "add" and body.get("job"):
+            from .marketapi import add_job  # 1.6.3: the install as a job, with its bar
+
+            return add_job(self, body)
         if parts[:2] == ["api", "plugins"]:
             from ..plugins.manage import api as plugins_api
 

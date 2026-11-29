@@ -1,5 +1,20 @@
 <!-- The README's "What's new" sections, bundled with the app for its "What's new" card. Written by `python -m roundtable.updater --whatsnew-bundle`; edit the README instead. -->
 
+### What's new in 1.6.3
+
+Plug-ins: easy to make, and they install.
+
+- **Make a plug-in for Darkness Harness**: a card at the top of the Tools page and Settings → Plug-ins. Say what
+  it should do; the price shows first; a builder writes it and its tests, which run in a box; you see the checks in
+  plain words and press **Add it**. In the chat, `/plugin <what it should do>` does the same. **What can plug-ins
+  do?** lists it in one line each (and says plainly that they can't change the app's own screens yet).
+- **Installs that failed now work, or say why**: a pasted folder path with quotes, a GitHub link to a folder or
+  without `https://`, a downloaded zip file and a GitHub link on a computer without Git all work now. A repository
+  that moved or went private, a plug-in for a newer version, a Claude Code plug-in or a folder of skills, a
+  read-only or too-long path, a file in use – each says what happened and what to do next, never a raw error.
+- **A bar while it installs**, a broken download tried again once by itself, and **an update that fails keeps the
+  plug-in you had**.
+
 ### What's new in 1.6.2
 
 Installing tools on the Tools page, made clearer.
@@ -144,38 +159,3 @@ It catches up: everything the two harnesses it was compared with can do, it can 
 Beta notes: the window pictures, the test phone, the phone's new parts and Talk in the Windows app are still to
 be tried on your own PC and phone. The phone shows the board, the words as they are written and the rest only
 from the next update.
-
-### What's new in 1.3.0
-
-It learns: the harness gets better from its own work, within money you set, and you can undo anything it
-changed.
-
-- **Learning by itself, on its own weekly money**: you choose an allowance (Settings → Spending; off until you
-  do). Once a week it tests the changes it suggests and uses the small ones that pass. It stops at the
-  allowance and says so: "Learning has used this week's $2; it carries on next week."
-- **Practice tasks**: every suggested change is tried on a fixed set of small made-up tasks with checks that
-  can't be argued with, beside a few of your earlier tasks. Changes to the checker's instructions can be tested
-  at last.
-- **Watched, and undone by itself**: after a change, the next tasks are compared with before. If the work
-  clearly gets worse, the change is undone by itself and you are told in one line, with Put back.
-- **What it learned** (Models): one plain line per change, each with Undo; what waits for your yes; and what it
-  can never change by itself (the safety gate, your keys, money, who may see a project, plug-ins' permissions,
-  your house style). The phone shows the lines too, with Undo.
-- **Your house style** (Settings → How agents write): how every agent writes to you. Short and plain unless
-  you say otherwise.
-- **Plug-ins in their own box**: every plug-in you add runs apart from the app, with no internet, no other
-  programs and only its own folder unless you allowed more. A list of plug-ins and skills under Tools, and
-  **Make one**: a plug-in from one sentence, tested in its box before it is offered.
-- **Ask about anything** (Search): "what did we decide about the colours?" finds the answer across your plans,
-  memory, journal and **your own documents**, even in other words; Ask answers with quotes, the price shown
-  first. Agents look your documents up instead of guessing (a "Never leaves this computer" tick keeps one to
-  you). **Who knows what** draws which agents built and checked what.
-- **Shared between your machines**: what it learned, its weekly spending and your house style travel through
-  your private hub; an undo on any machine wins everywhere. Never project names, code or anyone's words.
-- **Fixes to itself** (off until you say yes): when the same fault in the harness's own code happens three
-  times, it can offer to try a fix for up to $1.50, as a draft pull request it never merges.
-
-Beta notes: real learning costs real money: the first weekly cycle on your allowance shows what a test truly
-costs, so watch Settings → Spending the first week. On Windows the plug-in box stops a plug-in that tries to go
-online or outside its folder, but it is not proof against one written on purpose to break out (other programs
-are blocked by Windows itself); only add plug-ins from people you trust.

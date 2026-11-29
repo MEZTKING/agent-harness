@@ -307,14 +307,17 @@ export function chatView(chat, opts = {}) {
   }
   function emptyState() {
     const ideas = opts.ideas || (chat === HALL
-      ? ["What's happening today?", "What waits for me?", "What did I spend today?"]
+      ? ["What's happening today?", "What waits for me?", "What did I spend today?", ["Make a plug-in…", "/plugin "]]
       : ["Where does it stand?", "What's waiting for me?", "What has it cost so far?"]);
     return h("div", { class: "cv-empty" },
       h("h2", {}, chat === HALL ? t("Ask about anything") : t("Ask about {name}", { name: keep(name) })),
       h("p", {}, chat === HALL ? t("Every project, what waits for you, what was spent today and which computers are on.")
         : t("Where it stands, what's next, what it cost. Ask it to do something and it shows a card with the price first.")),
-      h("div", { class: "cv-ideas" }, ideas.map((x) => h("button", { type: "button", class: "small", title: t("Put this in the box"),
-        onclick: () => { box.composer.setText(t(x)); box.composer.focus(); } }, x))));
+      h("div", { class: "cv-ideas" }, ideas.map((x) => {
+        const [label, text] = Array.isArray(x) ? [t(x[0]), x[1]] : [x, t(x)];  // [what it says, what goes in the box]
+        return h("button", { type: "button", class: "small", title: Array.isArray(x) ? t("Say what the plug-in should do after /plugin; the price shows first") : t("Put this in the box"),
+          onclick: () => { box.composer.setText(text); box.composer.focus(); } }, label);
+      })));
   }
 
   // -- what can't answer, said plainly with its button --

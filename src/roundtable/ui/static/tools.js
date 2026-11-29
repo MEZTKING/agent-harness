@@ -3,7 +3,7 @@
 // The API is ui/toolsapi.py (GET /api/tools and POST /api/tools/...); read loosely so a missing field never breaks it.
 import { h, fill, get, post, act, toast, dialog, page, card, empty, jobName, has } from "./core.js";
 import { webSearchCard } from "./websearch.js";
-import { marketPage } from "./market.js";
+import { marketPage, makeCard } from "./market.js";
 import { integrationsCard, mcpCatalogue } from "./integrations.js";
 import { t as wt } from "./words.js";
 import { findAssetsCard } from "./assets.js";
@@ -27,7 +27,8 @@ export async function viewTools() {
     // one list of every service it can reach, and the pinned tool servers to add with a tick (ui/reachapi.py)
     const [svc, cat] = await Promise.all([has("/api/integrations"), has("/api/mcp/catalogue")]);
     // ready-made assets and sounds first: easy to find (1.6.1, the owner: "not option to check out fab or voicemod")
-    fill(body, summary(t, draw), h("div", { class: "grid2" }, findAssetsCard(), soundsToolCard()), groups(t, draw),
+    const maker = await has("/api/market") ? makeCard(() => draw()) : null;  // 1.6.3: easy to find, at the top
+    fill(body, maker, summary(t, draw), h("div", { class: "grid2" }, findAssetsCard(), soundsToolCard()), groups(t, draw),
       svc ? integrationsCard() : null, web, market, servers(t, draw),
       cat ? mcpCatalogue(() => draw()) : null);
   };

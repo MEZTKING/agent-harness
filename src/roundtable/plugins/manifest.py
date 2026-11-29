@@ -133,6 +133,9 @@ def parse_manifest(raw: dict[str, Any]) -> Manifest:
         raise PluginError(f"{pid}: api must be a whole number (this harness speaks {API_VERSION})")
     if api < 1:
         raise PluginError(f"{pid}: api must be 1 or more")
+    if api > API_VERSION:  # said before anything newer in it (a hook this one doesn't know) is found strange
+        raise PluginError(f"{_need(raw, 'name')} needs a newer {NAME} (plugin API {api}; this one has "
+                          f"{API_VERSION}). Update {NAME} in Settings → Updates, then try again.")
     hooks = [str(h) for h in raw.get("hooks") or []]
     bad = [h for h in hooks if h not in HOOKS]
     if bad:
@@ -158,7 +161,7 @@ def parse_manifest(raw: dict[str, Any]) -> Manifest:
 def check_api(m: Manifest) -> None:
     if m.api > API_VERSION:
         raise PluginError(f"{m.name} needs a newer {NAME} (plugin API {m.api}; this one has "
-                          f"{API_VERSION}). Update {NAME}, then try again.")
+                          f"{API_VERSION}). Update {NAME} in Settings → Updates, then try again.")
 
 
 def _toml(path: Path) -> dict[str, Any]:

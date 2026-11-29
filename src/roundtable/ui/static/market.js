@@ -3,9 +3,10 @@
 // Every install shows what it asks for, in plain words, before anything changes; nothing here deletes.
 import { h, fill, get, post, act, toast, dialog, card, empty, money, seg } from "./core.js";
 import { t } from "./words.js";
+import { installBar } from "./installbar.js";
+import { waitJob } from "./slash.js";
 
-const TABS = [["plugins", "Plug-ins", "Extra tools for the builders"], ["skills", "Skills", "Short know-how a builder reads when its task needs it"],
-  ["make", "Make one", "Say what a tool should do; a builder writes it and its tests"]];
+const TABS = [["plugins", "Plug-ins", "Extra tools for the builders"], ["skills", "Skills", "Short know-how a builder reads when its task needs it"]];
 
 export async function marketPage() {
   marketStyles();
@@ -17,9 +18,9 @@ export async function marketPage() {
     if (fresh || !data) {
       try { data = await get("/api/market"); } catch (e) { fill(body, empty(t("Couldn't read the list: {message}", { message: e.message }))); return; }
     }
-    fill(body, tab === "plugins" ? pluginsTab(data, draw) : tab === "skills" ? skillsTab(data, draw) : makeTab(draw));
+    fill(body, tab === "plugins" ? pluginsTab(data, draw) : skillsTab(data, draw));
   };
-  fill(box, seg(TABS, tab, (v) => { tab = v; draw(false); }, "Plug-ins, skills or make one"), body);
+  fill(box, seg(TABS, tab, (v) => { tab = v; draw(false); }, "Plug-ins or skills"), body);
   await draw();
   return box;
 }
@@ -31,6 +32,7 @@ function row(x, actions, more) {
     h("div", { class: "mk-line" }, h("b", {}, x.name), x.installed ? h("span", { class: "pill " + (x.enabled ? "good" : "") }, x.enabled ? "On" : "Off") : null,
       h("span", { class: "grow" }), ...actions),
     h("p", { class: "muted small" }, x.blurb || x.when || ""),
+    h("div", { class: "mk-progress" }),
     more ? h("details", {}, h("summary", { class: "small muted" }, "More"), more) : null);
 }
 
@@ -48,21 +50,59 @@ function pluginsTab(d, draw) {
     ], h("div", {}, perms(x), h("dl", { class: "small" },
       h("dt", {}, "Version"), h("dd", {}, x.version || "?"), x.checked ? [h("dt", {}, "Checked"), h("dd", {}, x.checked)] : null,
       x.licence ? [h("dt", {}, "Licence"), h("dd", {}, x.licence)] : null, h("dt", {}, "From"), h("dd", {}, h("code", {}, `${x.source}${x.commit ? " @ " + x.commit.slice(0, 10) : ""}`)))))))
-      : empty("No outside plug-ins are on the list yet. Make your own under Make one."),
+      : empty("No outside plug-ins are on the list yet. Make your own with Make a plug-in, above."),
   ];
 }
 
-async function install(btn, x, draw) {
-  let r = await act(btn, () => post("/api/market", { action: "install", id: x.id }));
-  if (!r) return;
-  if (r.ok === false && r.needs_ok) {
-    const m = r.needs_ok;
-    const said = (m.permissions || []).map((p) => p.words);
-    if (!(await dialog({ title: t("Add {v1}?", { v1: m.name || x.name }), text: t("It may: {v1}.\n\nIt runs in its own box unless you mark it Trusted.", { v1: said.join(", ") || "nothing special" }), yes: "Add it" }))) return;
-    r = await act(btn, () => post("/api/market", { action: "install", id: x.id, confirmed: (m.permissions || []).map((p) => p.id) }));
-    if (!r) return;
+// An install runs as a job with its bar (1.6.3): the download is kept while you read what it asks for, so
+// saying yes doesn't fetch it again. A failure says what to do next; Git's or pip's own words are under More.
+export async function installJob(btn, url, body, holder) {
+  const bar = installBar();
+  const more = h("details", { hidden: true }, h("summary", { class: "small muted" }, "More"), h("pre", { class: "mk-text" }));
+  if (holder) fill(holder, bar, more);
+  btn.disabled = true;
+  try {
+    let r = await post(url, { ...body, job: true });
+    let j = r.job ? await follow(r.job, bar, more) : null;
+    let res = j ? j.result : r;
+    if (j && j.status === "failed") return { ok: false, error: j.error };
+    if (res && res.ok === false && res.needs_ok) {
+      const m = res.needs_ok;
+      const said = (m.permissions || []).map((p) => `• ${p.words}`).join("\n") || "• Nothing special: no internet, no programs, no files outside its own folder";
+      if (!(await dialog({ title: t("Add {v1}?", { v1: m.name || "this plug-in" }), text: t("It may:\n{v1}\n\nIt runs in its own box unless you mark it Trusted.", { v1: said }), yes: "Add it" }))) { bar.show(null); return { ok: false, cancelled: true }; }
+      r = await post(url, { ...body, job: true, confirmed: (m.permissions || []).map((p) => p.id) });
+      j = r.job ? await follow(r.job, bar, more) : null;
+      res = j ? j.result : r;
+      if (j && j.status === "failed") return { ok: false, error: j.error };
+    }
+    return res || { ok: false, error: "It stopped." };
+  } catch (e) {
+    bar.show({ phase: "failed", words: e.message });
+    return { ok: false, error: e.message };
+  } finally { if (btn.isConnected) btn.disabled = false; }
+}
+
+async function follow(job, bar, more) {
+  const lines = [];
+  for (;;) {
+    let j;
+    try { j = await get(`/api/jobs/${encodeURIComponent(job.id)}`); } catch (e) { bar.show({ phase: "failed", words: e.message }); return { status: "failed", error: e.message }; }
+    bar.show(j.progress);
+    lines.splice(0, lines.length, ...(j.log || []).map((l) => String(l).replace(/^\d\d:\d\d:\d\d\s+/, "")));
+    if (lines.length > 1) { more.hidden = false; more.querySelector("pre").textContent = lines.slice(1).join("\n"); }
+    if (j.status !== "running") {
+      if (j.status === "failed") bar.show({ phase: "failed", words: j.error || "It didn't install." });
+      return j;
+    }
+    await new Promise((res) => setTimeout(res, 700));
   }
-  if (r.ok) { toast(t("{name} added", { name: x.name })); draw(); }
+}
+
+async function install(btn, x, draw) {
+  const holder = btn.closest(".mk-row")?.querySelector(".mk-progress");
+  const r = await installJob(btn, "/api/market", { action: "install", id: x.id }, holder);
+  if (r.ok) { toast(r.warning || t("{name} added", { name: x.name }), !!r.warning); draw(); }
+  else if (r.error && !holder) toast(r.error, true);
 }
 
 async function remove(btn, x, draw) {
@@ -103,55 +143,82 @@ async function addSkill(input, draw) {
   if (r.ok) { toast(t("{name} added", { name: r.added.name })); draw(); }
 }
 
-// ---------- make one ----------
-function makeTab(draw) {
-  const idea = h("textarea", { rows: 3, class: "grow", placeholder: "For example: a tool that turns a list of prices into a total with VAT", "aria-label": "What the tool should do" });
+// ---------- make a plug-in (1.6.3: at the top of Settings → Plug-ins and the Tools page; /plugin in the chat) ----------
+// The price first, then the job (watchable in Activity like any job), the checks in plain words, then Add it with
+// what it may do said plainly. What plug-ins can and can't do is one line, with the rest under More.
+export function makeCard(after) {
+  marketStyles();
+  const idea = h("textarea", { rows: 2, class: "grow", placeholder: t("For example: a tool that turns a list of prices into a total with VAT"), "aria-label": t("What the plug-in should do") });
   const out = h("div", { class: "mk-out", "aria-live": "polite" });
-  const go = h("button", { class: "primary", title: "Shows the price first; nothing is paid until you say yes", onclick: (ev) => make(ev.currentTarget, idea.value, out, draw) }, "Make it");
-  return card("Make a plug-in", h("p", { class: "small" }, "Say in a sentence what the tool should do. A builder writes it with tests, the tests run in a box with no internet, and you read it before adding it."),
-    h("div", { class: "mk-line" }, idea), h("div", { class: "mk-line" }, h("span", { class: "grow" }), go), out);
+  const earlier = h("div", {});
+  const about = h("div", {});
+  const go = h("button", { class: "primary", title: t("Shows the price first; nothing is paid until you say yes"), onclick: (ev) => make(ev.currentTarget, idea.value, out, after) }, t("Make it"));
+  (async () => {
+    let d;
+    try { d = await get("/api/market"); } catch { return; }
+    const a = d.about || {};
+    fill(about, h("p", { class: "small muted" }, a.line || ""),
+      h("details", {}, h("summary", { class: "small", title: t("What a plug-in can hook into, and what it can't do yet") }, t("What can plug-ins do?")),
+        h("ul", { class: "small" }, (a.hooks || []).map((x) => h("li", {}, x.words))),
+        a.box ? h("p", { class: "small" }, a.box) : null,
+        a.cannot ? h("p", { class: "small muted" }, a.cannot) : null));
+    const ds = d.drafts || [];
+    if (ds.length) fill(earlier, h("details", {}, h("summary", { class: "small muted" }, t("Made earlier ({n})", { n: ds.length })), ds.map((x) => h("div", { class: "mk-row" }, made(x, after)))));
+  })();
+  return card(t("Make a plug-in for Darkness Harness"),
+    h("p", {}, t("Say what it should do. A builder writes it with tests, the tests run in a box with no internet, and you read it before adding it.")),
+    about, h("div", { class: "mk-line" }, idea), h("div", { class: "mk-line" }, h("span", { class: "grow" }), go), out, earlier);
 }
 
-async function make(btn, idea, out, draw) {
+async function make(btn, idea, out, after) {
   const p = await act(btn, () => post("/api/market", { action: "make", idea }));
   if (!p || !p.price) return;
-  if (!(await dialog({ title: "Make this plug-in?", text: p.price.words, yes: p.price.usd ? t("Make it ({v1})", { v1: money(p.price.usd) }) : "Make it" }))) return;
+  if (!(await dialog({ title: t("Make this plug-in?"), text: p.price.words, yes: p.price.usd ? t("Make it ({v1})", { v1: money(p.price.usd) }) : t("Make it") }))) return;
   const r = await act(btn, () => post("/api/market", { action: "make", idea, go: true }));
   if (!r || !r.job) return;
   btn.disabled = true;
-  fill(out, h("p", { class: "muted small" }, "Writing it… this takes a minute or two."));
+  const step = h("span", {}, t("Writing it… this takes a minute or two."));
+  fill(out, h("p", { class: "muted small" }, step, " ", h("a", { href: `#/activity/work/${r.job.id}`, title: t("Opens this job in Activity → Background work") }, t("Watch it"))));
   let j;
-  for (;;) {
-    try { j = await get(`/api/jobs/${encodeURIComponent(r.job.id)}`); } catch (e) { toast(e.message, true); break; }
-    if (j.status !== "running" || !out.isConnected) break;
-    await new Promise((res) => setTimeout(res, 2000));
-  }
+  try { j = await waitJob(r.job, (l) => { step.textContent = l; }); } catch (e) { toast(e.message, true); }
   if (btn.isConnected) btn.disabled = false;
   if (!j || !out.isConnected) return;
-  if (j.status !== "done") { fill(out, h("p", { class: "mk-bad" }, j.error || "It stopped.")); return; }
-  fill(out, made(j.result || {}, draw));
+  if (j.status !== "done") { fill(out, h("p", { class: "mk-bad" }, String(j.error || t("It stopped.")).replace(/^\w+Error: /, ""))); return; }
+  fill(out, made(j.result || {}, after));
 }
 
-function made(d, draw) {
+function checks(d) {
+  const ok = (good, words) => h("li", { class: good ? "" : "mk-bad" }, good ? "✓ " : "✗ ", words);
+  const probs = d.problems || [];
+  return h("ul", { class: "small mk-checks", title: t("What was checked before it can be added") },
+    ok(!!d.tests_passed, d.tests_passed ? t("Its own tests passed in the box") : t("Its own tests didn't pass")),
+    ok(!probs.length, probs.length ? t("It broke {n} of the rules (under More)", { n: probs.length }) : t("It keeps to the rules: small, plain text, asks for nothing")),
+    (d.tools || []).length ? ok(true, t("It gives the builders: {v1}", { v1: d.tools.join(", ") })) : null);
+}
+
+function made(d, after) {
   const files = (d.files || []).map((f) => h("details", {}, h("summary", { class: "small" }, f.path), h("pre", { class: "mk-text" }, f.text)));
-  const add = d.offered ? h("button", { class: "primary", title: "Adds it, in its own box, asking for nothing", onclick: async (ev) => {
+  const may = h("p", { class: "small", title: t("What it may do on this computer") }, t("It may: nothing special – no internet, no programs, no files outside its own folder."));
+  const add = d.offered ? h("button", { class: "primary", style: "align-self: flex-start", title: t("Adds it, in its own box, asking for nothing"), onclick: async (ev) => {
     const b = ev.currentTarget;
     let r = await act(b, () => post("/api/market", { action: "add_made", folder: d.folder }));
     if (r && r.ok === false && r.needs_ok) {
-      if (!(await dialog({ title: t("Add {name}?", { name: d.name }), text: "It may do nothing special: no internet, no programs, no files outside its folder.", yes: "Add it" }))) return;
-      r = await act(b, () => post("/api/market", { action: "add_made", folder: d.folder, confirmed: [] }));
+      const said = (r.needs_ok.permissions || []).map((p) => `• ${p.words}`).join("\n") || t("• Nothing special: no internet, no programs, no files outside its own folder");
+      if (!(await dialog({ title: t("Add {name}?", { name: d.name }), text: t("It may:\n{v1}", { v1: said }), yes: t("Add it") }))) return;
+      r = await act(b, () => post("/api/market", { action: "add_made", folder: d.folder, confirmed: (r.needs_ok.permissions || []).map((p) => p.id) }));
     }
-    if (r && r.ok) { toast(t("{name} added", { name: d.name })); draw(); }
-  } }, "Add it") : null;
+    if (r && r.ok) { toast((r.added && r.added.warning) || t("{name} added", { name: d.name }), !!(r.added && r.added.warning)); if (after) after(); }
+  } }, t("Add it")) : null;
   return h("div", { class: "mk-made" },
     h("p", { class: d.offered ? "" : "mk-bad" }, d.words || ""),
+    checks(d), d.offered ? may : null,
     h("p", { class: "small muted" }, t("Cost {v1}", { v1: money(d.cost_usd) })),
     add,
-    h("details", {}, h("summary", { class: "small muted" }, "More"),
-      (d.tools || []).length ? h("p", { class: "small" }, "Tools: ", d.tools.join(", ")) : null,
+    h("details", {}, h("summary", { class: "small muted" }, t("More")),
+      d.idea ? h("p", { class: "small" }, t("Asked for: {v1}", { v1: d.idea })) : null,
       (d.problems || []).length ? h("ul", { class: "small" }, d.problems.map((x) => h("li", {}, x))) : null,
       h("p", { class: "small muted" }, d.model ? t("Written by {model}", { model: d.model }) : ""),
-      files, d.test_output ? h("details", {}, h("summary", { class: "small" }, "Test output"), h("pre", { class: "mk-text" }, d.test_output)) : null));
+      files, d.test_output ? h("details", {}, h("summary", { class: "small" }, t("Test output")), h("pre", { class: "mk-text" }, d.test_output)) : null));
 }
 
 export function marketStyles() {
@@ -167,5 +234,6 @@ export function marketStyles() {
 .mk-text { max-height: 320px; overflow: auto; white-space: pre-wrap; background: var(--color-sunken); border-radius: var(--radius-small); padding: 8px; font-family: var(--font-mono); font-size: 12px; }
 .mk-bad { color: var(--color-warn); }
 .mk-made { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.mk-checks { list-style: none; padding: 0; margin: 0; }
 `));
 }
