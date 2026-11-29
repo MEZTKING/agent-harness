@@ -381,3 +381,12 @@ def test_a_cd_inside_the_project_moves_where_paths_start(tmp_path, cmd):
 def test_a_cd_still_catches_what_leaves_the_project(tmp_path, cmd):
     (tmp_path / "web").mkdir()
     assert classify(cmd, tmp_path), cmd
+
+
+def test_windows_dot_dot_inside_the_project_stays_inside():
+    """1.6.2 on Windows CI: ``C:\\p\\web\\..\\.harness`` was compared as text with the ``..`` left in."""
+    from roundtable.harness.gate import where
+    root = "C:/Users/someone/proj"
+    assert where("C:\\Users\\someone\\proj\\web\\..\\.harness\\scratch\\a", root) == "inside"
+    assert where("C:\\Users\\someone\\proj\\web\\src\\..\\..\\.harness\\y", root) == "inside"
+    assert where("C:\\Users\\someone\\proj\\web\\..\\..\\x", root) == "outside"

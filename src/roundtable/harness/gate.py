@@ -28,6 +28,7 @@ The wording follows DSH Mobile's "Ask me first" (Allow once / Don't allow, the w
 from __future__ import annotations
 
 import json
+import ntpath
 import os
 import re
 import secrets
@@ -216,7 +217,7 @@ def where(path: str, root: Path | None, base: Path | None = None) -> str:
         root = Path.cwd()
     if _DRIVE.match(p) or p.startswith("\\\\"):  # a Windows path: compare as text
         r = PureWindowsPath(str(root)).as_posix().lower().rstrip("/")
-        q = PureWindowsPath(p).as_posix().lower().rstrip("/")
+        q = PureWindowsPath(ntpath.normpath(p)).as_posix().lower().rstrip("/")  # "web\\..\\x" is "x"
         if not _DRIVE.match(str(root)):
             return "outside"
         return "project" if q == r else "inside" if q.startswith(r + "/") and ".." not in q.split("/") else "outside"

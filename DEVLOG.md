@@ -6,6 +6,13 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-29 – 1.6.2's gate fix on Windows: `..` tidied before comparing
+
+- The 1.6.2 pull request's Windows tests failed 5 (gate and full permission): a `cd` inside the project on
+  Windows built `C:\…\proj\web\..\.harness\…`, and `gate.where` compared Windows paths as text with the
+  `..` still in, so it said "outside". Now `ntpath.normpath` first. Test:
+  `tests/test_gate.py::test_windows_dot_dot_inside_the_project_stays_inside` (fails without the fix on any OS).
+
 ## 2026-11-28 – 1.6.2: tool installs on the Tools page (a real bar, Windows' permission box, found straight away)
 
 Asked (the owner, watching LibreOffice install): "show the downloading bar so i know how much is done and it also
