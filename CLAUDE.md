@@ -33,8 +33,9 @@ Read first: [HANDOFF.md](HANDOFF.md) (where the last session left off),
 - **Keep the devlog**: every iteration adds an entry at the top of DEVLOG.md – the date,
   what was asked, what was done (files and functions), what was decided or undone and
   why, what's still open. End a long piece of work with an updated HANDOFF.md.
-- **Commits** have no attribution lines (no Co-Authored-By, no session links) and no
-  model names. Model ids appear in files only where the harness needs them to work
+- **Commits** have no attribution lines (no Co-Authored-By, no session links, no "Generated with"
+  footers in pull requests) and no model names; the author is `MEZTKING
+  <29439343+MEZTKING@users.noreply.github.com>`, never a generic Claude name (owner, 30 November 2026). Model ids appear in files only where the harness needs them to work
   (configs, pricing, the catalog, tests), never in prose about who did the work.
 - **Branches:** develop on the session's branch; `main` is what's installed (`pip
   install git+…@main` and the app's updater follow it). Merge through a pull request
