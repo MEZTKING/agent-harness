@@ -1,0 +1,1644 @@
+{
+ "items": [
+  {
+   "id": "C1",
+   "group": "The core loop",
+   "name": "The idea box and the tidy-up",
+   "what": "You write the idea (with pictures or files); the harness tidies it into a short brief and asks a few starting questions.",
+   "proven": "partly",
+   "evidence": "Used for the Music Player; the wizard's later questions (assets, existing repositories) were tested with stand-ins only. prep.py 270 lines, the wizard in asks.py.",
+   "size": "S",
+   "advice": "keep",
+   "why": "This is the only thing you are meant to write, so it must be excellent and short.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C2",
+   "group": "The core loop",
+   "name": "The living plan",
+   "what": "The idea becomes a plan you can argue with: summary, what's in and out, don'ts, choices with a recommendation, questions, an estimate.",
+   "proven": "yes",
+   "evidence": "Released as 0.6.0 and used for real on the Music Player (PLAN.md, DEVLOG 26 November). plandoc.py 800 lines.",
+   "size": "L",
+   "advice": "keep",
+   "why": "The plan is the product: good planning is what lets cheap building reach a professional standard.",
+   "owner": "keep",
+   "owner_note": "the plan should be the highest level and extremely thorough going through all the details and nuances etc. once the plan is fully thought about and recorded then you proceed to build, each part until its fully assembled. without a plan it becomes a low quality product"
+  },
+  {
+   "id": "C3",
+   "group": "The core loop",
+   "name": "A second model criticises the plan",
+   "what": "Another maker's model reads the plan and says what is weak before you approve; it looks again after big changes.",
+   "proven": "yes",
+   "evidence": "Part of the 0.6.0 real runs; 'looks again' (lookagain.py, 116 lines) only with test models.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Cheap (one call) and catches mistakes before any money is spent building.",
+   "owner": "keep",
+   "owner_note": "keep, maybe even a third until its fully fleshed out, add more if user it unhappy"
+  },
+  {
+   "id": "C4",
+   "group": "The core loop",
+   "name": "The build loop",
+   "what": "Each task goes to the right job's model, is built, checked by a reviewer, and tried again or handed to a backup model if it fails.",
+   "proven": "yes",
+   "evidence": "The Music Player was built by it with real DeepSeek credit (DEVLOG 26 November). orchestrator.py 2,600 lines plus agent.py 380.",
+   "size": "L",
+   "advice": "keep",
+   "why": "The heart of the harness. Rebuild it smaller: the old one grew to 2,600 lines with about 25 add-on stages.",
+   "owner": "keep",
+   "owner_note": "if you want to build things a certain way you should be able to steer the whole projec that way,remember you should be able to build absolutly anything that is possible software wise"
+  },
+  {
+   "id": "C5",
+   "group": "The core loop",
+   "name": "The builders' tools",
+   "what": "What a model may do in the project folder: read, write, search, run a command, shown line by line with a Stop.",
+   "proven": "yes",
+   "evidence": "Used in every real run. tools.py 360 lines, livecmd.py 360.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Nothing can be built without it; kept inside the project folder.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C6",
+   "group": "The core loop",
+   "name": "Proof with every task",
+   "what": "A task counts as done when the tests pass and the app starts, with before and after pictures you can see.",
+   "proven": "partly",
+   "evidence": "Pictures and tests worked for the Music Player in the cloud; the Windows picture maker (its 130 MB download, starting on Windows) is untried on a real PC (gaps.md 1.6.1). proof.py, checks.py, showit.py, pageshot.py, picmaker.py: about 2,300 lines.",
+   "size": "L",
+   "advice": "keep",
+   "why": "'Proof, not opinions' is what makes the result professional. Must work on Windows from the first day.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C7",
+   "group": "The core loop",
+   "name": "The done list and the finish step",
+   "what": "A list of what a person can do with the finished thing; at the end the app is started and used like a person would, and what breaks is fixed.",
+   "proven": "no",
+   "evidence": "Built in 1.1.0, marked beta: only run with test models (HANDOFF 'Beta (1.1.0 to 1.4.0)'). donelist, donestage, finishstage, journeys: about 1,700 lines.",
+   "size": "L",
+   "advice": "keep",
+   "why": "This is the difference between 'built' and 'finished'. Keep the idea, prove it on one real app first.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C8",
+   "group": "The core loop",
+   "name": "A working slice first, then the rest",
+   "what": "Big projects are built in stages and parts so something works early.",
+   "proven": "no",
+   "evidence": "1.1.0, test models only. stages.py 670 lines.",
+   "size": "M",
+   "advice": "later",
+   "why": "Useful for big apps, but only once small apps finish reliably.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C9",
+   "group": "The core loop",
+   "name": "Stuck tasks sort themselves out",
+   "what": "A loop guard stops a model going round in circles; a model from another maker reads what went wrong; a written handover goes to whoever tries next.",
+   "proven": "partly",
+   "evidence": "The loop guard and the 'task too big, split it' fix came from real Music Player runs; the unstick step was tested with test models. breaker, unstick, handoff: about 840 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Saves tokens and saves you being asked. Keep the guard and the handover; keep unstick simple.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C10",
+   "group": "The core loop",
+   "name": "Several tasks at once",
+   "what": "Up to about four tasks build side by side, each in its own copy, merged back in order.",
+   "proven": "partly",
+   "evidence": "Released in 0.10.0; Windows folder links on a real project are untried (gaps.md wave 8). worktrees.py 890 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "Saves time, not tokens, and adds merge trouble. One task at a time until the loop is solid.",
+   "owner": "later",
+   "owner_note": "more can be added later"
+  },
+  {
+   "id": "C11",
+   "group": "The core loop",
+   "name": "Undo a task and try another way",
+   "what": "Put the project back to before any task, with a history.",
+   "proven": "partly",
+   "evidence": "Released 0.12.0; tested with made-up projects. rewind.py 770 lines plus screens.",
+   "size": "M",
+   "advice": "later",
+   "why": "Git already keeps every step; start with a plain 'undo last task'.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "C12",
+   "group": "The core loop",
+   "name": "Kinds",
+   "what": "A recipe card per sort of software (web app, website, browser game, Godot game, Android app, Java mod, other): jobs, prompts, proof, how it is built.",
+   "proven": "partly",
+   "evidence": "Web app proven by the Music Player; Godot, Android and Java mod kinds never built a real project (HANDOFF 'Engines', 'Beta'). kinds/model.py 1,000 lines, kindstage 400, seven built-in kinds.",
+   "size": "L",
+   "advice": "keep",
+   "why": "The right idea for 'any sort of app'. Start with one or two kinds done properly, add more as data.",
+   "owner": "keep",
+   "owner_note": "we can add more examples too"
+  },
+  {
+   "id": "C13",
+   "group": "The core loop",
+   "name": "The Look step",
+   "what": "Three looks to choose from before building, a design file every task follows, example pictures on choices.",
+   "proven": "yes",
+   "evidence": "'The first real Look step' on the Music Player (DEVLOG 26 November); example pictures added after your first day with 1.6. look, lookstage, examplepics: about 980 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "A look of its own is a large part of 'professional standard', and you liked seeing choices.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C14",
+   "group": "The core loop",
+   "name": "Make it like this (references)",
+   "what": "Give a web page or repository as a reference; a scout model reads it for the planner.",
+   "proven": "no",
+   "evidence": "Tested with stand-ins. scout.py 480 lines, refstage 170.",
+   "size": "M",
+   "advice": "later",
+   "why": "Nice to have; the plan and the Look step come first.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "C15",
+   "group": "The core loop",
+   "name": "Ship it: installer, APK or mod",
+   "what": "At the end the real installer, APK or mod is built, checked and started once.",
+   "proven": "no",
+   "evidence": "Real EXE, APK and mod builds are untried (HANDOFF); the Music Player's APK and EXE were finished by hand (DEVLOG 26 November). ship, shipstage, emulator: about 1,230 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "Needed for desktop and phone apps; a web app needs only a simple 'publish' step. Add per kind.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "C16",
+   "group": "The core loop",
+   "name": "Project memory and the repository's own rules",
+   "what": "A small memory file per project and the repository's own rule files, given to every builder.",
+   "proven": "partly",
+   "evidence": "Memory used in real runs; rules reading tested with made-up repositories. memory.py 540 lines, reporules 130.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Stops each task re-learning the project, which saves tokens.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C17",
+   "group": "The core loop",
+   "name": "Work on your own GitHub repositories",
+   "what": "Pick one of your repositories, the harness fetches it, works on a branch, sends it back as a pull request, gets the latest.",
+   "proven": "partly",
+   "evidence": "1.7.4: tested against a stand-in GitHub; a real private clone on your PC is untried (gaps.md). ghrepos, repostage, gitview, ci, setupdecl: about 1,950 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "Part of your whole workflow, but the end goal is new apps from an idea. Add once new projects finish well.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "C18",
+   "group": "The core loop",
+   "name": "Play-testing games",
+   "what": "A model that can see plays the game for a minute and says what broke; Godot games started without the editor.",
+   "proven": "no",
+   "evidence": "Never run with a real Godot (HANDOFF 'Engines'). playtest.py 710 lines, godot.py 460.",
+   "size": "L",
+   "advice": "later",
+   "why": "Only matters when games are the kind being built.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "C19",
+   "group": "The core loop",
+   "name": "Follow-ups on a finished task",
+   "what": "Ask the builder of a finished task a question, or ask for a change.",
+   "proven": "no",
+   "evidence": "1.4.0, test models only. followstage.py 180 lines.",
+   "size": "S",
+   "advice": "later",
+   "why": "Small and useful; the project chat can do the same job at first.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "C20",
+   "group": "The core loop",
+   "name": "The board and the / commands",
+   "what": "Tasks as cards in columns to move by hand; typed shortcuts in the message box.",
+   "proven": "no",
+   "evidence": "1.4.0 parity rows; test models only. boardstage 430 lines, slash 690.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Copied from other harnesses. More to learn and to maintain; you tap cards, you don't manage a board.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "C21",
+   "group": "The core loop",
+   "name": "The proof run",
+   "what": "One idea, one small game, built end to end for a capped price, to show the whole harness works.",
+   "proven": "no",
+   "evidence": "Built but never run: 'the coordinator's paid runs' not done (HANDOFF). proofrun.py 940 lines.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Drop the feature, keep the idea: the rebuild's finishing line should be real apps built end to end.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "M1",
+   "group": "Models and money",
+   "name": "One way to talk to every model maker",
+   "what": "One shape for Claude (native) and for any OpenAI-style service (DeepSeek, OpenRouter, Openference, GPT, Gemini, local).",
+   "proven": "yes",
+   "evidence": "Real runs through DeepSeek, OpenRouter and Openference; streaming on every provider and 'medium effort' on Openference and OpenRouter untried (gaps.md). providers/: base, anthropic, openai_compat, catalog, manage: about 1,080 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "'Every model in tandem' rests on this. Two client shapes cover almost every maker.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M2",
+   "group": "Models and money",
+   "name": "Jobs, backups and the recommended set-up",
+   "what": "Who plans, who codes, who checks, with a backup chain, set in one click.",
+   "proven": "yes",
+   "evidence": "Used daily; changed after your first day (Opus at medium effort instead of Haiku). harness/config.py 790 lines, routing 270, recommended 110.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Keep it, but with far fewer switches: one recommended set-up and a plain Models page.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M3",
+   "group": "Models and money",
+   "name": "The estimate before a build",
+   "what": "What a plan will probably cost, shown before anything is spent.",
+   "proven": "partly",
+   "evidence": "Real, but wrong at first: translation quoted at about half the real cost; defaults were guesses (gaps.md, notes 28 November). estimatedefaults 180 lines, imageprice 120, part of plandoc.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Money is yours. The estimate must come from measured runs, not guesses.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M4",
+   "group": "Models and money",
+   "name": "Money limits that stop and ask",
+   "what": "A run never quietly spends more than agreed; it pauses and asks.",
+   "proven": "yes",
+   "evidence": "The Music Player run paused itself at its $1 limit (DEVLOG 26 November). moneystage 230 lines, usage.py 670.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Essential for trust, and for other people using it.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M5",
+   "group": "Models and money",
+   "name": "The real balance check",
+   "what": "Reads the provider's real balance so the harness's own count can be checked.",
+   "proven": "yes",
+   "evidence": "Used for real: $1.00 counted against $0.86 real on DeepSeek (gaps.md). balance.py 100 lines, prices 40.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Small, and it caught real counting mistakes.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M6",
+   "group": "Models and money",
+   "name": "A refused key never leaves a job stuck",
+   "what": "When a service refuses the key or runs out of credit, the same model is tried through another service and a card tells you.",
+   "proven": "yes",
+   "evidence": "Built after a real failure: a project sat on 'Planning…' for ever after Openference's refusal (DEVLOG 1.6.1). keyhealth.py 270 lines.",
+   "size": "S",
+   "advice": "keep",
+   "why": "A real fault you hit on day one of 1.6.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M7",
+   "group": "Models and money",
+   "name": "Choosing which models may be used",
+   "what": "Switch models off, keep a project to some models or some makers.",
+   "proven": "partly",
+   "evidence": "Built from your own requests; three separate features (modelswitch 275, onlymodels 370, makers 100 lines); the phone's side unfinished (gaps.md 1.7.7).",
+   "size": "M",
+   "advice": "keep",
+   "why": "Keep as one simple thing: a list of models with a switch each, per app and per project.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M8",
+   "group": "Models and money",
+   "name": "Every model at once: the checking dial",
+   "what": "Lean, Balanced or Maximum: rival plans merged, best of several builds, a panel of checkers, a router that learns which model wins which work.",
+   "proven": "no",
+   "evidence": "1.2.0: 'the real cost of the checking dial' never measured (HANDOFF). dial, council, rivals, panel, router, tasktags: about 2,560 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "It multiplies token use, against your 'minimal tokens' goal. Start with one builder and one checker from another maker; add rivals only for hard tasks, once measured.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "M9",
+   "group": "Models and money",
+   "name": "Prompt caching shown and used",
+   "what": "Text a model has already read is paid at a fraction; the app shows what is still cached and what it saved.",
+   "proven": "partly",
+   "evidence": "1.7.3; a real check that the makers accept the one-hour setting was left open (DEVLOG). cachefacts 150 lines, cachebook 310.",
+   "size": "S",
+   "advice": "keep",
+   "why": "The single biggest saving on tokens for long builds. Design the prompts for it from the start.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M10",
+   "group": "Models and money",
+   "name": "The token saver and the summariser",
+   "what": "Big tool results are slimmed before a model reads them; long conversations are folded into a summary.",
+   "proven": "partly",
+   "evidence": "In use in real runs (ported from your DeepSeek Harness plug-in); savings not measured. saver.py 550 lines, compactor 225.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Directly serves 'minimal token usage'.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "M11",
+   "group": "Models and money",
+   "name": "Claude Code and Codex as workers",
+   "what": "Uses your own subscriptions instead of paying per token.",
+   "proven": "no",
+   "evidence": "Built in wave 2; no real run recorded in the devlog. cli_engine.py 850 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "Could cut costs a lot for you, but each tool behaves differently and it does not suit other people's set-ups. Your call (see the decisions).",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "M12",
+   "group": "Models and money",
+   "name": "Costs also in pounds",
+   "what": "Shows about how many pounds beside the dollars.",
+   "proven": "partly",
+   "evidence": "Released 0.12.0. money.py 200 lines.",
+   "size": "S",
+   "advice": "later",
+   "why": "Pleasant, not essential.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "M13",
+   "group": "Models and money",
+   "name": "Cheaper times and cheaper routes",
+   "what": "Starts when DeepSeek is cheaper; picks OpenRouter's cheapest route.",
+   "proven": "partly",
+   "evidence": "0.7.0; DeepSeek has since been switched off by default.",
+   "size": "S",
+   "advice": "drop",
+   "why": "Tied to one maker's price list; little gain now.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "M14",
+   "group": "Models and money",
+   "name": "Counts, timelines and traces",
+   "what": "What you use most, run timelines, traces kept on this computer.",
+   "proven": "no",
+   "evidence": "Wave 9 parity rows. localcounts 185 lines, otel 580.",
+   "size": "M",
+   "advice": "drop",
+   "why": "For programmers, not for you. A plain cost and time line per task is enough.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "W1",
+   "group": "The desktop app",
+   "name": "The Windows app itself",
+   "what": "A window around a small local server: about 50 small services and about 80 screen pieces, no build step.",
+   "proven": "yes",
+   "evidence": "Installed and used by you from 0.5 to 1.7.7. desktop.py 600 lines, ui/server.py 1,850, about 9,000 lines of services and 11,000 of screens.",
+   "size": "L",
+   "advice": "keep",
+   "why": "Rebuilt, not carried over. Start with five screens, not eighty pieces.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W2",
+   "group": "The desktop app",
+   "name": "Home: your projects, Needs you, the feed",
+   "what": "Every project with one line of where it stands, what waits for you, and what just happened.",
+   "proven": "yes",
+   "evidence": "In daily use; 'short first' came from your words on 27 November. ui/roundtable.py 730 lines, hall.py 300, hall.js, needs.js.",
+   "size": "M",
+   "advice": "keep",
+   "why": "The command centre. Everything else is behind it.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W3",
+   "group": "The desktop app",
+   "name": "Needs-you cards",
+   "what": "One shape for every question: a short heading, two to four buttons, details behind More, a timer where it helps.",
+   "proven": "yes",
+   "evidence": "In daily use; several real faults fixed (cards coming back, slow taps, too much text). asks.py 1,170 lines, asktimer 270.",
+   "size": "L",
+   "advice": "keep",
+   "why": "This is how you decide things. Must be instant, short and never stale.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W4",
+   "group": "The desktop app",
+   "name": "The project page: plan, watching, proof",
+   "what": "The plan, the task list, the words as they are written, each task's steps, the app running live, the proof pictures.",
+   "proven": "partly",
+   "evidence": "Plan and proof used for real; live view from another machine and the streamed words in the installed app are untried (gaps.md). session 480 lines, streamlog 210, ui/live.py, plan.js, watch.js, proof.js.",
+   "size": "L",
+   "advice": "keep",
+   "why": "'Every task must be easy to see.' Keep Plan, Watch and Proof; fold the rest.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W5",
+   "group": "The desktop app",
+   "name": "The chat",
+   "what": "A chat for each project and one for everything, answering as it writes, with cards for anything that spends.",
+   "proven": "partly",
+   "evidence": "1.5.0: 'untried on a real PC and phone; the ten-message real check still to do' (HANDOFF); a Windows file fault was found by CI. chat.py 1,690 lines, chatstore 930, attachments 700.",
+   "size": "L",
+   "advice": "keep",
+   "why": "Keep one chat per project as the way to ask for changes. Drop the shared history across devices at first.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W6",
+   "group": "The desktop app",
+   "name": "Keys and settings through forms",
+   "what": "Keys go in through a form and are never written to a file you can see; one list of every service with a Test button.",
+   "proven": "yes",
+   "evidence": "In daily use. core/secrets.py, integrations.py 250 lines, settings.js 450.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Needed, and other people must be able to do it without help.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W7",
+   "group": "The desktop app",
+   "name": "The Tools page",
+   "what": "Shows what this PC has for building (Git, Node, Python, Godot…) and installs what is missing with a progress bar.",
+   "proven": "partly",
+   "evidence": "Real winget output, Windows' permission box and per-user installs are untried on your PC (gaps.md 1.6.2). prereq.py 1,500 lines, installprogress 190.",
+   "size": "L",
+   "advice": "keep",
+   "why": "'You never leave the app.' Keep, but only the tools the first kind needs.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W8",
+   "group": "The desktop app",
+   "name": "Files, editor, previews, command line, git history",
+   "what": "Browse and edit a project's files, open as PDF, type commands, read the history.",
+   "proven": "no",
+   "evidence": "1.4.0 parity rows; untried in the installed app (gaps.md wave 8). filesapi 630 lines, editapi 600, preview 425, terminal 260, gitview 480.",
+   "size": "L",
+   "advice": "drop",
+   "why": "Tools for programmers. You asked for less on screen; a read-only 'open the folder' is enough.",
+   "owner": "later",
+   "owner_note": "make it an option"
+  },
+  {
+   "id": "W9",
+   "group": "The desktop app",
+   "name": "Search, Find by meaning and your documents",
+   "what": "One search over plans, tasks and notes; documents the agents may look up.",
+   "proven": "no",
+   "evidence": "Wave 7; no maker's embeddings are used (gaps.md). search 380 lines, recall 1,020, documents 380.",
+   "size": "L",
+   "advice": "later",
+   "why": "Helps once there are many projects. Not needed to build an app.",
+   "owner": "keep",
+   "owner_note": "to find something quickly"
+  },
+  {
+   "id": "W10",
+   "group": "The desktop app",
+   "name": "The Eclipse look",
+   "what": "The dark look of the app, with its own design guide.",
+   "proven": "yes",
+   "evidence": "Shipped in 1.0.0 and in use. style.css 780 lines, docs/desktop-design.md.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Keep the design guide; the code is redrawn in the new app.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W11",
+   "group": "The desktop app",
+   "name": "Eleven languages and right-to-left",
+   "what": "The app and the phone in eleven machine-translated languages.",
+   "proven": "partly",
+   "evidence": "Tables made for real (about $1.40); right-to-left checked on test screenshots only. words.py 330 lines, translate 440.",
+   "size": "M",
+   "advice": "later",
+   "why": "Matters when other people use it. Rule now: every sentence in one table from day one, so it is cheap later.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "W12",
+   "group": "The desktop app",
+   "name": "News and notifications",
+   "what": "Five kinds of news, each with a switch.",
+   "proven": "partly",
+   "evidence": "In use on the phone; one classifier for both. notify.py 300 lines.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Small; tells you when something needs you or has finished.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W13",
+   "group": "The desktop app",
+   "name": "To-dos as buttons and the What's new card",
+   "what": "Anything waiting for you is a button in the app; a short card after each update.",
+   "proven": "partly",
+   "evidence": "Wave 9; tested with stand-ins. todoactions 210 lines, whatsnewapi 115.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Small, and it is your rule: you never leave the app.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "W14",
+   "group": "The desktop app",
+   "name": "The gallery of finished work",
+   "what": "Everything finished, one record each.",
+   "proven": "partly",
+   "evidence": "Released 0.12.0. gallery.py 245 lines.",
+   "size": "S",
+   "advice": "later",
+   "why": "Pleasant; not needed for the first version.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "W15",
+   "group": "The desktop app",
+   "name": "Named agents with faces",
+   "what": "Helpers with a name, a face, notes and what they learned.",
+   "proven": "no",
+   "evidence": "The six starter faces were never made: initials show (HANDOFF). agents.py 680 lines.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Decoration around the jobs. Plain job names (planner, builder, checker) are clearer.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "W16",
+   "group": "The desktop app",
+   "name": "Autopilot",
+   "what": "The harness answers your cards by itself while you are away, within limits.",
+   "proven": "partly",
+   "evidence": "Released 0.7.0; later allowance and timer parts on test models only. autopilot.py 560 lines.",
+   "size": "M",
+   "advice": "later",
+   "why": "You asked for it, and it fits 'minimal work'. Add once cards and money limits are proven.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "W17",
+   "group": "The desktop app",
+   "name": "Work that starts by itself",
+   "what": "Schedules, triggers from GitHub, an hourly stand-up, a heartbeat.",
+   "proven": "no",
+   "evidence": "1.4.0 parity rows; test models only. automation.py 1,310 lines, reach.py 920.",
+   "size": "L",
+   "advice": "drop",
+   "why": "Copied from other harnesses; not part of 'idea in, app out'.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "W18",
+   "group": "The desktop app",
+   "name": "Backups, tidy-up and moving your data",
+   "what": "Daily backups to a folder, old data deleted in one place, move the data folder safely.",
+   "proven": "partly",
+   "evidence": "Released; Google Drive set-up untried on your PC. backup 880 lines, retention 770, datamove 245.",
+   "size": "L",
+   "advice": "later",
+   "why": "A simple 'everything is in one folder you can copy' does the job at first.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "W19",
+   "group": "The desktop app",
+   "name": "Talk to it",
+   "what": "Speak instead of typing.",
+   "proven": "no",
+   "evidence": "Untried in the installed app (gaps.md wave 8). voice.js 120 lines.",
+   "size": "S",
+   "advice": "drop",
+   "why": "Not needed for the goal.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "P1",
+   "group": "The phone",
+   "name": "The Android app through the hub",
+   "what": "See projects, answer cards, read the plan and send ideas from anywhere, through your private GitHub hub.",
+   "proven": "partly",
+   "evidence": "You used it (your screenshots led to fixes), as a test build only; never officially released (owner-todo). About 26,000 lines of Kotlin in all.",
+   "size": "L",
+   "advice": "later",
+   "why": "Valuable, but it doubled every feature's work. Bring it back as a thin window once the PC app is proven.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "P2",
+   "group": "The phone",
+   "name": "The phone straight to the PC",
+   "what": "Paired by QR code over your Wi-Fi with a pinned certificate; taps take a fraction of a second.",
+   "proven": "no",
+   "evidence": "'Never run between a real phone and a real PC' (gaps.md 1.7.0). phone.py 650 lines, discovery 215, pchub 190.",
+   "size": "L",
+   "advice": "later",
+   "why": "The right design for the phone when it returns: the PC is the one source of truth.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "P3",
+   "group": "The phone",
+   "name": "This phone: the harness on the phone itself",
+   "what": "A small Linux inside the app runs the harness with no PC.",
+   "proven": "no",
+   "evidence": "Only an x86 build was smoke-tested; your phone's kind was never tried (gaps.md). onphone 350 lines, phoneprojects 250, 19 Kotlin runtime files, its own build workflow.",
+   "size": "L",
+   "advice": "drop",
+   "why": "A second harness to keep working. Heavy builds can't run on a phone anyway.",
+   "owner": "drop",
+   "owner_note": "phone can be used for light work then"
+  },
+  {
+   "id": "P4",
+   "group": "The phone",
+   "name": "The phone answering the chat by itself",
+   "what": "The phone keeps its own DeepSeek key and answers when no PC is on.",
+   "proven": "no",
+   "evidence": "Built with nine security rules; untried on a real phone, and it ignores the models you switched off (gaps.md).",
+   "size": "M",
+   "advice": "drop",
+   "why": "A second brain with its own key, limits and rules. One brain, on the PC.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "P5",
+   "group": "The phone",
+   "name": "The page for an iPhone",
+   "what": "A look-only page in Safari on your Wi-Fi.",
+   "proven": "no",
+   "evidence": "Off by default; never opened on a real iPhone (gaps.md 1.7.5). webphone.py 430 lines.",
+   "size": "M",
+   "advice": "drop",
+   "why": "You have no need for it now; it can't act safely anyway.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "P6",
+   "group": "The phone",
+   "name": "Phone updates and the test APK on every release",
+   "what": "Each release carries a phone test build under two names; the phone updates itself.",
+   "proven": "partly",
+   "evidence": "Built by CI on every release; the official signing key was never made (owner-todo).",
+   "size": "M",
+   "advice": "later",
+   "why": "Returns with the phone.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "H1",
+   "group": "The hub and sync",
+   "name": "The hub in a private GitHub repository",
+   "what": "Agents' cards, messages and the shared journal, kept in your private repository so every session and machine sees them.",
+   "proven": "yes",
+   "evidence": "In real use since 0.1 across your repositories. hub/service 390 lines, journal 260, core/store 480, cli 250.",
+   "size": "M",
+   "advice": "later",
+   "why": "Good for your many sessions, but it became the path for live taps, which it is too slow and too loose for. See the decisions.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "H2",
+   "group": "The hub and sync",
+   "name": "Commands through the hub",
+   "what": "A tap on the phone becomes a message in the hub that whichever machine runs the project carries out.",
+   "proven": "partly",
+   "evidence": "Real, and the source of the worst faults: taps that reached nobody, up to a minute's wait, lines shown twice (DEVLOG 1.7.0, 1.7.2). remote.py 350 lines.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Replace with one direct line to the PC; a hub is for records, not for live buttons.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "H3",
+   "group": "The hub and sync",
+   "name": "The phone and the PC as one",
+   "what": "Machine seats, claims on who builds a project, shared settings, carry on from another device.",
+   "proven": "no",
+   "evidence": "'Built and tested with made-up hubs; never run on real machines' (HANDOFF). sync.py 1,090 lines, hubseats 155.",
+   "size": "L",
+   "advice": "drop",
+   "why": "Most of the complication of the last three days. One PC builds; other devices only look and tap.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "H4",
+   "group": "The hub and sync",
+   "name": "Move a project to this PC",
+   "what": "A project built on a cloud machine is packed, checked for keys and brought to your PC through the hub.",
+   "proven": "no",
+   "evidence": "1.7.6: tested with stand-ins; a real 40 MB push and unpacking on Windows untried (gaps.md). projectmove.py 915 lines.",
+   "size": "L",
+   "advice": "drop",
+   "why": "Only needed because building happened on machines that vanish. Build on the PC and it isn't needed.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "H5",
+   "group": "The hub and sync",
+   "name": "The live view of a build elsewhere",
+   "what": "Pictures of the app as it is built on another machine.",
+   "proven": "no",
+   "evidence": "'Needs a real claimed run' (gaps.md 1.6.1). liveshot.py 125 lines.",
+   "size": "S",
+   "advice": "drop",
+   "why": "Same reason: the live view on the PC itself stays (W4).",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "A1",
+   "group": "Art, sound and the office",
+   "name": "Specialised picture makers",
+   "what": "Pictures from image models: Retro Diffusion for pixel art, GPT image and others through OpenRouter.",
+   "proven": "yes",
+   "evidence": "Real spend: Retro Diffusion $7.65, GPT image $2.76 (HANDOFF). retrodiffusion 160 lines, chat_images 280.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Your rule: art is made by a specialised model, never drawn in code.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "A2",
+   "group": "Art, sound and the office",
+   "name": "The art checker",
+   "what": "A model that can see looks at the finished screen with a checklist; what it flags is remade and checked again before you see it.",
+   "proven": "partly",
+   "evidence": "1.7.7: only tested with a test model; the first real review is still open (gaps.md). visualreview.py 570 lines, four checklists.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Built because you caught mistakes nobody else did. Essential for a professional finish; prove it first.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "A3",
+   "group": "Art, sound and the office",
+   "name": "The asset finder",
+   "what": "Ready-made art, models, sounds and fonts from free sources and stores, with thumbnails, licences recorded and credited.",
+   "proven": "no",
+   "evidence": "1.6.0: one real fetch and the Fab route are untried on your PC (gaps.md). assets/ about 3,300 lines, assetstage 880, screens.",
+   "size": "L",
+   "advice": "later",
+   "why": "Matters for games. Keep the licence record idea; add sources when games are the kind.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "A4",
+   "group": "Art, sound and the office",
+   "name": "Sound, music and voices",
+   "what": "Effects and music from ElevenLabs or Stable Audio, free voices from VoiceStudio on your PC, priced first with a cap per project.",
+   "proven": "no",
+   "evidence": "VoiceStudio's real answers and a real paid clip are untried (gaps.md 1.6.0). Three providers 650 lines, soundstage, soundprice, soundcheck 725.",
+   "size": "L",
+   "advice": "later",
+   "why": "For games and some apps; not for the first kind.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "A5",
+   "group": "Art, sound and the office",
+   "name": "The office",
+   "what": "A pixel-art room where each agent can be seen at work.",
+   "proven": "yes",
+   "evidence": "Shipped in 1.7.5 and seen by you; about $10 of art and most of a day's fixes. office 240 lines, officeart 940, office.js 275, the pictures.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Charming, but it builds nothing, and it took real money and time. A plain 'who is doing what' line does the job.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "T1",
+   "group": "Tools and engines",
+   "name": "Tool servers for jobs (MCP)",
+   "what": "Extra tools for a job with a tick: Unreal's editor, Godot, Blender, nine more from a list.",
+   "proven": "no",
+   "evidence": "'Not yet tried with the real programs' (HANDOFF). mcp_tools.py 350 lines, part of prereq.",
+   "size": "M",
+   "advice": "later",
+   "why": "The standard way to add tools; add when a kind needs one.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "T2",
+   "group": "Tools and engines",
+   "name": "Web search for builders",
+   "what": "A builder looks up real documentation instead of guessing.",
+   "proven": "partly",
+   "evidence": "Released 0.12.0; used with your search settings. websearch.py 600 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Fewer wrong guesses means fewer retries and fewer tokens.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "T3",
+   "group": "Tools and engines",
+   "name": "Skills",
+   "what": "Short written know-how given to a builder when its task is about that thing (ten written so far).",
+   "proven": "partly",
+   "evidence": "Wave 7; tested with test models. skills.py 300 lines.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Cheap text that lifts quality; a natural partner to kinds.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "T4",
+   "group": "Tools and engines",
+   "name": "What this computer can't do",
+   "what": "Builders are told when the machine has no screen or can't run an emulator.",
+   "proven": "yes",
+   "evidence": "Built from a real fault: a builder kept trying to start an emulator on a cloud machine (DEVLOG 1.7.1). machinefacts.py 100 lines.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Small, and it stops wasted runs.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "T5",
+   "group": "Tools and engines",
+   "name": "The app's own Python and picture maker",
+   "what": "The installed app carries what it needs to run tests and take pictures, with no extra installs.",
+   "proven": "no",
+   "evidence": "'--python' and the picture maker's real download are untried on Windows (gaps.md). pyexec 95 lines, picmaker 390.",
+   "size": "M",
+   "advice": "keep",
+   "why": "The need stays (tests and pictures must work on a bare PC); the answer changes with the new technology.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "G1",
+   "group": "Plug-ins and outside sessions",
+   "name": "Plug-ins in a box",
+   "what": "Extra pieces anyone can add, each held in its own process with no keys and no internet unless you say yes.",
+   "proven": "no",
+   "evidence": "The box is untried on Windows; no real install from GitHub has happened (gaps.md 1.6.3). plugins/ about 4,700 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "A good idea for a product others use, but large. Leave room for it; don't build it first.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "G2",
+   "group": "Plug-ins and outside sessions",
+   "name": "The plug-in list and Make a plug-in",
+   "what": "A list to add from, and a plug-in written from one sentence.",
+   "proven": "no",
+   "evidence": "All ten list entries are built-in skills (gaps.md). market 330 lines, make 310.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Nothing real uses it yet.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "G3",
+   "group": "Plug-ins and outside sessions",
+   "name": "Claude Code sessions joined to the hub",
+   "what": "Sessions in your other repositories read and write the shared journal and send each other messages.",
+   "proven": "yes",
+   "evidence": "In real use between your repositories' sessions (workflow.md step 11). connect.py 400 lines, hub/mcp_server 165.",
+   "size": "M",
+   "advice": "later",
+   "why": "Useful to you today and separate from the app; it can keep running from the old code until the new app needs it.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "S1",
+   "group": "Safety and permissions",
+   "name": "Ask me first",
+   "what": "A risky command waits for your tap; the harness reads the command like a shell to know what it touches.",
+   "proven": "yes",
+   "evidence": "In real use; rewritten after false cards on the Music Player (DEVLOG 1.7.1). gate.py 1,350 lines.",
+   "size": "L",
+   "advice": "keep",
+   "why": "Essential, and hard: every false card costs you a tap. Carry over the test cases, not just the idea.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "S2",
+   "group": "Safety and permissions",
+   "name": "What each job may do",
+   "what": "Four presets per job, from 'ask every time' to 'free inside the project'.",
+   "proven": "partly",
+   "evidence": "Wave 8; tested with test models. perms.py 585 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Keep two presets (Careful, Trusted) rather than four per job.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "S3",
+   "group": "Safety and permissions",
+   "name": "Full permission with a hard list",
+   "what": "'Allow everything in this project', except a fixed list that always asks (deleting outside, keys, pushing to main, spending).",
+   "proven": "yes",
+   "evidence": "Asked for and used by you (notes 28 and 29 November). fullperm.py 415 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "You wanted fewer questions; the hard list keeps it safe enough.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "S4",
+   "group": "Safety and permissions",
+   "name": "Keys kept away from the builders",
+   "what": "Every program a model starts gets a cleaned environment; keys live in memory only.",
+   "proven": "yes",
+   "evidence": "Released 0.9.2 and in every run since. safeenv 77 lines, core/secrets 82.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Non-negotiable, and small.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "S5",
+   "group": "Safety and permissions",
+   "name": "Looking for keys before anything leaves",
+   "what": "Files, history and chat lines are searched for keys and passwords before they are sent or shared.",
+   "proven": "partly",
+   "evidence": "Built for the project move and the chat; tested with made-up keys.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Small; matters more once other people use it.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "I1",
+   "group": "Self-improvement",
+   "name": "A record of every run",
+   "what": "What each task cost, how long it took, which model, whether it passed first time.",
+   "proven": "yes",
+   "evidence": "Real data from the Music Player led to a real routing suggestion (DEVLOG 26 November). improve/lab 425 lines, eventlog 135.",
+   "size": "M",
+   "advice": "keep",
+   "why": "The raw material for cheaper, better builds. Collect it from day one.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "I2",
+   "group": "Self-improvement",
+   "name": "Suggestions tested on past tasks",
+   "what": "Routing and prompt changes are proposed from real runs, replayed on old tasks, applied with an exact undo.",
+   "proven": "partly",
+   "evidence": "One real suggestion applied on the Music Player; replay tests on test models. analysis 570 lines, evaluate 290, loop 300.",
+   "size": "L",
+   "advice": "later",
+   "why": "The promise of a harness that improves itself, but it needs many real runs first to learn from.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "I3",
+   "group": "Self-improvement",
+   "name": "Model health checks",
+   "what": "A quick set of cheap checks that notices when a model gets worse or better.",
+   "proven": "partly",
+   "evidence": "From the early releases; real cost small. probe.py 400 lines.",
+   "size": "M",
+   "advice": "later",
+   "why": "Useful once there are several makers in daily use.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "I4",
+   "group": "Self-improvement",
+   "name": "Learning with an allowance",
+   "what": "A weekly learning budget, rules it may never change, a watch that undoes a bad change, a yardstick, sharing between machines.",
+   "proven": "no",
+   "evidence": "'Only run with scripted models; real cost unmeasured' (gaps.md wave 7). wallet, charter, canary, ledger, yardstick, share, toolkind: about 3,250 lines.",
+   "size": "L",
+   "advice": "later",
+   "why": "Carefully designed, never proven. Keep the charter idea (what it may never change) for when I2 returns.",
+   "owner": "later",
+   "owner_note": ""
+  },
+  {
+   "id": "I5",
+   "group": "Self-improvement",
+   "name": "The harness repairing its own code",
+   "what": "It drafts a fix to its own code as a pull request it never lands itself.",
+   "proven": "no",
+   "evidence": "Wave 7; test models only. selfrepair.py 490 lines.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Far from the goal and risky.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "R1",
+   "group": "Releasing and updates",
+   "name": "The Windows installer and its build",
+   "what": "GitHub builds the installer and makes the release.",
+   "proven": "yes",
+   "evidence": "Every release from 0.5 to 1.7.7. packaging/ and the workflow, about 1,400 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "Kept as a need; rebuilt for the new technology. Add signing if other people will install it.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "R2",
+   "group": "Releasing and updates",
+   "name": "The upgrade test",
+   "what": "Before a release, the last version is installed, upgraded, and checked that nothing was lost.",
+   "proven": "yes",
+   "evidence": "Runs in every release (CLAUDE.md, Releasing).",
+   "size": "S",
+   "advice": "keep",
+   "why": "A real safeguard for your data. Keep from the first release.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "R3",
+   "group": "Releasing and updates",
+   "name": "The app updates itself",
+   "what": "The app finds, downloads and installs the new version.",
+   "proven": "yes",
+   "evidence": "In use since 0.7. updater.py 460 lines.",
+   "size": "M",
+   "advice": "keep",
+   "why": "You never leave the app.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "R4",
+   "group": "Releasing and updates",
+   "name": "Tests with stand-in models",
+   "what": "Over 200 test files (about 48,000 lines) that need no network and no keys.",
+   "proven": "yes",
+   "evidence": "Run on every change; the Windows job grew to about 35 minutes.",
+   "size": "L",
+   "advice": "keep",
+   "why": "Keep the method, but add what was missing: a few real, paid end-to-end runs on a real PC before each release.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "R5",
+   "group": "Releasing and updates",
+   "name": "The devlog, the handoff and the notes for you",
+   "what": "Every piece of work is written down so the next session can pick it up, with decisions made for you noted.",
+   "proven": "yes",
+   "evidence": "93 devlog entries in five days; it made this review possible.",
+   "size": "S",
+   "advice": "keep",
+   "why": "Keep, but shorter: the devlog became 2,800 lines.",
+   "owner": "keep",
+   "owner_note": ""
+  },
+  {
+   "id": "R6",
+   "group": "Releasing and updates",
+   "name": "Old names kept working",
+   "what": "The Roundtable name lives on in the package, folders and links; old settings are moved over at start-up.",
+   "proven": "yes",
+   "evidence": "Guarded by tests since 1.0.0.",
+   "size": "M",
+   "advice": "drop",
+   "why": "A fresh start needs none of it. Choose the names once.",
+   "owner": "drop",
+   "owner_note": ""
+  },
+  {
+   "id": "R7",
+   "group": "Releasing and updates",
+   "name": "The phone's own download build",
+   "what": "A second workflow builds and signs the small Linux for 'This phone'.",
+   "proven": "no",
+   "evidence": "Test key only; your phone's kind untried.",
+   "size": "M",
+   "advice": "drop",
+   "why": "Goes with P3.",
+   "owner": "drop",
+   "owner_note": ""
+  }
+ ],
+ "decisions": [
+  {
+   "id": "D1",
+   "question": "What should the Windows app be built with?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Rust with Tauri 2 (a Rust engine, the screens as web pages)",
+     "detail": "Starts in under a second, uses little memory, one small installer with nothing 'frozen' inside. The screens stay HTML and CSS, so the Eclipse design carries over and can be changed quickly. The model clients, the permission reader and the git work must be written again in Rust (Claude has no official Rust kit, so that client is written by hand)."
+    },
+    {
+     "id": "b",
+     "label": "Pure Rust screens (egui or Slint)",
+     "detail": "The lightest and fastest to start, all one language. But rich screens (the plan document, chat, pictures, right-to-left text) are much more work, and every design change is slower."
+    },
+    {
+     "id": "c",
+     "label": "Stay in Python, rebuilt cleanly",
+     "detail": "Fastest to rebuild: the model clients and proven logic can be reused. Keeps the slow start, the bigger installer and the 'frozen app' faults that bit us (no Python for tests, missing picture maker)."
+    },
+    {
+     "id": "d",
+     "label": ".NET (C#, WinUI or WPF)",
+     "detail": "Feels most at home on Windows and packages well. Windows only for good, and a full rewrite just the same."
+    }
+   ],
+   "recommend": "a",
+   "why": "Be clear about the gain: a build's time is nearly all waiting for models, so Rust will not make apps build faster. It makes the app start faster, use less memory, install smaller and package far more reliably, which is where the old app hurt. Tauri gives that while keeping screens easy to change.",
+   "owner": "a",
+   "owner_note": ""
+  },
+  {
+   "id": "D2",
+   "question": "Who is it for?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Only you",
+     "detail": "Fewer screens, no first-run help, your services assumed. Quickest."
+    },
+    {
+     "id": "b",
+     "label": "You first, made so other people can use it later",
+     "detail": "Nothing of yours is built in (keys, hub, names); a clean first run; plain words. Others can be invited once it is proven."
+    },
+    {
+     "id": "c",
+     "label": "Other people from the first release",
+     "detail": "Needs a signed installer, a guided first run, help pages, support and care over others' money from day one."
+    }
+   ],
+   "recommend": "b",
+   "why": "Your end goal is 'any person', but the harness must first prove itself on your own apps; building it without anything of yours hard-wired costs little now and saves a second rebuild.",
+   "owner": "b",
+   "owner_note": ""
+  },
+  {
+   "id": "D3",
+   "question": "Where does the building happen?",
+   "options": [
+    {
+     "id": "a",
+     "label": "On your PC only",
+     "detail": "The PC has the screen, the tools and the files. One place for state; nothing to move or sync."
+    },
+    {
+     "id": "b",
+     "label": "On cloud machines",
+     "detail": "Works while the PC is off, but machines stop, forget settings and can't show a window or run an emulator."
+    },
+    {
+     "id": "c",
+     "label": "On the PC first, with a cloud helper added later",
+     "detail": "The PC stays in charge; a cloud machine may later take tasks the PC hands it."
+    }
+   ],
+   "recommend": "c",
+   "why": "Every one of the worst faults (taps reaching nobody, a stranded project, stale progress) came from building on a machine that was not the one you were looking at.",
+   "owner": "c",
+   "owner_note": ""
+  },
+  {
+   "id": "D4",
+   "question": "What kind of app should it be excellent at first?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Web apps and websites",
+     "detail": "Cheapest to prove: tests and pictures in a hidden browser, nothing to install, publish with one step. The only kind already proven (the Music Player)."
+    },
+    {
+     "id": "b",
+     "label": "Windows desktop apps",
+     "detail": "Needs real installers and window pictures; untried so far."
+    },
+    {
+     "id": "c",
+     "label": "Games (browser, then Godot)",
+     "detail": "Needs art, sound, play-testing and engines; the most untried parts."
+    },
+    {
+     "id": "d",
+     "label": "Android apps",
+     "detail": "Needs the Android tools and an emulator or a phone by USB; slowest to prove."
+    }
+   ],
+   "recommend": "a",
+   "why": "One kind done to a professional standard teaches more than seven done halfway; the others are added as recipe cards once the loop is proven.",
+   "owner": "a",
+   "owner_note": ""
+  },
+  {
+   "id": "D5",
+   "question": "Which model makers at the start?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Claude only",
+     "detail": "Simplest and strongest, but dearest, and nothing checks Claude's work but Claude."
+    },
+    {
+     "id": "b",
+     "label": "Claude plus one 'any OpenAI-style service' client",
+     "detail": "Two clients cover Claude direct and OpenRouter, Openference, GPT, Gemini, DeepSeek and local models. A different maker can check the builder's work."
+    },
+    {
+     "id": "c",
+     "label": "Those two, plus Claude Code and Codex on your subscriptions",
+     "detail": "Could cut your own costs, but each tool behaves differently and it does not suit other people's set-ups."
+    }
+   ],
+   "recommend": "b",
+   "why": "Two clients give 'every model in tandem' at a fraction of the work; subscriptions can be added later if the cost figures say it is worth it.",
+   "owner": "b",
+   "owner_note": ""
+  },
+  {
+   "id": "D6",
+   "question": "How much checking by default? (More checking means more tokens.)",
+   "options": [
+    {
+     "id": "a",
+     "label": "Lean: one builder, tests, one checker from another maker",
+     "detail": "Cheapest. Relies on tests and the done list for quality."
+    },
+    {
+     "id": "b",
+     "label": "Balanced: lean, plus a critic on the plan and the art checker on finished screens",
+     "detail": "A few extra calls where mistakes are dearest: before building, and before you look."
+    },
+    {
+     "id": "c",
+     "label": "Maximum: rival plans, best-of-several builds, a panel of checkers",
+     "detail": "Several times the tokens. Never measured in a real run."
+    }
+   ],
+   "recommend": "b",
+   "why": "Spend on planning and on proof, not on building everything three times; rivals only for a task that has already failed once.",
+   "owner": "b",
+   "owner_note": ""
+  },
+  {
+   "id": "D7",
+   "question": "What is the phone's place?",
+   "options": [
+    {
+     "id": "a",
+     "label": "No phone until the PC app is proven",
+     "detail": "All effort goes into one app. You are at the PC to use it."
+    },
+    {
+     "id": "b",
+     "label": "Later, as a thin window: notifications and answering cards, straight to your PC",
+     "detail": "Small, and the PC stays the one brain. Through a private link when away from home."
+    },
+    {
+     "id": "c",
+     "label": "A full phone app again, alongside the PC app",
+     "detail": "Everything is built twice, as before."
+    }
+   ],
+   "recommend": "a",
+   "why": "The phone doubled the work of every feature and most of it never met a real phone; bring it back as option b once the PC app has built real apps.",
+   "owner": "a",
+   "owner_note": ""
+  },
+  {
+   "id": "D8",
+   "question": "Where does everything live: the GitHub hub, or on the PC?",
+   "options": [
+    {
+     "id": "a",
+     "label": "On the PC first: one folder, with GitHub as an optional backup",
+     "detail": "Instant, private, works offline, nothing to sync. Other people need no GitHub account."
+    },
+    {
+     "id": "b",
+     "label": "Keep the private GitHub hub as the centre",
+     "detail": "Every machine and session sees the same thing, but taps are slow and state goes stale."
+    },
+    {
+     "id": "c",
+     "label": "On the PC now, with a proper sync service designed later alongside the phone",
+     "detail": "Same as the first, with the link for other devices left as a planned piece."
+    }
+   ],
+   "recommend": "a",
+   "why": "The hub is a good notebook between your Claude sessions and can carry on as that; it was the wrong place for live buttons and progress.",
+   "owner": "a",
+   "owner_note": ""
+  },
+  {
+   "id": "D9",
+   "question": "What is the finishing line for the first version?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The Music Player rebuilt from its idea, end to end on your PC, with no hand work",
+     "detail": "One known project; easy to compare with last time on cost, time and taps."
+    },
+    {
+     "id": "b",
+     "label": "Three different web apps from three one-paragraph ideas, each finished and published",
+     "detail": "Shows it is not tuned to one project. Costs a few more real runs."
+    },
+    {
+     "id": "c",
+     "label": "A feature list, as before",
+     "detail": "Easy to tick off, but it is how we got 107,000 lines and an unfinished Music Player."
+    }
+   ],
+   "recommend": "b",
+   "why": "Start with the Music Player, then two more: the measure is finished apps, with the real cost, time and number of taps written down for each.",
+   "owner": "b",
+   "owner_note": ""
+  },
+  {
+   "id": "D10",
+   "question": "How much self-improvement at the start?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Just keep the records (cost, time, model, passed first time)",
+     "detail": "Nothing changes by itself; you see which model is worth its price."
+    },
+    {
+     "id": "b",
+     "label": "Records, plus suggestions you approve with one tap",
+     "detail": "As in the early releases: 'use model X for this job, it costs less per finished task'."
+    },
+    {
+     "id": "c",
+     "label": "The full lab: a weekly learning budget and changes applied by themselves",
+     "detail": "Built once, never proven with real money."
+    }
+   ],
+   "recommend": "a",
+   "why": "It can't learn before there are real runs to learn from; the records cost almost nothing and make option b easy to add.",
+   "owner": "a",
+   "owner_note": ""
+  }
+ ],
+ "lessons": [
+  {
+   "id": "L1",
+   "happened": "A card you tapped on the phone went through GitHub to a cloud machine that had already stopped; you tapped 'Allow everything' three times and nothing answered.",
+   "rule": "Every tap gets an answer within a second: done, refused (with why) or 'that machine is off'. No button is shown that nobody is listening for.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L2",
+   "happened": "Old state was shown as current: 'Building task 3 of 5' fourteen hours after the run died; 'Planning…' for ever after a refused key.",
+   "rule": "One source of truth for a run's state, with a heartbeat. If the heartbeat stops, the screen says 'Stopped' by itself.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L3",
+   "happened": "Screens filled with briefs, ids, logs and switches until you said 'too much information everywhere – overload'.",
+   "rule": "Each screen starts with a title, one sentence and what waits for you. A new item needs a reason to be on the first screen.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L4",
+   "happened": "About 107,000 lines and 176 copied features were built in five days; most of 1.1 to 1.7 was only ever run against stand-ins.",
+   "rule": "Nothing counts as built until it has run on your real PC with a real model. One proven feature before the next is started.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L5",
+   "happened": "The aim drifted to 'everything every other harness does' (the parity list), away from 'idea in, finished app out'.",
+   "rule": "Every feature must answer: does this make a finished app better, cheaper or less work for you? If not, it waits.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L6",
+   "happened": "The yardstick project, the Music Player, still has two tasks left, and its EXE and APK were finished by hand.",
+   "rule": "The finishing line is real apps built end to end with no hand work. Releases are judged on that, not on feature counts.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L7",
+   "happened": "Windows-only faults were found late, in release runs: a shell script Windows can't start, a file held open, path comparisons, timing.",
+   "rule": "Develop and test on Windows first, on every change. The app is a Windows app; Linux is the extra.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L8",
+   "happened": "Three ways for a tap to travel (GitHub hub, straight to the PC, the phone's own brain) led to lines shown twice, lost answers and rules that differed by route.",
+   "rule": "One brain, on the PC. Other devices are windows onto it, over one kind of link.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L9",
+   "happened": "Building on cloud machines stranded a project when the machine stopped, lost 'Always allow', and tried to start an emulator where none can run.",
+   "rule": "Build where the tools and the screen are: your PC. A cloud worker comes later, as a helper the PC controls.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L10",
+   "happened": "Prices were shown before they were checked: a translation quoted at about half its real cost; the harness's count and the real balance disagreed.",
+   "rule": "An estimate comes from measured runs of the same kind, shows its likely range, and is checked against the real balance after.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L11",
+   "happened": "1.1 billion tokens went through one cheap model in a week before you noticed and switched it off.",
+   "rule": "Token use is shown per project and per day on the first screen, with a daily limit that stops and asks.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L12",
+   "happened": "Model choices were made quietly (Haiku as a backup, cheapest listed first) and you had to ask why.",
+   "rule": "The Models page states plainly who does each job and why; a change of model is always shown, never silent.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L13",
+   "happened": "Art shipped with mistakes only you caught: a stack of frames, desks in front of desks, monitors facing the wrong way. Each piece had been checked alone.",
+   "rule": "Anything visual is checked as the finished, composed screen by a model that can see, before you are asked to approve.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L14",
+   "happened": "'Ask me first' asked about harmless commands because it read them with simple patterns; each false card cost a tap or a 30-minute wait.",
+   "rule": "The permission reader is built and tested first, with the real commands from these runs as its test cases.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L15",
+   "happened": "A helper read and acted on six of your letters after you had said stop.",
+   "rule": "Stop is one switch every helper checks before each action, and it is confirmed back to you.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L16",
+   "happened": "The installed app (Python frozen into an EXE) lacked things the source had: no Python for tests, no picture maker, tools not found until a restart.",
+   "rule": "Decide at the start exactly what ships inside the installer, and test the installed app, not the source.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L17",
+   "happened": "Slow or silent taps: a card tap took 1.5 seconds with no sign anything happened.",
+   "rule": "A tap shows its result at once (Saving…, Saved, Try again). Slow work happens after, in the background.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L18",
+   "happened": "Work was done by hand outside the harness (the GPT props script, hand-shrunk pictures, release fixes).",
+   "rule": "If the harness can't do a step, that is the next thing to build, or it is written in the gaps list the same day.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L19",
+   "happened": "Renaming at 1.0.0 left two names for good, plus a second version number that once stopped a release.",
+   "rule": "Choose the name, the folder names and one version number before the first line is written.",
+   "owner": "agree",
+   "owner_note": ""
+  },
+  {
+   "id": "L20",
+   "happened": "A request in the hub can't be proven to come from your tap; anyone who could write to the hub could forge one.",
+   "rule": "Every device has its own key and signs what it sends. Designed in from the start, not added later.",
+   "owner": "agree",
+   "owner_note": ""
+  }
+ ],
+ "summary": "Darkness Harness turns an idea you write into a finished piece of software. It first writes a plan you can argue with (choices, don'ts, questions, a price), a second model criticises it, and nothing is built until you approve. Then each task goes to the model whose job it is, is built inside the project folder, and counts as done only when tests pass, the app starts and you can see pictures of it; a failed task is retried or handed to another model. Risky commands wait for your tap, money has limits that stop and ask, and everything shows on a Windows app, with a phone app and a private GitHub 'hub' to reach it from elsewhere. That core was proven for real once, on the Music Player web app. Around it, in five days, about 107,000 lines were added (a phone app, sync between machines, plug-ins, sound, an asset finder, an office, self-learning, 176 features matched from two other harnesses), and most of that has only ever run against stand-ins, never on your real PC and phone. For your goal, what matters most is small: an excellent plan, a build loop that proves each task, a finish step that makes the app truly done, honest money and token control, short cards that always answer, and safety you can trust. The rebuild should make that core work on your real Windows PC for one kind of app first, and add each further piece only after the one before it has built a real app."
+}

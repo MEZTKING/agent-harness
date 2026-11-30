@@ -6,6 +6,19 @@ Newest first. What was asked, what was done (files and functions, so the next se
 finds them), what was decided and why, and what's still open. The plan is
 [PLAN.md](PLAN.md); how to run things is in [README.md](README.md).
 
+## 2026-11-30 – The rebuild: inventory, the owner's choices, the engineering document
+
+- Asked: "i want to build this project from scratch and start again… the end goal… any person of any coding
+  expertise… professional standard with minimal token usage… give me information before giving me the final
+  engineering document", then a Windows-first rebuild in Rust.
+- Done: Fable wrote an inventory of 95 parts, 20 lessons and 10 decisions; the owner marked each on a tick page
+  (50 keep, 27 later, 18 drop; all lessons agreed; all decisions as recommended, with notes on the plan, critics and
+  steering). Fable then wrote the engineering document from those choices only: `plans/rebuild/engineering.md`,
+  answers in `plans/rebuild/choices.json`. Edge removed from the picture route (the owner's earlier rule).
+- Decided by the owner: the name Totality (Fable's advice), Tauri 2 with WebView2 for the window, GitHub Pages,
+  OpenRouter as the second service, a private repository, $25 and 30 million tokens a day.
+- Open: a new private repository `totality` for milestone 0 (groundwork). This repository stays as the reference.
+
 ## 2026-11-29 – After 1.7.7: the phone's plan line said "Building task 3 of 5" over "2 of 4 done"
 
 - Asked (the owner's screenshot of the Music Player's plan on the phone): the top said "Building task 3 of 5" while the
